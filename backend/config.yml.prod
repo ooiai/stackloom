@@ -97,7 +97,7 @@ captcha-slider:
   provider: captcha_slider
 
 auth-basics:
-  # stackloom::basic
+  # stackloom::auth
   - ZEc5d1pXUjFPanBoZFhSbw==
   # stackloom::basic
   - ZEc5d1pXUjFPanBpWVhOcFl3PT0=
