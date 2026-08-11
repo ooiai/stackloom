@@ -1,0 +1,12 @@
+{
+  "extends": "@ooiai/stackloom-typescript-config/tanstack-start.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.mjs", "vite.config.ts", "playwright.config.ts"],
+  "exclude": ["node_modules", "dist", "test-results"]
+}

@@ -1,0 +1,48 @@
+"use client"
+
+import { Button } from "#components/ui/button"
+
+type ErrorStateProps = {
+  src: string
+  alt: string
+  title: string
+  description: string
+  buttonText?: string
+  href?: string
+}
+
+export default function ErrorState({
+  src,
+  alt,
+  title,
+  description,
+  buttonText,
+  href,
+}: ErrorStateProps) {
+  return (
+    <div className="flex h-screen flex-col items-center justify-center">
+      <img
+        src={src}
+        alt={alt}
+        width={1200}
+        height={800}
+        className="mb-24 h-auto w-3xl"
+      />
+      <h2 className="mt-4 text-2xl font-semibold text-gray-900 dark:text-gray-50">
+        {title}
+      </h2>
+      <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        {description}
+      </p>
+      {buttonText && href ? (
+        <Button
+          className="group mt-8"
+          nativeButton={false}
+          render={<a href={href} />}
+        >
+          {buttonText}
+        </Button>
+      ) : null}
+    </div>
+  )
+}

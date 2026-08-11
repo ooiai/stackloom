@@ -27,7 +27,7 @@
     <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" />
   </a>
   <img alt="Rust" src="https://img.shields.io/badge/backend-Rust-orange?style=flat-square&logo=rust" />
-  <img alt="Next.js" src="https://img.shields.io/badge/frontend-Next.js%2016-black?style=flat-square&logo=next.js" />
+  <img alt="TanStack Start" src="https://img.shields.io/badge/frontend-TanStack%20Start-black?style=flat-square" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/database-PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white" />
   <img alt="Redis" src="https://img.shields.io/badge/cache-Redis-DC382D?style=flat-square&logo=redis&logoColor=white" />
   <img alt="Status" src="https://img.shields.io/badge/status-active%20development-green?style=flat-square" />
@@ -42,7 +42,7 @@
 
 **StackLoom** is a production-grade, multi-tenant SaaS admin scaffold. Instead of re-implementing the same authentication flows, RBAC trees, and tenant isolation logic for every new product, StackLoom gives you a hardened, tested foundation you can build on — and ship from.
 
-It's built with a strict **Domain-Driven Design** layering (domain → infra → api-http → app), a **Rust** API server for performance and type safety, and a **Next.js 16** admin console for a modern, responsive management experience.
+It's built with a strict **Domain-Driven Design** layering (domain → infra → api-http → app), a **Rust** API server for performance and type safety, and a **TanStack Start** admin console for a modern, responsive management experience.
 
 ---
 
@@ -73,7 +73,7 @@ Every mutation writes a structured before/after snapshot. System logs capture HT
 Async task processing via [Apalis](https://github.com/geofmureithi/apalis) backed by Redis. Decouple heavy work (emails, exports, notifications) from the request path.
 
 🌐 **i18n Ready**
-Full internationalisation support (zh-CN, en-US) across the entire admin console, powered by `next-intl`.
+Full internationalisation support (zh-CN, en-US) across the entire admin console, powered by the TanStack Start application provider.
 
 🎨 **Dark / Light Mode**
 System-aware theme switching with no flash, no flicker.
@@ -91,8 +91,8 @@ Generate a complete CRUD module (domain entity + infra repo + HTTP handler + fro
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │  HTTPS
 ┌───────────────────────────────▼──────────────────────────────────────┐
-│               Next.js 16 Frontend  (App Router · React 19)            │
-│       shadcn-compatible UI · TanStack Query/Table · next-intl          │
+│               TanStack Start Frontend  (Vite · React 19)               │
+│       shadcn/reui/topui UI · TanStack Router/Query/Table · app i18n    │
 │                                                                        │
 │   (auth)          (base/upms)             (web)                        │
 │  signin/signup    users · roles           landing page                 │
@@ -156,11 +156,11 @@ The Rust workspace follows a strict DDD layering — no layer may import from a 
 
 |     | Technology                                                                    | Purpose                                          |
 | --- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
-| ⚛️  | [Next.js 16](https://nextjs.org/) + [React 19](https://react.dev/)            | App Router, SSR, React Server Components         |
+| ⚛️  | [TanStack Start](https://tanstack.com/start) + [React 19](https://react.dev/)    | File routes, SSR, and production server           |
 | 🎨  | [Tailwind CSS v4](https://tailwindcss.com/) + [Base UI](https://base-ui.com/) | Styling and accessible primitives                |
 | 🔄  | [TanStack Query v5](https://tanstack.com/query)                               | Server state, caching, optimistic updates        |
 | 📊  | [TanStack Table v8](https://tanstack.com/table)                               | Headless data tables with sorting and pagination |
-| 🌍  | [next-intl](https://next-intl-docs.vercel.app/)                               | Internationalisation (zh-CN, en-US)              |
+| 🌍  | TanStack Start application i18n provider                                      | Internationalisation (zh-CN, en-US)              |
 | 🔐  | [hashids](https://hashids.org/)                                               | Obfuscated numeric IDs in URLs                   |
 | 🏪  | [Zustand](https://zustand-demo.pmnd.rs/)                                      | Lightweight client state management              |
 
@@ -231,7 +231,7 @@ make install
 ### 6 · Start the frontend dev server
 
 ```bash
-make web-dev
+make web
 # or:  cd frontend && pnpm dev
 ```
 
@@ -244,7 +244,7 @@ Open [http://localhost:8606](http://localhost:8606) in your browser.
 The repository now includes per-app deployment files under `docker/`:
 
 - `docker/monolith/` — Rust backend monolith
-- `docker/frontend/` — Next.js frontend
+- `docker/frontend/` — TanStack Start frontend
 
 ### Backend monolith
 
@@ -261,16 +261,16 @@ The compose file only starts the monolith container. It does **not** create Post
 
 ### Frontend
 
-The frontend image is built with Next.js standalone output. Public env vars are baked in at build time, so changing them requires a rebuild.
+The frontend image is built with TanStack Start/Vite output and served by `apps/web/scripts/start-server.mjs`. Public env vars are baked in at build time, so changing them requires a rebuild.
 
 ```bash
 cd docker/frontend
-NEXT_PUBLIC_BASE_URL=https://api.example.com \
-NEXT_PUBLIC_SIGIN=stackloom::basic \
+STACKLOOM_START_API_PROXY=https://api.example.com \
+VITE_STACKLOOM_SIGNATURE_KEY=stackloom::basic \
 docker compose up -d --build
 ```
 
-The frontend compose only starts the web container and expects the backend API to already be reachable at `NEXT_PUBLIC_BASE_URL`.
+The frontend compose only starts the web container. Set `STACKLOOM_START_API_PROXY` when the browser needs the Start server to proxy `/apiv1/*` to an external backend.
 
 ---
 
@@ -294,20 +294,14 @@ stackloom/
 │   └── migrations/
 │       └── basemigrate/        # SQLx migration files
 │
-├── frontend/                   # Next.js 16 application
-│   ├── app/
-│   │   ├── (auth)/             # Public: signin, signup
-│   │   ├── (base)/             # Admin console (requires auth)
-│   │   │   └── upms/           #   users · roles · menus · perms · tenants · dicts
-│   │   └── (web)/              # Public landing page
-│   ├── components/
-│   │   ├── base/               # Feature components (per UPMS module)
-│   │   ├── auth/               # Sign-in / sign-up UI
-│   │   ├── reui/               # Reusable design system wrappers
-│   │   └── ui/                 # Primitive UI components
-│   ├── stores/                 # API clients and global state
-│   ├── types/                  # Shared TypeScript interfaces
-│   └── messages/               # i18n strings (zh-CN, en-US)
+├── frontend/                   # pnpm/Turborepo workspace
+│   ├── apps/web/               # TanStack Start deployable application
+│   │   ├── src/routes/         # File-based routes (36 preserved URLs)
+│   │   ├── src/features/       # Feature API/model/UI slices
+│   │   ├── src/entities/       # Cross-feature domain slices
+│   │   ├── src/widgets/        # Application shell compositions
+│   │   └── src/shared/         # HTTP, i18n, routing, and focused utilities
+│   └── packages/ui/             # shadcn/reui/topui UI package
 │
 ├── docs/                       # Architecture notes and design docs
 ├── spec/                       # Module scaffold specifications
@@ -324,8 +318,8 @@ Generating a new CRUD module takes one command:
 # Scaffold backend (domain + infra + api-http)
 make nbm p=base table=orders entity=order Entity=Order
 
-# Scaffold frontend (page + components + hooks + types)
-cd frontend && sh scripts/new_frontend_module.sh p=base table=orders
+# Scaffold frontend (route + feature slice)
+cd frontend/apps/web && sh scripts/new_frontend_module.sh p=admin table=orders
 ```
 
 This generates the full layered skeleton — entity, repository, service, HTTP handlers, request/response types, React page, columns, controller hook, and i18n keys. You fill in the real business logic.
@@ -338,10 +332,10 @@ See [`spec/backend_new_template.md`](./spec/backend_new_template.md) and [`spec/
 
 Supported locales: **zh-CN** (default) · **en-US**
 
-Message files live in `frontend/messages/{locale}/`. Each module has its own message file:
+Message files live in `frontend/apps/web/src/shared/i18n/messages/{locale}/`. Each module has its own message file:
 
 ```
-messages/
+src/shared/i18n/messages/
 ├── zh-CN/
 │   ├── common.json
 │   ├── users.json
@@ -353,7 +347,7 @@ messages/
     └── ...
 ```
 
-Adding a new locale is a matter of adding a new folder and wiring it in `lib/i18n/`.
+Adding a new locale is a matter of adding a new folder and wiring it in `src/shared/i18n/`.
 
 ---
 

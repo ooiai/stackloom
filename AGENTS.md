@@ -2,7 +2,7 @@
 
 > **This file is for AI coding agents.** It describes how to work effectively inside this repository — which skills to read, how to validate your changes, and which conventions to follow.
 
-StackLoom is a multi-tenant SaaS admin platform. The codebase has a Rust/Axum/SQLx backend and a Next.js/TypeScript/Tailwind frontend.
+StackLoom is a multi-tenant SaaS admin platform. The codebase has a Rust/Axum/SQLx backend and a TanStack Start/Vite/TypeScript/Tailwind frontend.
 
 ---
 
@@ -129,16 +129,16 @@ Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 
 ### Frontend
 
-- **Route groups:** `(auth)`, `(base)`, `(web)` — never mix page code across groups.
-- **Feature modules:** each feature in `components/base/<feature>/` — controller hook, page view, columns, mutate sheet, helpers.
+- **Route groups:** TanStack file routes in `frontend/apps/web/src/routes/` (`_auth`, `_admin`, `_member`, and public routes); keep route files thin.
+- **Feature modules:** each feature in `frontend/apps/web/src/features/<feature>/` — API contracts, model/controller, UI, and helpers.
 - **Extra assign dialogs:** use `use-<feature>-assign-<target>.ts` + `<feature>-assign-<target>-dialog.tsx` pattern.
-- **Page.tsx:** must be thin — import one controller hook and render one view.
-- **API calls:** all in `stores/*-api.ts`.
-- **Types:** all in `types/*.types.ts`.
+- **Route files:** must be thin — import one controller hook and render one feature view.
+- **API calls:** keep them in the owning feature/entity `api/` module and use the shared HTTP client.
+- **Types:** keep API contracts beside the owning feature/entity; do not recreate global type buckets.
 - **IDs:** always `string` (hashids) on the frontend — never parse to number.
-- **i18n:** `next-intl` with `messages/{locale}/*.json`; all user-facing copy must be localized.
+- **i18n:** the application i18n provider with `src/shared/i18n/messages/{locale}/*.json`; all user-facing copy must be localized.
 - **Error keys:** resolve backend `error_key` via `t(errorKey)` — no switch statements.
-- **Components:** `ui/` → shadcn primitives; `reui/` → opinionated wrappers; `topui/` → project utilities; `base/shared/` → page-level admin layout components.
+- **Components:** `packages/ui` owns shadcn/reui/topui primitives; `apps/web/src/widgets` owns application shells; features own business UI.
 
 ---
 
@@ -146,7 +146,7 @@ Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 
 Business error keys follow the pattern: `"errors.biz.<module>.<camelCaseName>"`
 
-They are defined in `backend/crates/common/src/core/biz_error.rs` and map to frontend translation files at `frontend/messages/{locale}/errors.json` under the `biz` key.
+They are defined in `backend/crates/common/src/core/biz_error.rs` and map to frontend translation files at `frontend/apps/web/src/shared/i18n/messages/{locale}/errors.json` under the `biz` key.
 
 When adding a new business error:
 
@@ -167,10 +167,10 @@ These files are the canonical style references. Match them when implementing sim
 | Backend HTTP module   | `backend/crates/api-http/src/base/users/`  |
 | Backend app wiring    | `backend/crates/app/src/lib.rs`            |
 | Backend auth flow     | `backend/crates/infra-auth/src/service.rs` |
-| Frontend admin page   | `frontend/components/base/users/`          |
-| Frontend auth page    | `frontend/components/auth/signin/`         |
-| Frontend stores       | `frontend/stores/base-api.ts`              |
-| Frontend types        | `frontend/types/base.types.ts`             |
+| Frontend admin route  | `frontend/apps/web/src/routes/_admin.upms.users.tsx` |
+| Frontend auth feature | `frontend/apps/web/src/features/authentication/`     |
+| Frontend HTTP client  | `frontend/apps/web/src/shared/api/http/client.ts`   |
+| Frontend contracts    | `frontend/apps/web/src/features/*/api/*.contracts.ts` |
 
 ---
 
@@ -191,7 +191,7 @@ These files are the canonical style references. Match them when implementing sim
 - Do not write raw junction table inserts outside of the dedicated junction modules.
 - Do not use `AppError::Unauthorized` for distinguishable signin failure cases — use `AppError::DataError` with a `biz_error.rs` constant.
 - Do not hardcode business metadata (role codes, role names) as string literals in service code — use constants from `common/src/core/constants.rs` or `biz_error.rs`.
-- Do not create new Axios instances in frontend features — use the shared instance via `stores/*-api.ts`.
+- Do not create new Axios instances in frontend features — use the shared client via `src/shared/api/http/client.ts`.
 - Do not create feature-local confirm modals — use the shared `useAlertDialog()` from `providers/dialog-providers`.
 - Do not add per-mutation error toasts that duplicate `AxiosErrorHandler` — it's the single source of error toasts.
 - Do not mix camelCase and snake_case in type definitions — API-facing types use snake_case; form value types may use camelCase.

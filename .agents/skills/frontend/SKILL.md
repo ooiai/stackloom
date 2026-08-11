@@ -1,11 +1,34 @@
 ---
 name: frontend
-description: Frontend rules for the Stackloom Next.js app. Covers route-group layouts, feature module structure, next-intl, TanStack Query/Form patterns, and the shared shadcn/reui component boundaries used in this repo.
+description: Frontend rules for the Stackloom TanStack Start app. Covers file-based routes, feature module structure, application i18n, TanStack Query/Form patterns, and the shared shadcn/reui/topui package boundaries used in this repo.
 user-invocable: false
 allowed-tools: Bash(pnpm dlx shadcn@latest *)
 ---
 
 # frontend
+
+## TanStack Start migration override
+
+The production frontend has migrated from Next.js to TanStack Start. This section
+is authoritative wherever the historical Next.js guidance below differs.
+
+- Workspace root: `frontend/`; deployable app: `frontend/apps/web`.
+- Runtime: TanStack Start + TanStack Router + Vite/Nitro; there is no production
+  Next.js app, `next-intl`, `next-themes`, or `nuqs` dependency.
+- Routes: `frontend/apps/web/src/routes/` (36 preserved URLs). Route files are
+  thin and compose feature public APIs.
+- Application layers: `src/app`, `src/routes`, `src/widgets`, `src/features`,
+  `src/entities`, and `src/shared`.
+- UI ownership: `frontend/packages/ui` owns shadcn, reui, tremor, and topui;
+  application code imports its public package exports.
+- Feature API contracts and controllers live together under the owning feature;
+  shared HTTP access is `src/shared/api/http/client.ts`.
+- Messages live under `src/shared/i18n/messages/{locale}` and are consumed via
+  the application `useI18n()` provider.
+- Validate from `frontend/` with `pnpm typecheck`, `pnpm build`,
+  `pnpm check:routes`, `pnpm check:architecture`, `pnpm lint`, and the Playwright
+  baseline. Do not recreate the deleted `app`, `components`, `stores`, `types`,
+  `hooks`, `lib`, or root `messages` buckets.
 
 Use this skill whenever you work inside `frontend/`.
 

@@ -1,5 +1,16 @@
 # Frontend Architecture Rules
 
+## TanStack Start migration override
+
+The production application is `frontend/apps/web`. Use `src/routes` as the
+route/page layer and keep each route file thin. Business code belongs in
+`src/features` or `src/entities`; shared framework-neutral code belongs in
+`src/shared`; application-shell composition belongs in `src/widgets`; providers
+and global styles belong in `src/app`. UI primitives and wrappers belong in
+`frontend/packages/ui`. The historical `frontend/app`, `frontend/components`,
+`frontend/stores`, and `frontend/types` paths below are legacy references and
+must not be recreated.
+
 > **Must comply.** This file defines the mandatory architecture rules for all frontend features.
 > Every new feature, every controller, every helper, and every page layout must follow these conventions.
 > Do not deviate unless the repository explicitly evolves.

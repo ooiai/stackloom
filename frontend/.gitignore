@@ -10,10 +10,14 @@
 
 # testing
 /coverage
+**/test-results/
+**/playwright-report/
 
-# next.js
-/.next/
-/out/
+# TanStack Start
+**/.output/
+**/routeTree.gen.ts
+**/dist/
+**/.tanstack/**
 
 # production
 /build
@@ -33,4 +37,3 @@ pnpm-debug.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts

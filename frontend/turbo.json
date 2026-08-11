@@ -1,0 +1,47 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^lint"],
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": ["^test"],
+      "outputs": []
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "outputs": []
+    },
+    "check:messages": {
+      "outputs": []
+    },
+    "check:routes": {
+      "outputs": []
+    },
+    "check:boundaries": {
+      "outputs": []
+    },
+    "check:architecture": {
+      "outputs": []
+    },
+    "analyze:icons": {
+      "outputs": []
+    },
+    "format": {
+      "cache": false
+    }
+  }
+}

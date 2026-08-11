@@ -1,0 +1,53 @@
+{
+  "actions": {
+    "addChild": "Add child",
+    "addFilter": "Add filter",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "confirm": "Confirm",
+    "create": "Create",
+    "delete": "Delete",
+    "edit": "Edit",
+    "goToWebsite": "Go to website",
+    "login": "Sign in",
+    "refresh": "Refresh",
+    "save": "Save",
+    "viewChildren": "View children",
+    "copy": "Copy"
+  },
+  "loading": {
+    "default": "Loading...",
+    "loadingTree": "Loading...",
+    "syncingDicts": "Syncing dictionary items..."
+  },
+  "pagination": {
+    "next": "Next",
+    "previous": "Previous",
+    "rowsPerPage": "Rows per page"
+  },
+  "layout": {
+    "switchToContained": "Switch to contained layout",
+    "switchToFull": "Switch to full-width layout"
+  },
+  "passwordStrength": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "input": "Enter a password",
+    "weak": "Weak password",
+    "medium": "Medium password",
+    "strong": "Strong password",
+    "mustContain": "Must contain:",
+    "minLength": "At least 8 characters",
+    "number": "At least 1 number",
+    "lowercase": "At least 1 lowercase letter",
+    "uppercase": "At least 1 uppercase letter",
+    "requirementMet": "Requirement met",
+    "requirementNotMet": "Requirement not met",
+    "strengthAriaLabel": "Password strength",
+    "requirementsAriaLabel": "Password requirements"
+  },
+  "misc": {
+    "none": "—",
+    "rootDirectory": "Root"
+  }
+}

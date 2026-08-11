@@ -6,6 +6,7 @@ DOCKER := docker
 CD := cd
 
 FRONTEND_PATH := ./frontend
+FRONTEND_APP := @ooiai/stackloom-web
 BACKEND_PATH := ./backend
 BASE_MIGRATE_PATH := ./backend/migrations/basemigrate
 WEB_MIGRATE_PATH := ./backend/migrations/webmigrate
@@ -36,7 +37,7 @@ help:
 	@echo "  clean                                  Remove frontend build artifacts and cargo cache"
 	@echo "  add <package>                          Add a frontend dependency with pnpm"
 	@echo "  install                                Install frontend dependencies"
-	@echo "  web                                Start frontend development server"
+	@echo "  web                                    Start frontend development server"
 	@echo "  server                                 Start backend server"
 	@echo "  check                                  Run cargo check in backend"
 	@echo "  nbm p=base table=users [entity=user] [Entity=User] [migration=basemigrate] [api_http=true|false]"
@@ -84,14 +85,14 @@ git-commit:
 # Usage: make clean
 clean:
 	@echo "Cleaning projects..."
-	$(CD) $(FRONTEND_PATH) && rm -rf node_modules dist
+	$(CD) $(FRONTEND_PATH) && rm -rf node_modules .turbo .next apps/*/node_modules apps/*/dist apps/*/.next apps/*/.turbo packages/*/node_modules packages/*/.turbo
 	$(CD) $(BACKEND_PATH) && $(CARGO) clean
 
 # Add dependencies
 # Usage: make add bcryptjs
 add:
 	@echo "Adding package $(filter-out $@,$(MAKECMDGOALS))..."
-	$(PNPM) --dir $(FRONTEND_PATH) add $(filter-out $@,$(MAKECMDGOALS))
+	$(PNPM) --dir $(FRONTEND_PATH) --filter $(FRONTEND_APP) add $(filter-out $@,$(MAKECMDGOALS))
 
 %:
 	@:
@@ -106,7 +107,6 @@ install:
 # Usage: make web
 web:
 	@echo "===> Frontend start dev server."
-	$(CD) $(FRONTEND_PATH) && ($(PNPM) install || ($(PNPM) self-update && $(PNPM) install))
 	$(CD) $(FRONTEND_PATH) && $(PNPM) dev
 
 # Backend run server
@@ -166,7 +166,7 @@ migrate-revert: migrate-check
 # Usage: make migrate-info MIGRATE_TARGET=base|web
 migrate-info: migrate-check
 	@echo "Showing migration info for $(MIGRATE_TARGET) from $(MIGRATE_PATH)..."
-	$(CD) $(BACKEND_PATH) && sqlx migrate info --ignore-missing --source "$(MIGRATE_SOURCE)"
+	$(CD) $(BACKEND_PATH) && sqlx migrate info --source "$(MIGRATE_SOURCE)"
 
 # Publish the stackloom CLI to npm
 # Usage: make publish-cli

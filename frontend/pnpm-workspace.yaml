@@ -1,6 +1,52 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
 allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
+  esbuild: true
   msw: true
   sharp: true
   unrs-resolver: true
+
+minimumReleaseAgeExclude:
+  - '@esbuild/aix-ppc64@0.28.2'
+  - '@esbuild/android-arm64@0.28.2'
+  - '@esbuild/android-arm@0.28.2'
+  - '@esbuild/android-x64@0.28.2'
+  - '@esbuild/darwin-arm64@0.28.2'
+  - '@esbuild/darwin-x64@0.28.2'
+  - '@esbuild/freebsd-arm64@0.28.2'
+  - '@esbuild/freebsd-x64@0.28.2'
+  - '@esbuild/linux-arm64@0.28.2'
+  - '@esbuild/linux-arm@0.28.2'
+  - '@esbuild/linux-ia32@0.28.2'
+  - '@esbuild/linux-loong64@0.28.2'
+  - '@esbuild/linux-mips64el@0.28.2'
+  - '@esbuild/linux-ppc64@0.28.2'
+  - '@esbuild/linux-riscv64@0.28.2'
+  - '@esbuild/linux-s390x@0.28.2'
+  - '@esbuild/linux-x64@0.28.2'
+  - '@esbuild/netbsd-arm64@0.28.2'
+  - '@esbuild/netbsd-x64@0.28.2'
+  - '@esbuild/openbsd-arm64@0.28.2'
+  - '@esbuild/openbsd-x64@0.28.2'
+  - '@esbuild/openharmony-arm64@0.28.2'
+  - '@esbuild/sunos-x64@0.28.2'
+  - '@esbuild/win32-arm64@0.28.2'
+  - '@esbuild/win32-ia32@0.28.2'
+  - '@esbuild/win32-x64@0.28.2'
+  - esbuild@0.28.2
+  - '@tanstack/react-router@1.170.24'
+  - '@tanstack/react-start-client@1.168.22'
+  - '@tanstack/react-start-rsc@0.1.40'
+  - '@tanstack/react-start-server@1.167.29'
+  - '@tanstack/react-start@1.168.41'
+  - '@tanstack/router-core@1.171.20'
+  - '@tanstack/router-generator@1.167.26'
+  - '@tanstack/router-plugin@1.168.28'
+  - '@tanstack/start-client-core@1.170.20'
+  - '@tanstack/start-plugin-core@1.171.32'
+  - '@tanstack/start-server-core@1.169.24'
+  - '@tanstack/start-storage-context@1.167.22'
