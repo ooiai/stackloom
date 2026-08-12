@@ -36,6 +36,7 @@ WORKDIR /app
 
 LABEL maintainer="ooiai@gmail.com"
 LABEL version="1.0.0-start"
+LABEL io.stackloom.client-profile="STACKLOOM_WEB"
 
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \

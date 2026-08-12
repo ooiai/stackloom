@@ -34,10 +34,10 @@
     "basicAuth": {
       "title": "Basic Auth Key Generator",
       "input": "Credential String",
-      "inputHint": "Format: namespace::purpose, e.g. topedu::auth. Used in config.yml auth_basics.",
+      "inputHint": "Format: namespace::purpose, e.g. stackloom_web::auth. Used in config.yml auth-clients.",
       "singleBase64": "Single Base64 (Standard Basic Auth)",
-      "doubleBase64": "Double Base64 (StackLoom auth_basics)",
-      "usageHint": "Copy the Double Base64 value above into backend config.yml under auth_basics. The Single Base64 is standard HTTP Basic Auth."
+      "doubleBase64": "Double Base64 (StackLoom configuration value)",
+      "usageHint": "Copy the Double Base64 value into the matching basic_tag, basic_auth, or basic_refresh_token field of an auth-clients entry in backend config.yml. The Single Base64 is standard HTTP Basic Auth."
     },
     "decoder": {
       "title": "Basic Auth Decoder",

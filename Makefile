@@ -12,6 +12,9 @@ BASE_MIGRATE_PATH := ./backend/migrations/basemigrate
 WEB_MIGRATE_PATH := ./backend/migrations/webmigrate
 
 MIGRATE_TARGET ?= web
+WEB_PORT := 8606
+H5_PORT := 8607
+SERVER_PORT := 6620
 
 ifeq ($(MIGRATE_TARGET),base)
 MIGRATE_PATH := $(BASE_MIGRATE_PATH)
@@ -23,7 +26,15 @@ endif
 
 MIGRATE_SOURCE := .$(subst ./backend,,$(MIGRATE_PATH))
 
-.PHONY: help git-run git-commit clean add install web server check \
+define kill_process_on_port
+	@pids="$$(lsof -tiTCP:$(1) -sTCP:LISTEN 2>/dev/null)"; \
+	if [ -n "$$pids" ]; then \
+		echo "===> Killing process(es) listening on port $(1): $$pids"; \
+		kill -9 $$pids; \
+	fi
+endef
+
+.PHONY: help git-run git-commit clean add install web h5 server check \
 	nbm be-module new-backend-module new_backend_module \
 	migrate-check migrate-add migrate-run migrate-revert migrate-info \
 	publish-cli
@@ -37,7 +48,8 @@ help:
 	@echo "  clean                                  Remove frontend build artifacts and cargo cache"
 	@echo "  add <package>                          Add a frontend dependency with pnpm"
 	@echo "  install                                Install frontend dependencies"
-	@echo "  web                                    Start frontend development server"
+	@echo "  web                                    Start Web development server on port 8606"
+	@echo "  h5                                     Start H5 development server on port 8607"
 	@echo "  server                                 Start backend server"
 	@echo "  check                                  Run cargo check in backend"
 	@echo "  nbm p=base table=users [entity=user] [Entity=User] [migration=basemigrate] [api_http=true|false]"
@@ -103,15 +115,24 @@ install:
 	@echo "Installing dependencies..."
 	$(CD) $(FRONTEND_PATH) && $(PNPM) install
 
-# Frontend start dev server
+# Web frontend start dev server
 # Usage: make web
 web:
-	@echo "===> Frontend start dev server."
-	$(CD) $(FRONTEND_PATH) && $(PNPM) dev
+	$(call kill_process_on_port,$(WEB_PORT))
+	@echo "===> Web frontend start dev server."
+	$(CD) $(FRONTEND_PATH) && $(PNPM) dev:web
+
+# H5 frontend start dev server
+# Usage: make h5
+h5:
+	$(call kill_process_on_port,$(H5_PORT))
+	@echo "===> H5 frontend start dev server."
+	$(CD) $(FRONTEND_PATH) && $(PNPM) dev:h5
 
 # Backend run server
 # Usage: make server
 server:
+	$(call kill_process_on_port,$(SERVER_PORT))
 	@echo "Starting backend run server in $(BACKEND_PATH)..."
 	$(CD) $(BACKEND_PATH) && $(CARGO) run
 

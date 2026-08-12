@@ -1,5 +1,5 @@
+import { hashAuthPassword } from "@ooiai/stackloom-auth/password"
 import type { TranslateFn } from "@/shared/i18n/messages"
-import CryptUtil from "@/shared/lib/crypto/crypt"
 import type { RecoveryChannel, SigninTenantOption } from "@/features/authentication/api/auth.contracts"
 import type { SliderCaptcha } from "@/features/authentication/api/captcha.contracts"
 import { z } from "zod"
@@ -63,7 +63,7 @@ export function buildSigninCaptchaPayload(
 ): SliderCaptcha {
   return {
     account: values.account,
-    password: CryptUtil.md5Double(values.password || ""),
+    password: hashAuthPassword(values.password || ""),
     code: JSON.stringify(verifyData),
   }
 }

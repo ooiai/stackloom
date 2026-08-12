@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react"
 
 import { Toaster } from "@ooiai/stackloom-ui/components/ui/sonner"
+import {
+  ThemeProvider,
+  useTheme,
+} from "@ooiai/stackloom-ui/providers/theme-provider"
 
 import { AlertDialogProvider } from "@/shared/ui/alert-dialog-provider"
 import { AxiosErrorHandler } from "./setup-http-runtime"
@@ -59,17 +63,18 @@ export function StartProviders({
 }
 
 function StartThemeProvider({ children }: { children: React.ReactNode }) {
+  return (
+    <ThemeProvider>
+      <ThemeKeyboardShortcut />
+      {children}
+    </ThemeProvider>
+  )
+}
+
+function ThemeKeyboardShortcut() {
+  const { toggleTheme } = useTheme()
+
   useEffect(() => {
-    const root = document.documentElement
-    const storedTheme = window.localStorage.getItem("theme")
-    let theme = storedTheme === "dark" ? "dark" : "light"
-
-    const applyTheme = () => {
-      root.classList.remove("light", "dark")
-      root.classList.add(theme)
-      root.style.colorScheme = theme
-    }
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
@@ -93,15 +98,12 @@ function StartThemeProvider({ children }: { children: React.ReactNode }) {
         return
       }
 
-      theme = theme === "dark" ? "light" : "dark"
-      window.localStorage.setItem("theme", theme)
-      applyTheme()
+      toggleTheme()
     }
 
-    applyTheme()
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [])
+  }, [toggleTheme])
 
-  return <>{children}</>
+  return null
 }

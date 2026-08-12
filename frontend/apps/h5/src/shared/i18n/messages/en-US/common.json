@@ -1,0 +1,18 @@
+{
+  "appName": "StackLoom",
+  "loading": "Loading",
+  "actions": {
+    "retry": "Retry",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "home": {
+    "eyebrow": "Mobile workspace",
+    "title": "Home",
+    "description": "Check notifications and manage your account preferences.",
+    "notificationsTitle": "View notifications",
+    "notificationsDescription": "Read the latest messages and unread alerts",
+    "accountTitle": "Account settings",
+    "accountDescription": "Review your profile, language, and theme"
+  }
+}

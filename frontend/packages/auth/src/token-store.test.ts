@@ -1,0 +1,173 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+
+import {
+  getStorageItem,
+  setStorageItem,
+} from "@ooiai/stackloom-toolkit/persisted-state"
+import { md5Encode } from "@ooiai/stackloom-toolkit/persisted-state/storage-cipher"
+
+import {
+  STACKLOOM_H5_AUTH_PROFILE,
+  STACKLOOM_WEB_AUTH_PROFILE,
+} from "./client-profile.ts"
+import { createBrowserTokenStore } from "./token-store.ts"
+
+class MemoryStorage {
+  readonly values = new Map<string, string>()
+
+  getItem(key: string) {
+    return this.values.get(key) ?? null
+  }
+
+  setItem(key: string, value: string) {
+    this.values.set(key, value)
+  }
+
+  removeItem(key: string) {
+    this.values.delete(key)
+  }
+}
+
+function withWindow<T>(callback: (storage: MemoryStorage) => T) {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "window")
+  const storage = new MemoryStorage()
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { localStorage: storage },
+  })
+
+  try {
+    return callback(storage)
+  } finally {
+    if (descriptor) {
+      Object.defineProperty(globalThis, "window", descriptor)
+    } else {
+      delete (globalThis as { window?: Window }).window
+    }
+  }
+}
+
+const webToken = {
+  access_token: "web-access",
+  expires_at: 900,
+  refresh_token: "web-refresh",
+  refresh_expires_at: 1_296_000,
+}
+
+const h5Token = {
+  access_token: "h5-access",
+  expires_at: 900,
+  refresh_token: "h5-refresh",
+  refresh_expires_at: 1_296_000,
+}
+
+test("Web and H5 never share token storage keys or values", () => {
+  withWindow(() => {
+    const webStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+    const h5Store = createBrowserTokenStore(STACKLOOM_H5_AUTH_PROFILE)
+
+    assert.notEqual(webStore.key, h5Store.key)
+    assert.equal(webStore.key, "stackloom:web:token")
+    assert.equal(h5Store.key, "stackloom:h5:token")
+
+    webStore.set(webToken)
+    assert.deepEqual(webStore.get(), webToken)
+    assert.equal(h5Store.get(), null)
+
+    h5Store.set(h5Token)
+    assert.deepEqual(webStore.get(), webToken)
+    assert.deepEqual(h5Store.get(), h5Token)
+  })
+})
+
+test("only the Web store migrates the legacy token entry", () => {
+  withWindow(() => {
+    setStorageItem("token", JSON.stringify(webToken), webToken.refresh_expires_at)
+    const webStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+    const h5Store = createBrowserTokenStore(STACKLOOM_H5_AUTH_PROFILE)
+
+    assert.equal(h5Store.get(), null)
+    assert.equal(getStorageItem("token"), JSON.stringify(webToken))
+
+    assert.deepEqual(webStore.get(), webToken)
+    assert.equal(getStorageItem("token"), null)
+    assert.equal(
+      getStorageItem("stackloom:web:token"),
+      JSON.stringify(webToken)
+    )
+  })
+})
+
+test("corrupt ciphertext returns null without migrating or deleting the legacy token", () => {
+  withWindow((storage) => {
+    const webStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+    setStorageItem("token", JSON.stringify(webToken), webToken.refresh_expires_at)
+    storage.setItem(md5Encode(webStore.key), "corrupt-ciphertext")
+
+    assert.equal(webStore.get(), null)
+    assert.equal(getStorageItem("token"), JSON.stringify(webToken))
+    assert.equal(storage.getItem(md5Encode(webStore.key)), "corrupt-ciphertext")
+  })
+})
+
+test("malformed token JSON returns null without migrating or deleting the legacy token", () => {
+  withWindow(() => {
+    const webStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+    setStorageItem("token", JSON.stringify(webToken), webToken.refresh_expires_at)
+    setStorageItem(webStore.key, "{not-json", webToken.refresh_expires_at)
+
+    assert.equal(webStore.get(), null)
+    assert.equal(getStorageItem("token"), JSON.stringify(webToken))
+    assert.equal(getStorageItem(webStore.key), "{not-json")
+  })
+})
+
+test("token values with invalid field types return null without legacy migration", () => {
+  for (const [field, value] of [
+    ["access_token", 1],
+    ["expires_at", "900"],
+    ["refresh_token", false],
+    ["refresh_expires_at", "1296000"],
+  ] as const) {
+    withWindow(() => {
+      const webStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+      const invalidToken = { ...webToken, [field]: value }
+      setStorageItem("token", JSON.stringify(webToken), webToken.refresh_expires_at)
+      setStorageItem(
+        webStore.key,
+        JSON.stringify(invalidToken),
+        webToken.refresh_expires_at
+      )
+
+      assert.equal(webStore.get(), null, field)
+      assert.equal(getStorageItem("token"), JSON.stringify(webToken), field)
+      assert.equal(
+        getStorageItem(webStore.key),
+        JSON.stringify(invalidToken),
+        field
+      )
+    })
+  }
+})
+
+test("Web clear removes legacy storage while H5 clear leaves it untouched", () => {
+  withWindow(() => {
+    const webStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+    const h5Store = createBrowserTokenStore(STACKLOOM_H5_AUTH_PROFILE)
+    setStorageItem("token", JSON.stringify(webToken), webToken.refresh_expires_at)
+    webStore.set(webToken)
+    h5Store.set(h5Token)
+
+    h5Store.clear()
+    assert.equal(getStorageItem("token"), JSON.stringify(webToken))
+    assert.deepEqual(webStore.get(), webToken)
+    assert.equal(h5Store.get(), null)
+
+    h5Store.set(h5Token)
+    webStore.clear()
+    assert.equal(getStorageItem("token"), null)
+    assert.equal(webStore.get(), null)
+    assert.deepEqual(h5Store.get(), h5Token)
+  })
+})

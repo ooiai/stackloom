@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-duplicate-enum-values */
+import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+
 export enum STORAGE_ENUM {
   // TOKEN = "token",
   // REQUEST_TOKEN = "request_token",
@@ -12,13 +13,12 @@ export enum STORAGE_ENUM {
   ADMIN_ROLES = "admin_roles",
 }
 
-export enum HTTP_REQUEST_ENUM {
-  SCOPE = "TOPEDU_WEB",
-  CLIENTID = "TOPEDU_WEB",
-  BASIC_TAG = "topedu::basic",
-  BASIC_AUTH = "topedu::auth",
-  BASIC_REFRESH_TOKEN = "topedu::refresh_token",
-}
+export const HTTP_REQUEST_ENUM = {
+  SCOPE: STACKLOOM_WEB_AUTH_PROFILE.scope,
+  CLIENTID: STACKLOOM_WEB_AUTH_PROFILE.clientId,
+  BASIC_TAG: STACKLOOM_WEB_AUTH_PROFILE.basicTag,
+  BASIC_AUTH: STACKLOOM_WEB_AUTH_PROFILE.basicAuth,
+} as const
 
 export enum API_ENUM {
   REFRESH_TOKEN = "/apiv1/auth/signin/refresh_token",

@@ -1,0 +1,18 @@
+{
+  "appName": "StackLoom",
+  "loading": "加载中",
+  "actions": {
+    "retry": "重试",
+    "previous": "上一页",
+    "next": "下一页"
+  },
+  "home": {
+    "eyebrow": "移动工作台",
+    "title": "首页",
+    "description": "快速查看通知并管理您的账号偏好。",
+    "notificationsTitle": "查看通知",
+    "notificationsDescription": "阅读最新消息和未读提醒",
+    "accountTitle": "账号设置",
+    "accountDescription": "查看资料并调整语言和主题"
+  }
+}

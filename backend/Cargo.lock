@@ -263,6 +263,7 @@ dependencies = [
  "neocrates",
  "serde",
  "sqlx",
+ "tokio",
 ]
 
 [[package]]
@@ -1400,6 +1401,7 @@ dependencies = [
  "regex 1.12.3",
  "serde",
  "serde_json",
+ "serde_yaml",
  "tokio",
 ]
 

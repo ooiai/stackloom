@@ -1,31 +1,8 @@
-import { post } from "@/shared/api/http/client"
+import { createObjectStorageApi } from "@ooiai/stackloom-object-storage"
+import type { HttpClient } from "@ooiai/stackloom-http"
 
-import type {
-  ObjectStorageCredentials,
-  ObjectStorageCredentialsRequest,
-  SignedObjectUrlRequest,
-  SignedObjectUrlResponse,
-  UploadRemoteImageRequest,
-  UploadRemoteImageResponse,
-  UploadRemoteObjectRequest,
-  UploadRemoteObjectResponse,
-} from "./object-storage.contracts"
+import { del, get, post, put } from "@/shared/api/http/client"
 
-const prefix = "/apiv1/sys/aws"
+const http: HttpClient = { get, post, put, delete: del }
 
-export const objectStorageApi = {
-  getCredentials: (
-    params: ObjectStorageCredentialsRequest
-  ): Promise<ObjectStorageCredentials> => post(`${prefix}/sts`, params),
-  getSignedUrl: (
-    params: SignedObjectUrlRequest
-  ): Promise<SignedObjectUrlResponse> => post(`${prefix}/sign_url`, params),
-  uploadRemoteImage: (
-    params: UploadRemoteImageRequest
-  ): Promise<UploadRemoteImageResponse> =>
-    post(`${prefix}/upload_remote_image`, params),
-  uploadRemoteObject: (
-    params: UploadRemoteObjectRequest
-  ): Promise<UploadRemoteObjectResponse> =>
-    post(`${prefix}/upload_remote_object`, params),
-}
+export const objectStorageApi = createObjectStorageApi(http)

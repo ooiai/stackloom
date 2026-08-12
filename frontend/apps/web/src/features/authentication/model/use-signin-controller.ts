@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 
+import { hashAuthPassword } from "@ooiai/stackloom-auth/password"
 import { useMutation } from "@tanstack/react-query"
 import type { VerifyParam } from "rc-slider-captcha"
 import { useRouter } from "@/shared/routing/navigation"
@@ -36,7 +37,6 @@ import {
   CAPTCHA_DISABLED_CODE,
   useCaptchaSliderConfig,
 } from "@/features/authentication/model/use-captcha-slider-config"
-import CryptUtil from "@/shared/lib/crypto/crypt"
 
 export function useSigninController() {
   const { t } = useI18n()
@@ -64,7 +64,7 @@ export function useSigninController() {
   const buildSigninPayload = useCallback(
     (code: string): SliderCaptcha => ({
       account: values.account,
-      password: CryptUtil.md5Double(values.password || ""),
+      password: hashAuthPassword(values.password || ""),
       code,
     }),
     [values.account, values.password]
@@ -295,7 +295,7 @@ export function useSigninController() {
         channel: forgotValues.channel,
         account: forgotValues.account.trim(),
         captcha: forgotValues.captcha.trim(),
-        new_password: CryptUtil.md5Double(forgotValues.new_password),
+        new_password: hashAuthPassword(forgotValues.new_password),
       })
     },
     [forgotSchema, forgotValues, resetPasswordMutation]

@@ -12,6 +12,7 @@ use neocrates::{
     sms::sms_service::SmsConfig,
 };
 
+pub mod client_identity;
 pub mod oauth;
 pub mod signin;
 pub mod signup;
@@ -49,8 +50,12 @@ pub fn router(state: AuthHttpState, mw: Arc<MiddlewareConfig>) -> Router {
         .nest("/signup", signup_router)
         .nest("/oauth", oauth_router)
         .layer(middleware::from_fn_with_state(
-            state,
+            state.clone(),
             crate::request_logging::auth_request_trace_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            client_identity::auth_client_identity_middleware,
         ))
         .layer(middleware::from_fn_with_state(mw, interceptor))
 }

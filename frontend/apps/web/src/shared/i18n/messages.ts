@@ -1,7 +1,26 @@
+import {
+  createMessageLoader,
+  getMessageValue,
+  resolveLocale as resolveSharedLocale,
+  translate,
+  type MessageTree,
+  type TranslateFn,
+  type TranslationValues,
+} from "@ooiai/stackloom-i18n"
+
+import { LOCALE_COOKIE_NAME } from "@/shared/config/constants"
+
 export const SUPPORTED_LOCALES = ["zh-CN", "en-US"] as const
 export const DEFAULT_TIME_ZONE = "Asia/Shanghai"
 
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number]
+export type { MessageTree, TranslateFn, TranslationValues }
+export const LOCALE_COOKIE_POLICY = {
+  name: LOCALE_COOKIE_NAME,
+  path: "/",
+  maxAge: 60 * 60 * 24 * 365,
+  sameSite: "lax",
+} as const
 export const LOCALE_MESSAGE_MODULES = [
   "common",
   "navigation",
@@ -30,13 +49,6 @@ export const LOCALE_MESSAGE_MODULES = [
 ] as const
 
 export type LocaleMessageModule = (typeof LOCALE_MESSAGE_MODULES)[number]
-export type TranslationValues = Record<string, string | number>
-export type TranslateFn = (
-  key: string,
-  values?: TranslationValues,
-  fallback?: string
-) => string
-
 export const DEFAULT_LOCALE: AppLocale = "zh-CN"
 
 export function isAppLocale(value: unknown): value is AppLocale {
@@ -47,18 +59,14 @@ export function isAppLocale(value: unknown): value is AppLocale {
 }
 
 export function resolveLocale(value: unknown): AppLocale {
-  return isAppLocale(value) ? value : DEFAULT_LOCALE
+  return resolveSharedLocale(value, SUPPORTED_LOCALES, DEFAULT_LOCALE)
 }
 
-export interface MessageTree {
-  [key: string]: string | MessageTree
-}
-
-type MessageModule = Record<string, string | MessageTree>
+export { createMessageLoader, getMessageValue, translate }
 
 const MESSAGE_MODULE_LOADERS: Record<
   AppLocale,
-  Record<LocaleMessageModule, () => Promise<MessageModule>>
+  Record<LocaleMessageModule, () => Promise<MessageTree>>
 > = {
   "en-US": {
     common: async () => (await import("@/shared/i18n/messages/en-US/common.json")).default,
@@ -126,30 +134,12 @@ const MESSAGE_MODULE_LOADERS: Record<
   },
 }
 
-export function getMessageValue(
-  messages: MessageTree,
-  path: string,
-  fallback = ""
-) {
-  const value = path.split(".").reduce<string | MessageTree | undefined>(
-    (current, segment) =>
-      current && typeof current === "object" ? current[segment] : undefined,
-    messages
-  )
+const loadLocaleMessages = createMessageLoader({
+  locales: SUPPORTED_LOCALES,
+  defaultLocale: DEFAULT_LOCALE,
+  loaders: MESSAGE_MODULE_LOADERS,
+})
 
-  return typeof value === "string" ? value : fallback
-}
-
-export async function getLocaleMessages(locale: AppLocale) {
-  const resolvedLocale = resolveLocale(locale)
-
-  const moduleLoaders = MESSAGE_MODULE_LOADERS[resolvedLocale]
-  const moduleEntries = await Promise.all(
-    LOCALE_MESSAGE_MODULES.map(async (moduleName) => {
-      const moduleMessages = await moduleLoaders[moduleName]()
-      return [moduleName, moduleMessages] as const
-    })
-  )
-
-  return Object.fromEntries(moduleEntries) as MessageTree
+export function getLocaleMessages(locale: AppLocale) {
+  return loadLocaleMessages(locale)
 }

@@ -1,75 +1,63 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client"
 
+import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import { createBrowserTokenStore } from "@ooiai/stackloom-auth/token-store"
+import type {
+  HttpErrorHandler,
+  NormalizedHttpError,
+} from "@ooiai/stackloom-http"
 import { toast } from "sonner"
-import { AxiosError } from "axios"
+
 import { useI18n } from "@/shared/i18n/provider"
-import { STORAGE_ENUM } from "@/shared/config/enums"
-import { removeStorageItem } from "@/shared/lib/persisted-state/persisted-state"
 import { redirectToSigninWithCurrentPath } from "@/shared/routing/return-to"
 import { BizErrorCode, HttpStatusCode } from "./status"
 
-// Define the error response interface
 export interface ErrorResponse {
   code: BizErrorCode
   message: string
-  data: any
-  error_key?: string // Stable i18n key returned by backend DataError variants
+  data: unknown
+  error_key?: string
 }
 
-// Utility functions that don't depend on translations
-export const isAuthError = (error: AxiosError<ErrorResponse>): boolean => {
-  return (
-    error.response?.status === HttpStatusCode.UNAUTHORIZED ||
-    error.response?.data?.code === BizErrorCode.UNAUTHORIZED
-  )
+const webTokenStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+
+export const isAuthError = (error: NormalizedHttpError): boolean =>
+  error.status === HttpStatusCode.UNAUTHORIZED ||
+  error.code === BizErrorCode.UNAUTHORIZED
+
+export const isValidationError = (error: NormalizedHttpError): boolean =>
+  error.status === HttpStatusCode.UNPROCESSABLE_ENTITY ||
+  error.code === BizErrorCode.VALIDATION_ERROR
+
+export const isForbiddenError = (error: NormalizedHttpError): boolean =>
+  error.status === HttpStatusCode.FORBIDDEN ||
+  error.code === BizErrorCode.FORBIDDEN
+
+export const isRateLimitError = (error: NormalizedHttpError): boolean =>
+  error.status === HttpStatusCode.TOO_MANY_REQUESTS ||
+  error.code === BizErrorCode.RATE_LIMIT
+
+function clearWebAuthentication() {
+  webTokenStore.clear()
+  redirectToSigninWithCurrentPath()
 }
 
-export const isValidationError = (
-  error: AxiosError<ErrorResponse>
-): boolean => {
-  return (
-    error.response?.status === HttpStatusCode.UNPROCESSABLE_ENTITY ||
-    error.response?.data?.code === BizErrorCode.VALIDATION_ERROR
-  )
-}
-
-export const isForbiddenError = (error: AxiosError<ErrorResponse>): boolean => {
-  return (
-    error.response?.status === HttpStatusCode.FORBIDDEN ||
-    error.response?.data?.code === BizErrorCode.FORBIDDEN
-  )
-}
-
-export const isRateLimitError = (error: AxiosError<ErrorResponse>): boolean => {
-  return (
-    error.response?.status === HttpStatusCode.TOO_MANY_REQUESTS ||
-    error.response?.data?.code === BizErrorCode.RATE_LIMIT
-  )
-}
-
-// Custom hook for error handling with translations
-export function useAxiosErrorHandler() {
+export function useAxiosErrorHandler(): { handleAxiosError: HttpErrorHandler } {
   const { t } = useI18n()
 
-  // 处理业务错误码
-  const handleBizError = (error: ErrorResponse) => {
-    // Prefer stable string key returned by backend DataError
-    if (error.error_key) {
-      toast.warning(t(error.error_key))
+  const handleBizError = (error: NormalizedHttpError) => {
+    if (error.errorKey) {
+      toast.warning(t(error.errorKey))
       return
     }
 
-    // Generic fallback handling by numeric code
     switch (error.code) {
-      // 4xx Client Error
       case BizErrorCode.VALIDATION_ERROR:
         toast.warning(t("errors.http.validation"))
         break
       case BizErrorCode.UNAUTHORIZED:
         toast.warning(t("errors.http.unauthorized"))
-        removeStorageItem(STORAGE_ENUM.TOKEN)
-        redirectToSigninWithCurrentPath()
+        clearWebAuthentication()
         break
       case BizErrorCode.FORBIDDEN:
         toast.warning(t("errors.http.forbidden"))
@@ -98,8 +86,6 @@ export function useAxiosErrorHandler() {
       case BizErrorCode.EASTER_EGG:
         toast.warning(t("errors.http.easterEgg"))
         break
-
-      // 5xx Server Error
       case BizErrorCode.DB_ERROR:
         toast.error(t("errors.http.database"))
         break
@@ -120,19 +106,14 @@ export function useAxiosErrorHandler() {
     }
   }
 
-  // 处理 HTTP 状态码
-  const handleHttpError = (error: AxiosError<ErrorResponse>) => {
-    const { status } = error
-
-    switch (status) {
+  const handleHttpError = (error: NormalizedHttpError) => {
+    switch (error.status) {
       case HttpStatusCode.BAD_REQUEST:
         toast.error(t("errors.http.badRequest"))
         break
       case HttpStatusCode.UNAUTHORIZED:
         toast.error(t("errors.http.unauthorized"))
-        console.log(error)
-        removeStorageItem(STORAGE_ENUM.TOKEN)
-        redirectToSigninWithCurrentPath()
+        clearWebAuthentication()
         break
       case HttpStatusCode.FORBIDDEN:
         toast.error(t("errors.http.forbidden"))
@@ -163,54 +144,36 @@ export function useAxiosErrorHandler() {
     }
   }
 
-  // 主要的错误处理函数
-  const handleAxiosError = (error: AxiosError<ErrorResponse>) => {
-    if (error.response) {
-      const { status, data } = error.response
-      if (data?.code) {
-        handleBizError(data)
-      } else {
-        handleHttpError(error)
-      }
-      console.debug("Axios API Error:", {
-        status,
-        bizCode: data?.code,
-        message: data?.message,
-        url: error.config?.url,
-        method: error.config?.method,
-      })
-    } else if (error.request) {
-      toast.error(t("errors.http.network"))
-      console.error("Network Error:", error.request)
+  const handleAxiosError: HttpErrorHandler = (error) => {
+    if (typeof error.code === "number") {
+      handleBizError(error)
     } else {
-      console.error("Request Config Error:", error)
+      handleHttpError(error)
     }
-    return Promise.reject(error)
+    console.debug("Axios API Error:", {
+      status: error.status,
+      bizCode: error.code,
+      message: error.message,
+      url: error.url,
+      method: error.method,
+    })
   }
 
-  return {
-    handleAxiosError,
-  }
+  return { handleAxiosError }
 }
 
-// Create a default error handler for non-React contexts (like in axios.ts)
-// This won't have translations but can be a fallback
-export const defaultHandleAxiosError = (error: AxiosError<ErrorResponse>) => {
-  // console.error("defaultHandleAxiosError:", error);
-  if (error.response) {
-    const { status, data } = error.response
-    // Log details but don't show toast messages since we don't have translations
-    console.error("Axios API Error:", {
-      status,
-      bizCode: data?.code,
-      message: data?.message,
-      url: error.config?.url,
-      method: error.config?.method,
-    })
-  } else if (error.request) {
-    console.error("Network Error:", error.request)
+export const defaultHandleAxiosError: HttpErrorHandler = (error, cause) => {
+  if (error.kind === "network") {
+    console.error("Network Error:", cause)
+  } else if (error.kind === "request") {
+    console.error("Request Config Error:", cause)
   } else {
-    console.error("Request Config Error:", error)
+    console.error("Axios API Error:", {
+      status: error.status,
+      bizCode: error.code,
+      message: error.message,
+      url: error.url,
+      method: error.method,
+    })
   }
-  return Promise.reject(error)
 }

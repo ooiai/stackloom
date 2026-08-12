@@ -1,43 +1,27 @@
-# reui
+# Shared UI wrappers
 
-Use reui through the **project wrappers** in `frontend/components/reui/**`.
+Use public `@ooiai/stackloom-ui` exports for reusable UI primitives and wrappers.
+Keep grid/table orchestration in the owning app feature UI/model, with columns
+and filters colocated with that feature. Localize feature labels through the
+owning app's messages.
 
-Do not import directly from external workspace-style package aliases when the repo already has a local wrapper.
+## Choose a data-maintenance component
 
-## Use reui for
+| Need | Public import |
+| --- | --- |
+| Paginated/sortable data table state and container | `@ooiai/stackloom-ui/components/reui/data-grid` |
+| Table rendering | `@ooiai/stackloom-ui/components/reui/data-grid-table` |
+| Table pagination | `@ooiai/stackloom-ui/components/reui/data-grid-pagination` |
+| Filter bar and filter definitions | `@ooiai/stackloom-ui/components/reui/filters` |
+| Read-only record and JSON inspection | `@ooiai/stackloom-ui/components/topui/detail-sheet` |
 
-- admin data grids
-- filter bars
-- badges
-- selects
-- textarea/input helpers where the local wrapper already exists
+Use `DataGrid` with `DataGridTable` and `DataGridPagination` for management
+lists; pair it with `Filters` when the feature has filter state. Use
+`DetailSheet` for selected-record inspection rather than growing an inline raw
+JSON panel. Keep the feature's query/controller state outside these presentation
+components.
 
-## Current project pattern
-
-The `users` and `dicts` pages are the reference implementation.
-
-Use:
-
-- `@/components/reui/data-grid`
-- `@/components/reui/data-grid-table`
-- `@/components/reui/data-grid-pagination`
-- `@/components/reui/data-grid-column-header`
-- `@/components/reui/filters`
-- `@/components/reui/select`
-- `@/components/reui/textarea`
-- `@/components/reui/badge`
-
-## Rules
-
-- Keep `DataGrid` orchestration in the page container, not in `page.tsx`.
-- Keep column definitions in dedicated `*-page-columns.tsx` files.
-- Keep filter definitions in dedicated components such as `users-page-filters.tsx`.
-- Localize all filter labels, table headers, empty states, and action labels.
-- Prefer `DataGrid + Filters` for CRUD admin pages instead of hand-rolled tables.
-- Reuse shared empty states and name cells from `components/base/shared` when they fit.
-
-## Do not
-
-- Do not edit `frontend/components/reui/**` unless the task explicitly requires changing a shared wrapper.
-- Do not mix old `@workspace/reui/...` imports into new code in this repo.
-- Do not bypass project wrappers to import raw registry code directly.
+Do not copy wrapper source into a feature or place feature state in `packages/ui`.
+Changes to `packages/ui` must be reusable across applications and must not import
+application routes, features, entities, providers, messages, HTTP, or auth
+runtime.

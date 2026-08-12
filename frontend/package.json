@@ -9,16 +9,23 @@
   },
   "scripts": {
     "dev": "turbo run dev --filter=@ooiai/stackloom-web",
+    "dev:web": "turbo run dev --filter=@ooiai/stackloom-web",
+    "dev:h5": "turbo run dev --filter=@ooiai/stackloom-h5",
     "build": "turbo run build",
     "start": "pnpm --filter @ooiai/stackloom-web start",
+    "start:web": "pnpm --filter @ooiai/stackloom-web start",
+    "start:h5": "pnpm --filter @ooiai/stackloom-h5 start",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "check:architecture": "turbo run check:architecture check:boundaries",
+    "check:boundaries": "node ./scripts/check-app-boundaries.mjs",
     "check:messages": "turbo run check:messages",
     "check:routes": "turbo run check:routes",
     "analyze:bundle": "turbo run analyze:icons",
     "test:e2e": "pnpm --filter @ooiai/stackloom-web test:e2e",
+    "test:e2e:web": "pnpm --filter @ooiai/stackloom-web test:e2e",
+    "test:e2e:h5": "pnpm --filter @ooiai/stackloom-h5 test:e2e",
     "format": "turbo run format"
   },
   "devDependencies": {

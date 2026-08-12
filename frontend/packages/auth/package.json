@@ -1,0 +1,30 @@
+{
+  "name": "@ooiai/stackloom-auth",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "files": ["src"],
+  "exports": {
+    ".": "./src/contracts.ts",
+    "./auth-api": "./src/auth-api.ts",
+    "./auth-headers": "./src/auth-headers.ts",
+    "./client-profile": "./src/client-profile.ts",
+    "./password": "./src/password.ts",
+    "./token-store": "./src/token-store.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/client-profile.test.ts src/password.test.ts src/token-store.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ooiai/stackloom-http": "workspace:*",
+    "@ooiai/stackloom-toolkit": "workspace:*",
+    "crypto-js": "^4.2.0"
+  },
+  "devDependencies": {
+    "@ooiai/stackloom-typescript-config": "workspace:*",
+    "@types/crypto-js": "^4.2.2",
+    "@types/node": "^25.5.0",
+    "typescript": "5.9.3"
+  }
+}

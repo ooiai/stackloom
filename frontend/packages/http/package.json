@@ -1,0 +1,29 @@
+{
+  "name": "@ooiai/stackloom-http",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "files": ["src"],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "test": "node --experimental-strip-types --test src/client.test.ts src/refresh-coordinator.test.ts src/sse.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "axios": "^1.15.1",
+    "crypto-js": "^4.2.0",
+    "pako": "^2.1.0"
+  },
+  "devDependencies": {
+    "@ooiai/stackloom-eslint-config": "workspace:*",
+    "@ooiai/stackloom-typescript-config": "workspace:*",
+    "@types/crypto-js": "^4.2.2",
+    "@types/node": "^25.5.0",
+    "@types/pako": "^2.0.4",
+    "eslint": "9.39.4",
+    "typescript": "5.9.3"
+  }
+}

@@ -107,10 +107,21 @@ The package accepts application policy through a configuration contract equivale
 export interface HttpRuntime {
   baseUrl: string
   signatureKey: string
-  client: AuthClientProfile
-  tokenStore: TokenStore
+  client: RequestClientProfile
+  authentication: HttpAuthenticationRuntime
   onAuthenticationLost(): void
   onError(error: NormalizedHttpError): Promise<never>
+}
+
+export interface RequestClientProfile {
+  scope: string
+  clientId: string
+}
+
+export interface HttpAuthenticationRuntime {
+  getAccessToken(): string | undefined
+  refreshAccessToken(): Promise<string | null>
+  clearAuthentication(): void
 }
 
 export interface HttpClient {
@@ -121,7 +132,9 @@ export interface HttpClient {
 }
 ```
 
-The package must not import either application router, application i18n, `sonner`, or app-local aliases.
+The package defines these ports itself and must not import `@ooiai/stackloom-auth`, either
+application router, application i18n, `sonner`, or app-local aliases. Auth profiles and
+token stores satisfy the ports when each application composes its runtime.
 
 ### `@ooiai/stackloom-auth`
 
@@ -334,4 +347,3 @@ Frontend skill documentation is rewritten around this two-application architectu
 - No persistence of client identity inside the shared Redis `AuthModel` in this release.
 - No H5 production/development domain configuration before the domain is supplied.
 - No unrelated decomposition of large Web business controllers during the H5 delivery.
-

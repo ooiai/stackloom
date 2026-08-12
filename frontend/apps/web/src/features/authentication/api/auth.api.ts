@@ -1,6 +1,13 @@
-import { HTTP_REQUEST_ENUM } from "@/shared/config/enums"
-import CryptUtil from "@/shared/lib/crypto/crypt"
-import { AuthTokenResult, post } from "@/shared/api/http/client"
+import { createAuthApi } from "@ooiai/stackloom-auth/auth-api"
+import { createAuthBasicConfig } from "@ooiai/stackloom-auth/auth-headers"
+import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import {
+  AuthTokenResult,
+  del,
+  get,
+  post,
+  put,
+} from "@/shared/api/http/client"
 import type {
   AccountSigninParam,
   AccountSignupParam,
@@ -14,63 +21,50 @@ import type {
   SwitchTenantAuthParam,
 } from "@/features/authentication/api/auth.contracts"
 
-const BASIC_AUTH_HEADER = {
-  Authorization: `Basic ${CryptUtil.encodeBase64Double(HTTP_REQUEST_ENUM.BASIC_AUTH)}`,
-}
+const BASIC_AUTH_CONFIG = createAuthBasicConfig(
+  STACKLOOM_WEB_AUTH_PROFILE,
+  "auth"
+)
 
-const AUTH_SIGNIN_API_PREFIX = "/apiv1/auth/signin"
 const AUTH_SIGNUP_API_PREFIX = "/apiv1/auth/signup"
 
+const sharedAuthApi = createAuthApi(
+  { get, post, put, delete: del },
+  STACKLOOM_WEB_AUTH_PROFILE
+)
+
 export const signinApi = {
-  queryTenants: async (
-    params: QuerySigninTenantsParam
-  ): Promise<SigninTenantOption[]> => {
-    return post(`${AUTH_SIGNIN_API_PREFIX}/tenants`, params, {
-      headers: BASIC_AUTH_HEADER,
-    })
-  },
-  accountSignin: async (params: AccountSigninParam): Promise<AuthTokenResult> => {
-    return post(`${AUTH_SIGNIN_API_PREFIX}/account`, params, {
-      headers: BASIC_AUTH_HEADER,
-    })
-  },
+  queryTenants: async (params: QuerySigninTenantsParam): Promise<SigninTenantOption[]> =>
+    sharedAuthApi.queryTenants(params),
+  accountSignin: async (params: AccountSigninParam): Promise<AuthTokenResult> =>
+    sharedAuthApi.accountSignin(params),
   switchAccountAuth: async (
     params: SwitchTenantAuthParam
   ): Promise<AuthTokenResult> => {
-    return post(`${AUTH_SIGNIN_API_PREFIX}/switch_account_auth`, params)
+    return sharedAuthApi.switchAccountAuth(params)
   },
   logout: async (): Promise<void> => {
-    await post(`${AUTH_SIGNIN_API_PREFIX}/logout`, {})
+    await sharedAuthApi.logout()
   },
   sendPasswordResetCode: async (params: SendPasswordResetCodeParam): Promise<void> => {
-    await post(`${AUTH_SIGNIN_API_PREFIX}/recover/send_code`, params, {
-      headers: BASIC_AUTH_HEADER,
-    })
+    await post(`/apiv1/auth/signin/recover/send_code`, params, BASIC_AUTH_CONFIG)
   },
   resetPassword: async (params: ResetPasswordParam): Promise<void> => {
-    await post(`${AUTH_SIGNIN_API_PREFIX}/recover/reset`, params, {
-      headers: BASIC_AUTH_HEADER,
-    })
+    await post(`/apiv1/auth/signin/recover/reset`, params, BASIC_AUTH_CONFIG)
   },
 }
 
 export const signupApi = {
   sendSignupCode: async (params: SendSignupCodeParam): Promise<void> => {
-    await post(`${AUTH_SIGNUP_API_PREFIX}/send_code`, params, {
-      headers: BASIC_AUTH_HEADER,
-    })
+    await post(`${AUTH_SIGNUP_API_PREFIX}/send_code`, params, BASIC_AUTH_CONFIG)
   },
   accountSignup: async (
     params: AccountSignupParam
   ): Promise<AccountSignupResult> => {
-    return post(`${AUTH_SIGNUP_API_PREFIX}/account`, params, {
-      headers: BASIC_AUTH_HEADER,
-    })
+    return post(`${AUTH_SIGNUP_API_PREFIX}/account`, params, BASIC_AUTH_CONFIG)
   },
   inviteSignup: async (params: InviteSignupParam): Promise<AccountSignupResult> => {
-    return post(`${AUTH_SIGNUP_API_PREFIX}/invite`, params, {
-      headers: BASIC_AUTH_HEADER,
-    })
+    return post(`${AUTH_SIGNUP_API_PREFIX}/invite`, params, BASIC_AUTH_CONFIG)
   },
 }
 

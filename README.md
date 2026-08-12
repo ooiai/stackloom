@@ -171,7 +171,7 @@ The Rust workspace follows a strict DDD layering — no layer may import from a 
 ### Prerequisites
 
 - [Rust](https://rustup.rs/) (stable toolchain)
-- [Node.js](https://nodejs.org/) 20+ and [pnpm](https://pnpm.io/)
+- [Node.js](https://nodejs.org/) 24.14.0 and [pnpm](https://pnpm.io/) 11.17.0
 - [PostgreSQL](https://www.postgresql.org/) 15+
 - [Redis](https://redis.io/) 7+
 - [`sqlx-cli`](https://github.com/launchbadge/sqlx/tree/main/sqlx-cli)
@@ -228,14 +228,25 @@ make install
 # or:  cd frontend && pnpm install
 ```
 
-### 6 · Start the frontend dev server
+### 6 · Start a frontend dev server
 
 ```bash
+# Web admin application (port 8606; preserves stackloomdev.ooiai.com development host support)
 make web
-# or:  cd frontend && pnpm dev
+# or:  cd frontend && pnpm dev:web
 ```
 
 Open [http://localhost:8606](http://localhost:8606) in your browser.
+
+```bash
+# H5 mobile application (port 8607)
+make h5
+# or:  cd frontend && pnpm dev:h5
+```
+
+Open [http://localhost:8607](http://localhost:8607) in your browser. No H5
+domain or OpenResty route is configured yet; use the direct port until one is
+supplied.
 
 ---
 
@@ -261,7 +272,17 @@ The compose file only starts the monolith container. It does **not** create Post
 
 ### Frontend
 
-The frontend image is built with TanStack Start/Vite output and served by `apps/web/scripts/start-server.mjs`. Public env vars are baked in at build time, so changing them requires a rebuild.
+The frontend Compose project builds two independent TanStack Start/Vite images:
+
+- `frontend` builds `@ooiai/stackloom-web` and publishes port `8606` by
+  default. Web application source selects `STACKLOOM_WEB` for its HTTP runtime.
+- `frontend-h5` builds `@ooiai/stackloom-h5` and publishes port `8607` by
+  default. H5 application source selects `STACKLOOM_H5` for its HTTP runtime.
+
+Each image is served by its own `apps/<app>/scripts/start-server.mjs` adapter.
+Public env vars are baked in at build time, so changing them requires a rebuild.
+The Compose image labels are traceability metadata only; they do not select or
+enforce HTTP client identity.
 
 ```bash
 cd docker/frontend
@@ -270,7 +291,12 @@ VITE_STACKLOOM_SIGNATURE_KEY=stackloom::basic \
 docker compose up -d --build
 ```
 
-The frontend compose only starts the web container. Set `STACKLOOM_START_API_PROXY` when the browser needs the Start server to proxy `/apiv1/*` to an external backend.
+The Web service preserves `FRONTEND_IMAGE`, `FRONTEND_CONTAINER_NAME`, and
+`FRONTEND_PORT` overrides. H5 uses the corresponding `H5_FRONTEND_IMAGE`,
+`H5_FRONTEND_CONTAINER_NAME`, and `H5_FRONTEND_PORT` overrides. Set
+`STACKLOOM_START_API_PROXY` when either Start server should proxy `/apiv1/*` to
+an external backend. There is deliberately no H5 domain or OpenResty
+configuration in this repository.
 
 ---
 
@@ -301,7 +327,17 @@ stackloom/
 │   │   ├── src/entities/       # Cross-feature domain slices
 │   │   ├── src/widgets/        # Application shell compositions
 │   │   └── src/shared/         # HTTP, i18n, routing, and focused utilities
-│   └── packages/ui/             # shadcn/reui/topui UI package
+│   ├── apps/h5/                # independent TanStack Start mobile application
+│   │   ├── src/routes/         # H5 file-based routes
+│   │   ├── src/features/       # H5-local mobile features
+│   │   └── src/shared/         # H5-local HTTP, i18n, and routing adapters
+│   └── packages/               # shared capability packages, never app source
+│       ├── auth/               # Web/H5 client profile and token primitives
+│       ├── http/               # shared HTTP transport
+│       ├── i18n/               # shared i18n runtime
+│       ├── object-storage/     # shared object-storage capability
+│       ├── toolkit/            # framework-neutral utilities
+│       └── ui/                 # shadcn/reui/topui UI package
 │
 ├── docs/                       # Architecture notes and design docs
 ├── spec/                       # Module scaffold specifications
@@ -332,7 +368,10 @@ See [`spec/backend_new_template.md`](./spec/backend_new_template.md) and [`spec/
 
 Supported locales: **zh-CN** (default) · **en-US**
 
-Message files live in `frontend/apps/web/src/shared/i18n/messages/{locale}/`. Each module has its own message file:
+Message files remain app-local: Web uses
+`frontend/apps/web/src/shared/i18n/messages/{locale}/`; H5 uses
+`frontend/apps/h5/src/shared/i18n/messages/{locale}/`. Each module has its own
+message file:
 
 ```
 src/shared/i18n/messages/

@@ -218,7 +218,7 @@ export function SignKeysPageView(props: SignKeysPageViewProps) {
                 <Input
                   value={props.basicInput}
                   onChange={(e) => props.setBasicInput(e.target.value)}
-                  placeholder="topedu::auth"
+                  placeholder="stackloom_web::auth"
                   className="font-mono text-sm"
                 />
               </div>

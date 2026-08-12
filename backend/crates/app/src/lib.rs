@@ -12,7 +12,7 @@ use neocrates::{
     axum::{self, Router, http::HeaderValue, routing::get},
     hyper::{
         Method, StatusCode,
-        header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE},
+        header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE, HeaderName},
     },
     middlewares::{models::MiddlewareConfig, token_store},
     rediscache::RedisPool,
@@ -49,6 +49,142 @@ mod sms_init;
 mod sqlx_init;
 mod sqlx_migrations;
 
+fn build_cors_layer<'a>(origins: impl IntoIterator<Item = &'a str>) -> CorsLayer {
+    let allowed_origins = origins
+        .into_iter()
+        .map(|origin| {
+            origin
+                .parse::<HeaderValue>()
+                .expect("Failed to parse origin...")
+        })
+        .collect::<Vec<_>>();
+
+    CorsLayer::new()
+        .allow_origin(allowed_origins)
+        .allow_credentials(true)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+        ])
+        .allow_headers([
+            AUTHORIZATION,
+            ACCEPT,
+            CONTENT_TYPE,
+            HeaderName::from_static("x-client-id"),
+            HeaderName::from_static("scope"),
+            HeaderName::from_static("x-device-info"),
+            HeaderName::from_static("x-device-id"),
+            HeaderName::from_static("x-signature"),
+            HeaderName::from_static("x-timestamp"),
+            HeaderName::from_static("x-req-id"),
+        ])
+}
+
+#[cfg(test)]
+mod tests {
+    use neocrates::{
+        axum::{
+            Router,
+            body::Body,
+            http::{Method, Request, StatusCode, header},
+            routing::post,
+        },
+        tower::ServiceExt,
+    };
+
+    use super::build_cors_layer;
+
+    #[neocrates::tokio::test]
+    async fn cors_allows_auth_client_headers() {
+        let origins = [
+            "http://127.0.0.1:6620",
+            "http://stackloomdev.ooiai.com",
+            "http://127.0.0.1:8607",
+        ];
+        let app = Router::new()
+            .route("/auth/signin/tenants", post(|| async { StatusCode::OK }))
+            .layer(build_cors_layer(origins));
+
+        for origin in ["http://stackloomdev.ooiai.com", "http://127.0.0.1:8607"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(Method::OPTIONS)
+                        .uri("/auth/signin/tenants")
+                        .header(header::ORIGIN, origin)
+                        .header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                        .header(
+                            header::ACCESS_CONTROL_REQUEST_HEADERS,
+                            "x-client-id,scope,x-device-info,x-device-id,x-signature,x-timestamp,x-req-id",
+                        )
+                        .body(Body::empty())
+                        .expect("valid preflight request"),
+                )
+                .await
+                .expect("preflight response");
+
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response.headers().get(header::ACCESS_CONTROL_ALLOW_ORIGIN),
+                Some(&origin.parse().expect("valid origin")),
+            );
+            let allowed = response
+                .headers()
+                .get(header::ACCESS_CONTROL_ALLOW_HEADERS)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            assert!(
+                allowed.contains("x-client-id"),
+                "allowed headers: {allowed}"
+            );
+            assert!(allowed.contains("scope"), "allowed headers: {allowed}");
+            assert!(
+                allowed.contains("x-device-info"),
+                "allowed headers: {allowed}"
+            );
+            assert!(
+                allowed.contains("x-device-id"),
+                "allowed headers: {allowed}"
+            );
+            assert!(
+                allowed.contains("x-timestamp"),
+                "allowed headers: {allowed}"
+            );
+            assert!(allowed.contains("x-req-id"), "allowed headers: {allowed}");
+            assert!(
+                allowed.contains("x-signature"),
+                "allowed headers: {allowed}"
+            );
+        }
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .method(Method::OPTIONS)
+                    .uri("/auth/signin/tenants")
+                    .header(header::ORIGIN, "http://untrusted.example")
+                    .header(header::ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                    .header(header::ACCESS_CONTROL_REQUEST_HEADERS, "x-client-id,scope")
+                    .body(Body::empty())
+                    .expect("valid preflight request"),
+            )
+            .await
+            .expect("preflight response");
+
+        assert!(
+            response
+                .headers()
+                .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                .is_none()
+        );
+    }
+}
+
 /// Start the HTTP server
 ///
 /// # Arguments
@@ -73,28 +209,17 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         token_store: token_store::redis_store(redis_pool.clone(), &cfg.server.prefix),
         ignore_urls: cfg.ignore_urls.clone(),
         pms_ignore_urls: cfg.pms_ignore_urls.clone(),
-        auth_basics: cfg.auth_basics.clone(),
+        auth_basics: cfg.auth_clients.auth_basics(),
         prefix: cfg.server.prefix.to_string(),
         enable_auth: cfg.auth.enabled,
     });
     // build app state
     tracing::info!("Monolith build app state...");
     // the cors layer
-    let cors = CorsLayer::new()
-        .allow_origin(
-            format!("http://{}:{}", cfg.server.host, cfg.server.port)
-                .parse::<HeaderValue>()
-                .expect("Failed to parse origin..."),
-        )
-        .allow_credentials(true)
-        .allow_methods([
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            Method::PATCH,
-            Method::DELETE,
-        ])
-        .allow_headers([AUTHORIZATION, ACCEPT, CONTENT_TYPE]);
+    let server_origin = format!("http://{}:{}", cfg.server.host, cfg.server.port);
+    let cors = build_cors_layer(
+        std::iter::once(server_origin.as_str()).chain(cfg.auth_clients.allowed_origins()),
+    );
     // the trace layer
     let trace_layer = ServiceBuilder::new().layer(TraceLayer::new_for_http());
     // SMS Config initialization
@@ -168,8 +293,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
 
     // Build enabled OAuth providers from config. Only providers with all three credentials
     // set are registered; unconfigured providers are simply absent from the map.
-    let mut oauth_providers: HashMap<String, Arc<dyn infra_auth::OAuthProvider>> =
-        HashMap::new();
+    let mut oauth_providers: HashMap<String, Arc<dyn infra_auth::OAuthProvider>> = HashMap::new();
     {
         let op = &cfg.oauth_providers;
         if let (Some(id), Some(secret), Some(uri)) = (

@@ -16,6 +16,7 @@
 # TanStack Start
 **/.output/
 **/routeTree.gen.ts
+!apps/h5/src/routeTree.gen.ts
 **/dist/
 **/.tanstack/**
 

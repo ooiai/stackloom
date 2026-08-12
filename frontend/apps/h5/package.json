@@ -1,0 +1,53 @@
+{
+  "name": "@ooiai/stackloom-h5",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node ./scripts/start-server.mjs",
+    "lint": "eslint src scripts vite.config.ts playwright.config.ts",
+    "check:messages": "node ./scripts/check-messages.mjs",
+    "check:routes": "node ./scripts/check-routes.mjs",
+    "check:architecture": "node ./scripts/check-architecture.mjs",
+    "test": "node --experimental-strip-types --test src/features/authentication/lib/signin.helpers.test.ts src/features/notifications/lib/notification.helpers.test.ts src/features/account/lib/account.helpers.test.ts src/entities/session/model/h5-session.test.ts src/entities/session/model/protected-route.test.ts src/shared/api/h5-runtime.test.ts src/shared/config/runtime-config.test.ts src/shared/routing/return-to.test.ts scripts/vite-config.test.mjs scripts/check-routes.test.mjs scripts/check-messages.test.mjs scripts/check-architecture.test.mjs scripts/root-error-render.test.mjs scripts/workspace-aliases.test.mjs ../../scripts/check-app-boundaries.test.mjs && vitest run src/features/authentication/ui/captcha-slider.test.tsx --environment jsdom",
+    "test:production": "node --test scripts/production-handler.test.mjs",
+    "test:e2e": "playwright test",
+    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ooiai/stackloom-auth": "workspace:*",
+    "@ooiai/stackloom-http": "workspace:*",
+    "@ooiai/stackloom-i18n": "workspace:*",
+    "@ooiai/stackloom-object-storage": "workspace:*",
+    "@ooiai/stackloom-toolkit": "workspace:*",
+    "@ooiai/stackloom-ui": "workspace:*",
+    "@tanstack/react-query": "^5.99.2",
+    "@tanstack/react-router": "1.170.24",
+    "@tanstack/react-start": "1.168.41",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@ooiai/stackloom-eslint-config": "workspace:*",
+    "@ooiai/stackloom-typescript-config": "workspace:*",
+    "@playwright/test": "1.62.1",
+    "@tailwindcss/vite": "4.2.2",
+    "@tanstack/router-plugin": "1.168.28",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "6.0.5",
+    "eslint": "^9.39.4",
+    "jsdom": "30.0.1",
+    "prettier": "^3.8.1",
+    "prettier-plugin-tailwindcss": "^0.7.2",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.9.3",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

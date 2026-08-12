@@ -1,43 +1,23 @@
-# shadcn
+# Shared UI primitives
 
-Use shadcn/ui through the shared project primitives in `frontend/components/ui/**`.
+Use public `@ooiai/stackloom-ui` primitive exports before creating a feature-local
+copy. Feature form layout and submit orchestration remain in the owning app's
+feature slice; shared primitives remain framework-neutral in `packages/ui`.
 
-## Current project expectation
+## Choose a form primitive
 
-These are already part of the shared design system in this repo:
+| Need | Public import |
+| --- | --- |
+| Standard button | `@ooiai/stackloom-ui/components/ui/button` |
+| Input, label, and field composition | `@ooiai/stackloom-ui/components/ui/field` |
+| Input control | `@ooiai/stackloom-ui/components/ui/input` |
+| Modal side panel | `@ooiai/stackloom-ui/components/ui/sheet` |
 
-- `button`
-- `field`
-- `input`
-- `sheet`
-- `alert-dialog`
-- `dropdown-menu`
-- `avatar`
-- `tooltip`
-- `spinner`
-- `sonner`
+Use `Field`, `FieldLabel`, `FieldContent`, `FieldDescription`, and `FieldError`
+for feature form rows so validation and helper copy stay structurally aligned.
+Use a feature-local shell around `Sheet` for a mutation flow; do not put the
+flow's query, mutation, or route behavior in the UI package.
 
-## Rules
-
-- Prefer the local `@/components/ui/*` primitive before adding anything new.
-- If a missing primitive is genuinely needed, add it via the shadcn CLI and keep it inside `frontend/components/ui`.
-- Do not create one-off copies of shadcn primitives inside feature folders.
-- In feature code, prefer `@/components/ui/button` over a raw `<button>` when button semantics match the shared primitive.
-- A raw `<button>` is still acceptable inside `frontend/components/ui/**` when implementing a shared primitive itself.
-- Use `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldContent`, and related primitives consistently in forms.
-- For dialogs, drawers, and sheets, keep the shared primitive untouched and build feature-specific shells above it.
-
-## Forms
-
-For forms built on shadcn primitives:
-
-- Prefer TanStack Form for admin CRUD forms.
-- Compute invalid state from field meta, not ad-hoc booleans.
-- Put field layout in `*-form-fields.tsx`.
-- Put submit/reset orchestration in a feature-local form hook.
-
-## Do not
-
-- Do not modify `frontend/components/ui/**` casually.
-- Do not mix unrelated third-party form systems into admin CRUD features when the existing TanStack Form pattern is already a fit.
-- Do not paste generic shadcn demo markup without adapting it to the repo structure, i18n, and feature layering.
+Add a package primitive only when it is reusable beyond one application feature.
+Do not put application routing, messages, feature state, data fetching, or auth
+runtime in the UI package.

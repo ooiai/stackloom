@@ -1,0 +1,12 @@
+{
+  "title": "通知",
+  "summary": "共 {total} 条，{unread} 条未读",
+  "empty": "暂无通知",
+  "error": "通知加载失败，请重试",
+  "pagination": "第 {page} / {totalPages} 页",
+  "actions": {
+    "unreadOnly": "仅看未读",
+    "markRead": "标为已读",
+    "markAllRead": "全部已读"
+  }
+}

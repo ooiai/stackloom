@@ -4,6 +4,8 @@ use neocrates::{
     serde::{Deserialize, Deserializer},
 };
 
+use super::auth_client::AuthClientRegistry;
+
 /// Application environment configuration aggregated from multiple sections.
 #[derive(Debug, Clone)]
 pub struct EnvConfig {
@@ -31,8 +33,8 @@ pub struct EnvConfig {
     pub captcha_slider: CaptchaSliderConfig,
     /// Third-party OAuth provider configuration.
     pub oauth_providers: OAuthProvidersConfig,
-    /// Basic authentication credentials or identifiers.
-    pub auth_basics: Vec<String>,
+    /// Configured authentication clients and their Basic credentials.
+    pub auth_clients: AuthClientRegistry,
     /// URL patterns that should bypass general authentication checks.
     pub ignore_urls: Vec<String>,
     /// URL patterns that should bypass PMS-specific authentication checks.
@@ -84,9 +86,9 @@ struct EnvConfigRaw {
     #[serde(default, rename = "oauth-providers")]
     oauth_providers: OAuthProvidersConfig,
 
-    /// Basic authentication list mapped from `auth-basics`.
-    #[serde(rename = "auth-basics")]
-    auth_basics: Vec<String>,
+    /// Authentication client registry mapped from `auth-clients`.
+    #[serde(rename = "auth-clients")]
+    auth_clients: AuthClientRegistry,
 
     /// Ignored URL list mapped from `ignore-urls`.
     #[serde(rename = "ignore-urls")]
@@ -118,7 +120,7 @@ impl<'de> Deserialize<'de> for EnvConfig {
             auth: raw.auth,
             captcha_slider: raw.captcha_slider,
             oauth_providers: raw.oauth_providers,
-            auth_basics: raw.auth_basics,
+            auth_clients: raw.auth_clients,
             ignore_urls: raw.ignore_urls,
             pms_ignore_urls: raw.pms_ignore_urls,
         })

@@ -34,10 +34,10 @@
     "basicAuth": {
       "title": "Basic Auth 密钥生成器",
       "input": "凭证字符串",
-      "inputHint": "格式: namespace::purpose，如 topedu::auth。用于 config.yml 的 auth_basics。",
+      "inputHint": "格式: namespace::purpose，如 stackloom_web::auth。用于 config.yml 的 auth-clients。",
       "singleBase64": "单次 Base64（标准 Basic Auth）",
-      "doubleBase64": "双重 Base64（StackLoom auth_basics）",
-      "usageHint": "将上方的双重 Base64 值复制到 backend config.yml 的 auth_basics。单次 Base64 为标准 HTTP Basic Auth 格式。"
+      "doubleBase64": "双重 Base64（StackLoom 配置值）",
+      "usageHint": "将双重 Base64 值复制到 backend config.yml 的 auth-clients 对应项中，按用途填入 basic_tag、basic_auth 或 basic_refresh_token。单次 Base64 为标准 HTTP Basic Auth 格式。"
     },
     "decoder": {
       "title": "Basic Auth 解码器",

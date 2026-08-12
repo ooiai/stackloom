@@ -15,6 +15,7 @@
     "./components/reui/*": "./src/components/reui/*.tsx",
     "./components/topui/*": "./src/components/topui/*.tsx",
     "./components/tremor/*": "./src/components/tremor/*.tsx",
+    "./providers/*": "./src/providers/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
     "./lib/*": "./src/lib/*.ts",
     "./styles/globals.css": "./src/styles/globals.css"

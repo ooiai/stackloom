@@ -1,35 +1,9 @@
-export interface QuerySigninTenantsParam {
-  account: string
-  password: string
-  code: string
-}
-
-export interface SigninTenantOption {
-  membership_id: string
-  tenant_id: string
-  tenant_name: string
-  display_name?: string | null
-  status: number
-  user_id: string
-  username: string
-  nickname?: string | null
-  role_ids: string[]
-  role_names: string[]
-  role_codes: string[]
-}
-
-export interface AccountSigninParam {
-  account: string
-  password: string
-  code: string
-  membership_id: string
-  tenant_id: string
-}
-
-export interface SwitchTenantAuthParam {
-  membership_id: string
-  tenant_id: string
-}
+export type {
+  AccountSigninParam,
+  QuerySigninTenantsParam,
+  SigninTenantOption,
+  SwitchTenantAuthParam,
+} from "@ooiai/stackloom-auth"
 
 export interface AccountSignupParam {
   channel: RecoveryChannel

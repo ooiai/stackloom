@@ -1,0 +1,12 @@
+{
+  "notFound": {
+    "alt": "404",
+    "title": "Page not found",
+    "description": "The page you requested does not exist or has been removed.",
+    "button": "Back to home"
+  },
+  "unexpected": {
+    "title": "Something went wrong",
+    "description": "Please try again later."
+  }
+}

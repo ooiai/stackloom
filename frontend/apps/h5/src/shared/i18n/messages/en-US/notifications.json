@@ -1,0 +1,12 @@
+{
+  "title": "Notifications",
+  "summary": "{total} total, {unread} unread",
+  "empty": "No notifications",
+  "error": "Notifications failed to load. Try again.",
+  "pagination": "Page {page} of {totalPages}",
+  "actions": {
+    "unreadOnly": "Unread only",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all read"
+  }
+}

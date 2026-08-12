@@ -1,5 +1,5 @@
-import { HTTP_REQUEST_ENUM } from "@/shared/config/enums"
-import CryptUtil from "@/shared/lib/crypto/crypt"
+import { createAuthBasicConfig } from "@ooiai/stackloom-auth/auth-headers"
+import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
 import { get, post } from "@/shared/api/http/client"
 
 import type {
@@ -7,17 +7,14 @@ import type {
   SliderCaptcha,
 } from "./captcha.contracts"
 
-const basicAuthorization = `Basic ${CryptUtil.encodeBase64Double(
-  HTTP_REQUEST_ENUM.BASIC_AUTH
-)}`
+const CAPTCHA_AUTH_CONFIG = createAuthBasicConfig(
+  STACKLOOM_WEB_AUTH_PROFILE,
+  "auth"
+)
 
 export const captchaApi = {
   getSlider: (params: SliderCaptcha) =>
-    post("/apiv1/sys/captcha/slider", params, {
-      headers: { Authorization: basicAuthorization },
-    }),
+    post("/apiv1/sys/captcha/slider", params, CAPTCHA_AUTH_CONFIG),
   getSliderConfig: (): Promise<CaptchaSliderConfig> =>
-    get("/apiv1/sys/captcha/slider/config", undefined, {
-      headers: { Authorization: basicAuthorization },
-    }),
+    get("/apiv1/sys/captcha/slider/config", undefined, CAPTCHA_AUTH_CONFIG),
 }

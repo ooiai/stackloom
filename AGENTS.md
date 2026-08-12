@@ -6,6 +6,58 @@ StackLoom is a multi-tenant SaaS admin platform. The codebase has a Rust/Axum/SQ
 
 ---
 
+## Critical: Read This Section Before Every Task
+
+> **This is a hard requirement. At the start of every task, agents MUST read and follow every principle in this section. Do not skip it.**
+
+### 1. Think Before Coding
+
+Don't assume. Don't hide confusion. Surface tradeoffs.
+
+- State assumptions explicitly. If uncertain, ask rather than guess.
+- Present multiple interpretations. Do not silently choose one when ambiguity exists.
+- Push back when warranted. If a simpler approach exists, say so.
+- Stop when confused. Name what is unclear and ask for clarification.
+
+### 2. Simplicity First
+
+Use the minimum code that solves the problem. Nothing speculative.
+
+- Do not implement features beyond what was asked.
+- Do not introduce abstractions for single-use code.
+- Do not add unrequested “flexibility” or “configurability.”
+- Do not add error handling for impossible scenarios.
+- If 200 lines could be 50, rewrite and simplify.
+- Self-check: would a senior engineer consider this overcomplicated? If yes, simplify.
+
+### 3. Surgical Changes
+
+Touch only what is necessary. Clean up only your own mess.
+
+- Do not “improve” adjacent code, comments, or formatting.
+- Do not refactor things that are not broken and unrelated to the request.
+- Match the existing style, even if you would do it differently.
+- If you notice unrelated dead code, mention it; do not delete it.
+- Remove imports, variables, or functions made unused by your changes. Do not remove pre-existing dead code unless asked.
+- Self-check: every changed line must trace directly to the user's request.
+
+### 4. Goal-Driven Execution
+
+Define verifiable success criteria. Iterate until they are verified.
+
+- Transform imperative tasks into verifiable goals:
+
+    | Instead of...    | Transform to...                                        |
+    | ---------------- | ------------------------------------------------------ |
+    | “Add validation” | “Write tests for invalid inputs, then make them pass.” |
+    | “Fix the bug”    | “Write a test that reproduces it, then make it pass.”  |
+    | “Refactor X”     | “Ensure tests pass before and after.”                  |
+
+- For multi-step tasks, state a brief plan and verification for each step: `1. [Step] → verify: [check]`.
+- Success criteria must be specific enough to verify independently. Vague criteria such as “make it work” require clarification.
+
+---
+
 ## Mandatory Plan Persistence (Critical)
 
 > **This is a hard requirement. Whenever an agent creates a plan, the plan MUST be written to a
@@ -160,16 +212,16 @@ When adding a new business error:
 
 These files are the canonical style references. Match them when implementing similar work.
 
-| Area                  | Reference                                  |
-| --------------------- | ------------------------------------------ |
-| Backend domain module | `backend/crates/domain-base/src/user/`     |
-| Backend infra module  | `backend/crates/infra-base/src/user/`      |
-| Backend HTTP module   | `backend/crates/api-http/src/base/users/`  |
-| Backend app wiring    | `backend/crates/app/src/lib.rs`            |
-| Backend auth flow     | `backend/crates/infra-auth/src/service.rs` |
-| Frontend admin route  | `frontend/apps/web/src/routes/_admin.upms.users.tsx` |
-| Frontend auth feature | `frontend/apps/web/src/features/authentication/`     |
-| Frontend HTTP client  | `frontend/apps/web/src/shared/api/http/client.ts`   |
+| Area                  | Reference                                             |
+| --------------------- | ----------------------------------------------------- |
+| Backend domain module | `backend/crates/domain-base/src/user/`                |
+| Backend infra module  | `backend/crates/infra-base/src/user/`                 |
+| Backend HTTP module   | `backend/crates/api-http/src/base/users/`             |
+| Backend app wiring    | `backend/crates/app/src/lib.rs`                       |
+| Backend auth flow     | `backend/crates/infra-auth/src/service.rs`            |
+| Frontend admin route  | `frontend/apps/web/src/routes/_admin.upms.users.tsx`  |
+| Frontend auth feature | `frontend/apps/web/src/features/authentication/`      |
+| Frontend HTTP client  | `frontend/apps/web/src/shared/api/http/client.ts`     |
 | Frontend contracts    | `frontend/apps/web/src/features/*/api/*.contracts.ts` |
 
 ---

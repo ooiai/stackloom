@@ -1,0 +1,23 @@
+{
+  "title": "账号",
+  "error": "账号资料加载失败，请重试",
+  "profile": {
+    "username": "用户名",
+    "email": "邮箱",
+    "phone": "手机号",
+    "jobTitle": "职位"
+  },
+  "preferences": {
+    "title": "偏好设置",
+    "darkTheme": "深色模式",
+    "language": "语言"
+  },
+  "locale": {
+    "zh": "中文",
+    "en": "English"
+  },
+  "logout": {
+    "action": "退出登录",
+    "pending": "正在退出"
+  }
+}

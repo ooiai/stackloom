@@ -1,0 +1,23 @@
+{
+  "title": "Account",
+  "error": "Your account profile failed to load. Try again.",
+  "profile": {
+    "username": "Username",
+    "email": "Email",
+    "phone": "Phone",
+    "jobTitle": "Job title"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "darkTheme": "Dark mode",
+    "language": "Language"
+  },
+  "locale": {
+    "zh": "中文",
+    "en": "English"
+  },
+  "logout": {
+    "action": "Sign out",
+    "pending": "Signing out"
+  }
+}

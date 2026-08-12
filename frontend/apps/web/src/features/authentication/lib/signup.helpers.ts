@@ -1,5 +1,5 @@
+import { hashAuthPassword } from "@ooiai/stackloom-auth/password"
 import type { TranslateFn } from "@/shared/i18n/messages"
-import CryptUtil from "@/shared/lib/crypto/crypt"
 import type {
   AccountSignupParam,
   AccountSignupResult,
@@ -111,7 +111,7 @@ export function buildAccountSignupParam(
         ? values.contact.trim().toLowerCase()
         : values.contact.trim(),
     captcha: values.captcha.trim(),
-    password: CryptUtil.md5Double(values.password || ""),
+    password: hashAuthPassword(values.password || ""),
     nickname: values.nickname.trim() || undefined,
     tenant_name: values.tenant_name.trim() || undefined,
   }
@@ -129,7 +129,7 @@ export function buildInviteSignupParam(
         ? values.contact.trim().toLowerCase()
         : values.contact.trim(),
     captcha: values.captcha.trim(),
-    password: CryptUtil.md5Double(values.password || ""),
+    password: hashAuthPassword(values.password || ""),
     nickname: values.nickname.trim() || undefined,
     invite_code: inviteCode,
   }

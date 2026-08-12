@@ -32,3 +32,6 @@ diesel_migrations.workspace = true
 apalis = { workspace = true, features = ["limit"] }
 apalis-redis.workspace = true
 serde = { workspace = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

@@ -21,4 +21,5 @@ image.workspace = true
 lopdf.workspace = true
 
 [dev-dependencies]
+serde_yaml = "0.9"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

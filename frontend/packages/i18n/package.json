@@ -1,0 +1,28 @@
+{
+  "name": "@ooiai/stackloom-i18n",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "files": ["src"],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "test": "node --experimental-strip-types --test src/messages.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@ooiai/stackloom-eslint-config": "workspace:*",
+    "@ooiai/stackloom-typescript-config": "workspace:*",
+    "@types/node": "^25.5.0",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "eslint": "9.39.4",
+    "react": "19.2.5",
+    "typescript": "5.9.3"
+  }
+}

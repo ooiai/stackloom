@@ -72,10 +72,21 @@ auth:
   expires_at: 800
   refresh_expires_at: 1296000
 
-auth-basics:
-  - ZEc5d1pXUjFPanBoZFhSbw==
-  - ZEc5d1pXUjFPanBpWVhOcFl3PT0=
-  - ZEc5d1pXUjFPanB5WldaeVpYTm9YM1J2YTJWdQ==
+auth-clients:
+  - client_id: STACKLOOM_WEB
+    scope: STACKLOOM_WEB
+    basic_tag: YzNSaFkydHNiMjl0WDNkbFlqbzZZbUZ6YVdNPQ==
+    basic_auth: YzNSaFkydHNiMjl0WDNkbFlqbzZZWFYwYUE9PQ==
+    basic_refresh_token: YzNSaFkydHNiMjl0WDNkbFlqbzZjbVZtY21WemFGOTBiMnRsYmc9PQ==
+    allowed_origins:
+      - http://stackloomdev.ooiai.com
+  - client_id: STACKLOOM_H5
+    scope: STACKLOOM_H5
+    basic_tag: YzNSaFkydHNiMjl0WDJnMU9qcGlZWE5wWXc9PQ==
+    basic_auth: YzNSaFkydHNiMjl0WDJnMU9qcGhkWFJv
+    basic_refresh_token: YzNSaFkydHNiMjl0WDJnMU9qcHlaV1p5WlhOb1gzUnZhMlZ1
+    allowed_origins:
+      - http://127.0.0.1:8607
 
 ignore-urls:
   - /health

@@ -1,0 +1,30 @@
+{
+  "name": "@ooiai/stackloom-object-storage",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "files": ["src"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./object-ref": "./src/object-ref.ts"
+  },
+  "scripts": {
+    "lint": "eslint src",
+    "test": "node --experimental-strip-types --test src/object-ref.test.ts src/uploader.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1030.0",
+    "@aws-sdk/lib-storage": "^3.1043.0",
+    "@ooiai/stackloom-http": "workspace:*",
+    "crypto-js": "^4.2.0"
+  },
+  "devDependencies": {
+    "@ooiai/stackloom-eslint-config": "workspace:*",
+    "@ooiai/stackloom-typescript-config": "workspace:*",
+    "@types/crypto-js": "^4.2.2",
+    "@types/node": "^25.5.0",
+    "eslint": "9.39.4",
+    "typescript": "5.9.3"
+  }
+}
