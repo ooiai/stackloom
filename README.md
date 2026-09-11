@@ -231,7 +231,7 @@ make install
 ### 6 · Start a frontend dev server
 
 ```bash
-# Web admin application (port 8606; preserves stackloomdev.ooiai.com development host support)
+# Web admin application (port 8606; admindev.ooiai.com development host)
 make web
 # or:  cd frontend && pnpm dev:web
 ```
@@ -244,35 +244,45 @@ make h5
 # or:  cd frontend && pnpm dev:h5
 ```
 
-Open [http://localhost:8607](http://localhost:8607) in your browser. No H5
-domain or OpenResty route is configured yet; use the direct port until one is
-supplied.
+Open [http://localhost:8607](http://localhost:8607) directly, or use the
+configured `h5dev.ooiai.com` OpenResty host.
 
 ---
 
 ## 🐳 Deploy with Docker Compose
 
-The repository now includes per-app deployment files under `docker/`:
+Each deployable application owns its Docker assets:
 
-- `docker/monolith/` — Rust backend monolith
-- `docker/frontend/` — TanStack Start frontend
+- `backend/{Dockerfile,compose.yml}` — Rust backend monolith
+- `frontend/apps/web/{Dockerfile,compose.yml}` — TanStack Start Web
+- `frontend/apps/h5/{Dockerfile,compose.yml}` — TanStack Start H5
+
+Compose files contain image references only. Build all images from the
+repository root through Makefile:
+
+```bash
+make docker-build
+```
+
+Override `IMAGE_PREFIX`, `IMAGE_TAG`, or an individual `WEB_IMAGE`, `H5_IMAGE`,
+or `BACKEND_IMAGE` when publishing to a registry.
 
 ### Backend monolith
 
-1. Edit `docker/monolith/config.prod.yml` so it points to your **external** PostgreSQL and Redis services.
+1. Edit `backend/config.yml.prod` so it points to your **external** PostgreSQL and Redis services.
 2. Make sure `stackloom/` and `neocrates/` are checked out as sibling directories, because the backend workspace depends on the local `../neocrates` path.
 3. Start the container:
 
 ```bash
-cd docker/monolith
-docker compose up -d --build
+make docker-build-backend
+make docker-up-backend
 ```
 
 The compose file only starts the monolith container. It does **not** create PostgreSQL or Redis for you.
 
 ### Frontend
 
-The frontend Compose project builds two independent TanStack Start/Vite images:
+The frontend applications use two independent TanStack Start/Vite images:
 
 - `frontend` builds `@ooiai/stackloom-web` and publishes port `8606` by
   default. Web application source selects `STACKLOOM_WEB` for its HTTP runtime.
@@ -280,23 +290,20 @@ The frontend Compose project builds two independent TanStack Start/Vite images:
   default. H5 application source selects `STACKLOOM_H5` for its HTTP runtime.
 
 Each image is served by its own `apps/<app>/scripts/start-server.mjs` adapter.
-Public env vars are baked in at build time, so changing them requires a rebuild.
-The Compose image labels are traceability metadata only; they do not select or
-enforce HTTP client identity.
+Its Dockerfile copies the app-owned `.env.production` to `.env` before the
+production build. Public Vite variables are therefore baked in at build time,
+so changing them requires rebuilding through Makefile. Compose image labels are
+traceability metadata only; they do not select or enforce HTTP client identity.
 
 ```bash
-cd docker/frontend
-STACKLOOM_START_API_PROXY=https://api.example.com \
-VITE_STACKLOOM_SIGNATURE_KEY=stackloom::basic \
-docker compose up -d --build
+make docker-build-web docker-build-h5
+make docker-up-web docker-up-h5
 ```
 
-The Web service preserves `FRONTEND_IMAGE`, `FRONTEND_CONTAINER_NAME`, and
-`FRONTEND_PORT` overrides. H5 uses the corresponding `H5_FRONTEND_IMAGE`,
-`H5_FRONTEND_CONTAINER_NAME`, and `H5_FRONTEND_PORT` overrides. Set
-`STACKLOOM_START_API_PROXY` when either Start server should proxy `/apiv1/*` to
-an external backend. There is deliberately no H5 domain or OpenResty
-configuration in this repository.
+The Compose files accept `STACKLOOM_WEB_IMAGE`, `STACKLOOM_H5_IMAGE`, and
+`STACKLOOM_BACKEND_IMAGE` references and never build images themselves. Set
+`STACKLOOM_START_API_PROXY` when a Start server should proxy `/apiv1/*` to an
+external backend.
 
 ---
 

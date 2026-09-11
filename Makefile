@@ -16,6 +16,17 @@ WEB_PORT := 8606
 H5_PORT := 8607
 SERVER_PORT := 6620
 
+IMAGE_TAG ?= latest
+IMAGE_PREFIX ?= stackloom
+WEB_IMAGE ?= $(IMAGE_PREFIX)-web:$(IMAGE_TAG)
+H5_IMAGE ?= $(IMAGE_PREFIX)-h5:$(IMAGE_TAG)
+BACKEND_IMAGE ?= $(IMAGE_PREFIX)-backend:$(IMAGE_TAG)
+NEOCRATES_PATH ?= ../neocrates
+
+WEB_COMPOSE := ./frontend/apps/web/compose.yml
+H5_COMPOSE := ./frontend/apps/h5/compose.yml
+BACKEND_COMPOSE := ./backend/compose.yml
+
 ifeq ($(MIGRATE_TARGET),base)
 MIGRATE_PATH := $(BASE_MIGRATE_PATH)
 else ifeq ($(MIGRATE_TARGET),web)
@@ -37,6 +48,9 @@ endef
 .PHONY: help git-run git-commit clean add install web h5 server check \
 	nbm be-module new-backend-module new_backend_module \
 	migrate-check migrate-add migrate-run migrate-revert migrate-info \
+	docker-build docker-build-web docker-build-h5 docker-build-backend \
+	docker-up docker-up-web docker-up-h5 docker-up-backend \
+	docker-down docker-down-web docker-down-h5 docker-down-backend \
 	publish-cli
 
 help:
@@ -52,6 +66,12 @@ help:
 	@echo "  h5                                     Start H5 development server on port 8607"
 	@echo "  server                                 Start backend server"
 	@echo "  check                                  Run cargo check in backend"
+	@echo "  docker-build                           Build Web, H5, and Backend images"
+	@echo "  docker-build-web                       Build $(WEB_IMAGE)"
+	@echo "  docker-build-h5                        Build $(H5_IMAGE)"
+	@echo "  docker-build-backend                   Build $(BACKEND_IMAGE)"
+	@echo "  docker-up                              Start Backend, Web, and H5 from images"
+	@echo "  docker-down                            Stop Backend, Web, and H5 Compose projects"
 	@echo "  nbm p=base table=users [entity=user] [Entity=User] [migration=basemigrate] [api_http=true|false]"
 	@echo "                                         Generate backend module scaffold via backend/scripts/new_backend_module.sh"
 	@echo "  be-module / new-backend-module / new_backend_module Compatible aliases of nbm"
@@ -141,6 +161,40 @@ server:
 check:
 	@echo "Checking backend run server in $(BACKEND_PATH)..."
 	$(CD) $(BACKEND_PATH) && $(CARGO) check
+
+# Docker images are built only through Makefile; Compose files are image-only.
+docker-build: docker-build-web docker-build-h5 docker-build-backend
+
+docker-build-web:
+	$(DOCKER) build --file frontend/apps/web/Dockerfile --tag $(WEB_IMAGE) .
+
+docker-build-h5:
+	$(DOCKER) build --file frontend/apps/h5/Dockerfile --tag $(H5_IMAGE) .
+
+docker-build-backend:
+	$(DOCKER) build --build-context neocrates=$(NEOCRATES_PATH) --file backend/Dockerfile --tag $(BACKEND_IMAGE) .
+
+docker-up: docker-up-backend docker-up-web docker-up-h5
+
+docker-up-web:
+	STACKLOOM_WEB_IMAGE=$(WEB_IMAGE) $(DOCKER) compose -f $(WEB_COMPOSE) up -d
+
+docker-up-h5:
+	STACKLOOM_H5_IMAGE=$(H5_IMAGE) $(DOCKER) compose -f $(H5_COMPOSE) up -d
+
+docker-up-backend:
+	STACKLOOM_BACKEND_IMAGE=$(BACKEND_IMAGE) $(DOCKER) compose -f $(BACKEND_COMPOSE) up -d
+
+docker-down: docker-down-h5 docker-down-web docker-down-backend
+
+docker-down-web:
+	STACKLOOM_WEB_IMAGE=$(WEB_IMAGE) $(DOCKER) compose -f $(WEB_COMPOSE) down
+
+docker-down-h5:
+	STACKLOOM_H5_IMAGE=$(H5_IMAGE) $(DOCKER) compose -f $(H5_COMPOSE) down
+
+docker-down-backend:
+	STACKLOOM_BACKEND_IMAGE=$(BACKEND_IMAGE) $(DOCKER) compose -f $(BACKEND_COMPOSE) down
 
 # Backend module scaffold generator
 # Usage: make nbm p=base table=users [entity=user] [Entity=User] [migration=basemigrate] [api_http=true|false]

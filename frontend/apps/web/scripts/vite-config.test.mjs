@@ -5,10 +5,9 @@ import { describe, it } from "node:test"
 import { loadConfigFromFile } from "vite"
 
 const packageRoot = process.cwd()
-const workspaceRoot = path.resolve(packageRoot, "../..")
 
-describe("Vite workspace configuration", () => {
-  it("loads environment files from the workspace root without legacy defines", async () => {
+describe("Vite application configuration", () => {
+  it("loads environment files from the Web application root without legacy defines", async () => {
     const loaded = await loadConfigFromFile(
       { command: "serve", mode: "development" },
       path.join(packageRoot, "vite.config.ts"),
@@ -16,21 +15,37 @@ describe("Vite workspace configuration", () => {
     )
 
     assert.ok(loaded)
-    assert.equal(path.resolve(loaded.config.envDir), workspaceRoot)
+    assert.equal(path.resolve(loaded.config.envDir), packageRoot)
     assert.equal(loaded.config.define, undefined)
   })
 
-  it("owns the development server and TypeScript path contracts", async () => {
-    const loaded = await loadConfigFromFile(
-      { command: "serve", mode: "development" },
-      path.join(packageRoot, "vite.config.ts"),
-      packageRoot
-    )
+  it("reads the development server contract from app-local environment values", async () => {
+    const previous = {
+      STACKLOOM_DEV_PORT: process.env.STACKLOOM_DEV_PORT,
+      STACKLOOM_DEV_HOST: process.env.STACKLOOM_DEV_HOST,
+      STACKLOOM_DEV_ALLOWED_HOST: process.env.STACKLOOM_DEV_ALLOWED_HOST,
+    }
+    process.env.STACKLOOM_DEV_PORT = "18606"
+    process.env.STACKLOOM_DEV_HOST = "127.0.0.1"
+    process.env.STACKLOOM_DEV_ALLOWED_HOST = "web-env.example.test"
 
-    assert.ok(loaded)
-    assert.equal(loaded.config.server?.port, 8606)
-    assert.equal(loaded.config.server?.host, "0.0.0.0")
-    assert.deepEqual(loaded.config.server?.allowedHosts, ["stackloomdev.ooiai.com"])
-    assert.equal(loaded.config.resolve?.tsconfigPaths, true)
+    try {
+      const loaded = await loadConfigFromFile(
+        { command: "serve", mode: "development" },
+        path.join(packageRoot, "vite.config.ts"),
+        packageRoot
+      )
+
+      assert.ok(loaded)
+      assert.equal(loaded.config.server?.port, 18606)
+      assert.equal(loaded.config.server?.host, "127.0.0.1")
+      assert.deepEqual(loaded.config.server?.allowedHosts, ["web-env.example.test"])
+      assert.equal(loaded.config.resolve?.tsconfigPaths, true)
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    }
   })
 })

@@ -24,7 +24,7 @@
     "remixicon_source_file_count": 1
   },
   "browser": {
-    "development_origin": "http://stackloomdev.ooiai.com",
+    "development_origin": "http://admindev.ooiai.com",
     "playwright_tests": 2,
     "passed": 2
   },

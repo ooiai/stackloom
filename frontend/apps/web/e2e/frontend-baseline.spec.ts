@@ -82,7 +82,7 @@ test("authenticated member and admin flows remain reachable", async ({ page }) =
   await signIn(page, "/upms/users?keyword=admin")
   await expect(page.getByRole("heading", { name: /用户管理|Users/ })).toBeVisible()
 
-  if (new URL(test.info().project.use.baseURL as string).hostname === "stackloomdev.ooiai.com") {
+  if (new URL(test.info().project.use.baseURL as string).hostname === "admindev.ooiai.com") {
     await page.goto("/upms/roles")
     await page.goBack()
     await expect(page).toHaveURL(/\/upms\/users\?keyword=admin$/)

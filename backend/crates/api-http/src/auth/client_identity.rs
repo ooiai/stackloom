@@ -94,7 +94,7 @@ mod tests {
                 basic_tag: double_base64("stackloom_web::basic"),
                 basic_auth: double_base64("stackloom_web::auth"),
                 basic_refresh_token: double_base64("stackloom_web::refresh_token"),
-                allowed_origins: vec!["http://stackloomdev.ooiai.com".to_string()],
+                allowed_origins: vec!["http://admindev.ooiai.com".to_string()],
             },
             AuthClientConfig {
                 client_id: "STACKLOOM_H5".to_string(),
@@ -102,7 +102,7 @@ mod tests {
                 basic_tag: double_base64("stackloom_h5::basic"),
                 basic_auth: double_base64("stackloom_h5::auth"),
                 basic_refresh_token: double_base64("stackloom_h5::refresh_token"),
-                allowed_origins: vec!["http://127.0.0.1:8607".to_string()],
+                allowed_origins: vec!["http://h5dev.ooiai.com".to_string()],
             },
         ])
     }

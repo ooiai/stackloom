@@ -241,36 +241,45 @@ make web-dev
 
 ## 🐳 使用 Docker Compose 部署
 
-仓库现在已经按端提供了部署文件：
+每个可部署应用自行维护 Docker 文件：
 
-- `docker/monolith/` —— Rust 后端 monolith
-- `docker/frontend/` —— Next.js 前端
+- `backend/{Dockerfile,compose.yml}` —— Rust 后端 monolith
+- `frontend/apps/web/{Dockerfile,compose.yml}` —— TanStack Start Web
+- `frontend/apps/h5/{Dockerfile,compose.yml}` —— TanStack Start H5
+
+所有 Compose 只引用镜像，不负责构建。镜像统一在仓库根目录通过 Makefile 构建：
+
+```bash
+make docker-build
+```
 
 ### 部署后端 monolith
 
-1. 先修改 `docker/monolith/config.prod.yml`，让它指向你自己的**外部** PostgreSQL 和 Redis。
+1. 先修改 `backend/config.yml.prod`，让它指向你自己的**外部** PostgreSQL 和 Redis。
 2. 需要保证 `stackloom/` 与 `neocrates/` 是同级目录，因为后端 workspace 依赖本地 `../neocrates` 路径。
 3. 启动容器：
 
 ```bash
-cd docker/monolith
-docker compose up -d --build
+make docker-build-backend
+make docker-up-backend
 ```
 
 这个 compose **只会启动 monolith 容器本身**，不会帮你创建 PostgreSQL 或 Redis。
 
 ### 部署前端
 
-前端镜像使用 Next.js standalone 输出。`NEXT_PUBLIC_*` 变量会在构建阶段写入产物，所以修改后需要重新 build。
+Web/H5 使用各自的 TanStack Start `dist/server/server.js` 产物。Dockerfile
+会在构建前把应用自己的 `.env.production` 复制为 `.env`，所以修改公开
+Vite 环境变量后需要重新构建镜像。
 
 ```bash
-cd docker/frontend
-NEXT_PUBLIC_BASE_URL=https://api.example.com \
-NEXT_PUBLIC_SIGIN=stackloom::basic \
-docker compose up -d --build
+make docker-build-web docker-build-h5
+make docker-up-web docker-up-h5
 ```
 
-这个 compose **只会启动前端容器本身**，并假定 `NEXT_PUBLIC_BASE_URL` 指向一个已经可访问的后端 API。
+三个应用目录下的 `compose.yml` 都只有 `image:`，不会隐式构建镜像；可通过
+`STACKLOOM_WEB_IMAGE`、`STACKLOOM_H5_IMAGE`、`STACKLOOM_BACKEND_IMAGE`
+替换默认镜像引用。
 
 ---
 

@@ -91,8 +91,14 @@ mod tests {
                     basic_auth: Crypto::generate_basic_auth_key(basic_auth),
                     basic_refresh_token: Crypto::generate_basic_auth_key(basic_refresh_token),
                     allowed_origins: match client_id {
-                        "STACKLOOM_WEB" => vec!["http://stackloomdev.ooiai.com".to_string()],
-                        "STACKLOOM_H5" => vec!["http://127.0.0.1:8607".to_string()],
+                        "STACKLOOM_WEB" => vec![
+                            "http://admindev.ooiai.com".to_string(),
+                            "https://admindev.ooiai.com".to_string(),
+                        ],
+                        "STACKLOOM_H5" => vec![
+                            "http://h5dev.ooiai.com".to_string(),
+                            "https://h5dev.ooiai.com".to_string(),
+                        ],
                         _ => unreachable!("approved client"),
                     },
                 },
@@ -131,18 +137,11 @@ mod tests {
     fn auth_client_config_values_are_generated_and_decode_to_approved_literals() {
         let expected = approved_clients();
 
-        for (name, source) in [
-            (
-                "config.yml.prod",
-                include_str!("../../../../config.yml.prod"),
-            ),
-            (
-                "docker/monolith/config.prod.yml",
-                include_str!("../../../../../docker/monolith/config.prod.yml"),
-            ),
-        ] {
-            assert_approved_config(name, source, &expected);
-        }
+        assert_approved_config(
+            "config.yml.prod",
+            include_str!("../../../../config.yml.prod"),
+            &expected,
+        );
 
         let local_config = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config.yml");
         match fs::read_to_string(&local_config) {

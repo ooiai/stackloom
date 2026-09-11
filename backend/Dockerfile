@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 FROM rust:1.94.0-bookworm AS builder
-WORKDIR /src
+WORKDIR /src/stackloom/backend
 
 ENV CARGO_BUILD_JOBS=4 \
     CARGO_INCREMENTAL=0 \
@@ -15,23 +15,20 @@ RUN apt-get update && \
     libssl-dev && \
     rm -rf /var/lib/apt/lists/*
 
-COPY . /src/stackloom
+COPY backend ./
 COPY --from=neocrates / /src/neocrates
-
-WORKDIR /src/stackloom/backend
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
     --mount=type=cache,target=/src/stackloom/backend/target \
     cargo build --release -p monolith && \
-    cp /src/stackloom/backend/target/release/monolith /tmp/monolith
+    cp target/release/monolith /tmp/monolith
 
-FROM debian:bookworm-slim AS runtime
+FROM debian:bookworm-slim AS runner
 WORKDIR /app
 
 LABEL maintainer="ooiai@gmail.com"
-LABEL version="1.0.0"
-LABEL rust_version="1.94.0"
+LABEL io.stackloom.app="backend"
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -39,11 +36,13 @@ RUN apt-get update && \
     curl \
     libpq5 \
     libssl3 && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    useradd --uid 10001 --create-home --shell /usr/sbin/nologin appuser
 
-RUN useradd -u 10001 -m -s /usr/sbin/nologin appuser
+ENV ENV=prod
 
 COPY --from=builder /tmp/monolith /app/monolith
+COPY --chown=10001:10001 backend/config.yml.prod /app/config.prod.yml
 
 USER 10001:10001
 

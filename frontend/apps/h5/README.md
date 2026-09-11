@@ -18,8 +18,17 @@ pnpm start:h5
 Development and the production adapter default to port `8607`; the production
 adapter accepts `PORT` and `HOSTNAME` overrides. Set
 `STACKLOOM_START_API_PROXY` when `/apiv1/*` should be proxied to a backend
-origin. No H5 public domain or OpenResty route is configured, so direct-port
-access is the supported deployment boundary for now.
+origin. OpenResty exposes the application through `h5dev.ooiai.com` in the
+development environment.
+
+Browser configuration uses `VITE_STACKLOOM_BASE_URL`,
+`VITE_STACKLOOM_OSS_URL`, and `VITE_STACKLOOM_SIGNATURE_KEY` from the H5-owned
+`apps/h5/.env*` files. Vite production mode uses
+`apps/h5/.env.production`; process-only values such as `PORT`, `HOSTNAME`, and
+`STACKLOOM_START_API_PROXY` remain deployment environment variables.
+The app-local `.env` also owns the Vite development server through
+`STACKLOOM_DEV_PORT`, `STACKLOOM_DEV_HOST`, and
+`STACKLOOM_DEV_ALLOWED_HOST`.
 
 ## Boundaries
 
@@ -29,7 +38,8 @@ access is the supported deployment boundary for now.
   `object-storage`, `toolkit`, and `ui`). They must not import either app.
 - Keep H5 messages under `src/shared/i18n/messages/{locale}/`; do not move them
   into a shared package or reuse Web source.
-- The matching production image is `docker/frontend/Dockerfile.h5`; Compose
-  service `frontend-h5` publishes host port `8607` by default. The image's
+- The matching production image is built by `make docker-build-h5` from this
+  application's `Dockerfile`; this directory's image-only `compose.yml`
+  publishes host port `8607` by default. The image's
   `io.stackloom.client-profile` label is traceability metadata; H5 source and
   `@ooiai/stackloom-auth` select and inject the HTTP profile.

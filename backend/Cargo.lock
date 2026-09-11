@@ -3860,6 +3860,8 @@ dependencies = [
 [[package]]
 name = "neocrates"
 version = "0.1.55"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e14aeae231ae4ad986cbbed9ed48ace3b8c5d3a15e35d0586342fba8115a5458"
 dependencies = [
  "anyhow",
  "argon2",
@@ -7738,3 +7740,7 @@ checksum = "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296"
 dependencies = [
  "zune-core",
 ]
+
+[[patch.unused]]
+name = "neocrates"
+version = "0.2.1"

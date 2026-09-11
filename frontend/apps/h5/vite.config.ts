@@ -4,22 +4,23 @@ import react from "@vitejs/plugin-react"
 import { fileURLToPath } from "node:url"
 import { defineConfig, loadEnv } from "vite"
 
-const workspaceRoot = fileURLToPath(new URL("../..", import.meta.url))
+const appRoot = fileURLToPath(new URL(".", import.meta.url))
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, workspaceRoot, "")
+  const env = loadEnv(mode, appRoot, "")
 
   return {
-    envDir: workspaceRoot,
+    envDir: appRoot,
     resolve: {
       tsconfigPaths: true,
     },
     server: {
-      port: 8607,
-      host: "0.0.0.0",
+      port: Number(env.STACKLOOM_DEV_PORT),
+      host: env.STACKLOOM_DEV_HOST,
+      allowedHosts: [env.STACKLOOM_DEV_ALLOWED_HOST],
       proxy: {
         "/apiv1": {
-          target: env.STACKLOOM_START_API_PROXY ?? "http://stackloomdev.ooiai.com",
+          target: env.STACKLOOM_START_API_PROXY ?? "http://h5dev.ooiai.com",
           changeOrigin: true,
         },
       },

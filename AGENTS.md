@@ -56,6 +56,20 @@ Define verifiable success criteria. Iterate until they are verified.
 - For multi-step tasks, state a brief plan and verification for each step: `1. [Step] → verify: [check]`.
 - Success criteria must be specific enough to verify independently. Vague criteria such as “make it work” require clarification.
 
+### 5. Conserve Tokens
+
+Spend context like a budget. Every read, tool call, and word must earn its place.
+
+- Read only the portion you need; use targeted reads (`start_line`/`end_line`) on large files instead of whole-file reads.
+- Do not re-read a file right after a successful `write_file` or `edit_file` — the tool already confirms success.
+- Locate symbols with `grep`/`find_path` before reading, and scope searches to the relevant subtree.
+- Batch independent reads into parallel tool calls.
+- Do not paste back large tool outputs or file contents in replies; summarize what changed.
+- Bound terminal output with `head_lines`/`tail_lines` instead of requesting full dumps.
+- Do not repeat context the user already supplied, and do not retry a tool call that failed for a deterministic reason.
+
+**Test:** Could a reader get the same value from fewer tokens? If yes, trim.
+
 ---
 
 ## Mandatory Plan Persistence (Critical)
@@ -69,6 +83,7 @@ Define verifiable success criteria. Iterate until they are verified.
 - If the current tool has an established repository-local configuration directory, use that
   directory rather than inventing another one (for example, `.claude/plan/` for Claude).
 - If the agent/tool cannot determine its own name or directory, use `.agent/plan/` as the fallback.
+- For Zed, store each plan at `.agent/plan/<context>_plan.md`, where `<context>` identifies the task context.
 - Create the plan directory when it does not exist. Use a concise, filesystem-safe, descriptive
   filename; add a timestamp only when needed to prevent a collision.
 - The persisted file must contain the complete actionable plan, not merely a link, title, or summary.

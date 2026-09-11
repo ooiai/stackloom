@@ -101,14 +101,14 @@ mod tests {
     async fn cors_allows_auth_client_headers() {
         let origins = [
             "http://127.0.0.1:6620",
-            "http://stackloomdev.ooiai.com",
-            "http://127.0.0.1:8607",
+            "http://admindev.ooiai.com",
+            "http://h5dev.ooiai.com",
         ];
         let app = Router::new()
             .route("/auth/signin/tenants", post(|| async { StatusCode::OK }))
             .layer(build_cors_layer(origins));
 
-        for origin in ["http://stackloomdev.ooiai.com", "http://127.0.0.1:8607"] {
+        for origin in ["http://admindev.ooiai.com", "http://h5dev.ooiai.com"] {
             let response = app
                 .clone()
                 .oneshot(

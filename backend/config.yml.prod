@@ -103,14 +103,16 @@ auth-clients:
     basic_auth: YzNSaFkydHNiMjl0WDNkbFlqbzZZWFYwYUE9PQ==
     basic_refresh_token: YzNSaFkydHNiMjl0WDNkbFlqbzZjbVZtY21WemFGOTBiMnRsYmc9PQ==
     allowed_origins:
-      - http://stackloomdev.ooiai.com
+      - http://admindev.ooiai.com
+      - https://admindev.ooiai.com
   - client_id: STACKLOOM_H5
     scope: STACKLOOM_H5
     basic_tag: YzNSaFkydHNiMjl0WDJnMU9qcGlZWE5wWXc9PQ==
     basic_auth: YzNSaFkydHNiMjl0WDJnMU9qcGhkWFJv
     basic_refresh_token: YzNSaFkydHNiMjl0WDJnMU9qcHlaV1p5WlhOb1gzUnZhMlZ1
     allowed_origins:
-      - http://127.0.0.1:8607
+      - http://h5dev.ooiai.com
+      - https://h5dev.ooiai.com
 
 # Ignore urls no Basic token and Bearer token
 ignore-urls:

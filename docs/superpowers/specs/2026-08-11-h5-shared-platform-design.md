@@ -321,7 +321,7 @@ Frontend skill documentation is rewritten around this two-application architectu
 - typecheck, lint, tests, architecture, messages, routes, and build;
 - all 36 route checks remain valid;
 - production Start smoke;
-- real `stackloomdev.ooiai.com` public and authenticated Playwright baseline.
+- real `admindev.ooiai.com` public and authenticated Playwright baseline.
 
 ### H5 acceptance
 

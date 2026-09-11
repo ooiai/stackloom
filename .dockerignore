@@ -12,6 +12,10 @@ target
 **/dist/
 **/.turbo
 **/.turbo/
+**/.env
+**/.env.*
+!frontend/apps/web/.env.production
+!frontend/apps/h5/.env.production
 frontend/.next
 frontend/apps/web/.next
 frontend/node_modules
