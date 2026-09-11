@@ -17,7 +17,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: Number(env.STACKLOOM_DEV_PORT),
       host: env.STACKLOOM_DEV_HOST,
-      allowedHosts: [env.STACKLOOM_DEV_ALLOWED_HOST],
+      allowedHosts: (env.STACKLOOM_DEV_ALLOWED_HOST ?? "")
+        .split(",")
+        .map((host) => host.trim())
+        .filter(Boolean),
       proxy: {
         "/apiv1": {
           target: env.STACKLOOM_START_API_PROXY ?? "http://h5dev.ooiai.com",

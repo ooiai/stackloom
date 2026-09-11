@@ -49,3 +49,29 @@ describe("Vite application configuration", () => {
     }
   })
 })
+
+describe("Vite allowed host list", () => {
+  for (const [value, expected] of [
+    ["primary.example.test,secondary.example.test", ["primary.example.test", "secondary.example.test"]],
+    [" primary.example.test, , secondary.example.test, ", ["primary.example.test", "secondary.example.test"]],
+    ["", []],
+    [" , , ", []],
+  ]) {
+    it(`parses allowed hosts from ${JSON.stringify(value)}`, async () => {
+      const previous = process.env.STACKLOOM_DEV_ALLOWED_HOST
+      process.env.STACKLOOM_DEV_ALLOWED_HOST = value
+      try {
+        const loaded = await loadConfigFromFile(
+          { command: "serve", mode: "development" },
+          path.join(packageRoot, "vite.config.ts"),
+          packageRoot
+        )
+        assert.ok(loaded)
+        assert.deepEqual(loaded.config.server?.allowedHosts, expected)
+      } finally {
+        if (previous === undefined) delete process.env.STACKLOOM_DEV_ALLOWED_HOST
+        else process.env.STACKLOOM_DEV_ALLOWED_HOST = previous
+      }
+    })
+  }
+})
