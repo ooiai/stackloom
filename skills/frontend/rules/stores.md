@@ -1,71 +1,21 @@
-# stores
+# API calls and state
 
-Use `frontend/stores/**` as the HTTP boundary, not as a place for page orchestration or business-heavy state.
+The filename is retained for existing links; there is no top-level stores directory in the refactored apps. Requests and DTOs live in the owning feature/entity `api/`; controller state lives in `model/`.
 
-## Current store layout
+## Transport ownership
 
-```text
-frontend/stores/
-├── auth-api.ts
-├── auth-store.ts
-├── base-api.ts
-├── base-store.ts
-├── system-api.ts
-├── system-store.ts
-├── web-api.ts
-└── web-store.ts
-```
+- Web: use `frontend/apps/web/src/shared/api/http/client.ts`; example `frontend/apps/web/src/features/user-management/api/user.api.ts`.
+- H5: features use `h5Http` / `h5AuthApi` from `@/entities/session`; factory configuration stays in `frontend/apps/h5/src/shared/api/h5-runtime.ts`. Example `frontend/apps/h5/src/features/notifications/api/notification.api.ts`.
+- Shared HTTP/auth/object-storage mechanics use declared `@ooiai/stackloom-*` exports. Never create feature-local Axios clients or import Web runtime into H5.
 
-## Rules
+Keep endpoint, method, request options and wire contracts together. Thin API functions return typed results; do not embed React state, dialogs or Query orchestration. Preserve `/apiv1` routing and the shared response envelope/refresh/signature protocol. Do not add a second response unwrap or duplicate password hashing.
 
-- Put request functions in `*-api.ts`.
-- Keep request functions thin:
-  - one function per backend endpoint or endpoint family
-  - typed params in
-  - typed response out
-- Keep HTTP details inside the store layer:
-  - URL path
-  - method
-  - request options
-  - auth headers when needed
-- Use `frontend/types/*.types.ts` for all store-facing request and response types.
-- Prefer grouped APIs like `userApi`, `dictApi`, `signinApi`, `awsApi`.
-- Keep route prefixes and endpoint constants centralized inside the store module when a module has multiple related endpoints.
+H5 account UI receives controller props/callbacks from `frontend/apps/h5/src/features/account/model/use-account-controller.ts`; that controller consumes the actual `h5AuthApi` and `h5Session` public exports. Do not invent a `useSession` export or move logout/session orchestration into a view.
 
-## What belongs here
+## Query and mutation state
 
-- `post(...)`, `get(...)`, `put(...)`, `del(...)` wrappers
-- typed request helpers
-- small request-shape normalization when it is purely transport-related
+Controllers own `useQuery`/`useMutation`, filter/page inputs, pending state, success effects and invalidation. Include the identity/scope needed to avoid stale data across account/tenant changes; reuse established query-key owners. Invalidate only affected data, including shared header/membership state where required. Do not force full reloads to hide missing cache updates.
 
-## What does not belong here
+Web's app-level `AxiosErrorHandler` owns normal HTTP error toasts. Add a catch only for real recovery/local state and avoid duplicate toasts. H5 currently uses inline feature errors plus an injectable runtime handler; do not claim the Web provider is mounted there. Resolve established `error_key` contracts through the owning translator when displaying backend business failures.
 
-- React state
-- page filters
-- table column logic
-- dialog state
-- `useQuery` / `useMutation` orchestration
-- feature controller logic
-- feature-local data transformation that is not transport-specific
-
-That logic belongs in:
-
-- `components/base/<feature>/hooks/use-*-controller.ts`
-- `components/base/<feature>/helpers.ts`
-
-## Preferred pattern
-
-```ts
-export const userApi = {
-  page: async (params: PageUserParam): Promise<PageUserResult> =>
-    post("/apiv1/users/page", params),
-  create: async (params: CreateUserParam): Promise<void> =>
-    post("/apiv1/users/create", params),
-}
-```
-
-## Do not
-
-- Do not put component state into stores just because data comes from the server.
-- Do not hide large business workflows inside `*-api.ts`.
-- Do not create inconsistent naming like mixing `list`, `pageUsers`, `fetchUsers` for the same style of endpoint without a clear reason.
+Preserve refresh coordination, cancellation and retry ownership in the shared client. Do not retry non-idempotent submissions or build another refresh loop in a controller. For auth, consult [signin](signin.md); for DTOs see [types](types.md).

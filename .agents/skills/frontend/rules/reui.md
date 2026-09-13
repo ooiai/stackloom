@@ -1,27 +1,9 @@
-# Shared UI wrappers
+# reui wrappers
 
-Use public `@ooiai/stackloom-ui` exports for reusable UI primitives and wrappers.
-Keep grid/table orchestration in the owning app feature UI/model, with columns
-and filters colocated with that feature. Localize feature labels through the
-owning app's messages.
+Wrappers live in `frontend/packages/ui/src/components/reui/`; import through `@ooiai/stackloom-ui/components/reui/*`. Use existing data-grid, filters, pagination, columns and field wrappers when they fit the feature. Registry examples are inputs to adapt, not app architecture.
 
-## Choose a data-maintenance component
+Reference Web `user-management` for lists and `dictionary-management` for tree/detail. Query/filter/selection/mutation state stays in the feature controller; columns and filter views remain feature-owned. Route files compose feature exports. Preserve server pagination, sorting, row identity and selection semantics.
 
-| Need | Public import |
-| --- | --- |
-| Paginated/sortable data table state and container | `@ooiai/stackloom-ui/components/reui/data-grid` |
-| Table rendering | `@ooiai/stackloom-ui/components/reui/data-grid-table` |
-| Table pagination | `@ooiai/stackloom-ui/components/reui/data-grid-pagination` |
-| Filter bar and filter definitions | `@ooiai/stackloom-ui/components/reui/filters` |
-| Read-only record and JSON inspection | `@ooiai/stackloom-ui/components/topui/detail-sheet` |
+Localize filter labels, table headers, empty states and actions. Keep readable density and keyboard/focus behavior. Avoid rendering a desktop grid in H5 when the existing mobile list fits the task.
 
-Use `DataGrid` with `DataGridTable` and `DataGridPagination` for management
-lists; pair it with `Filters` when the feature has filter state. Use
-`DetailSheet` for selected-record inspection rather than growing an inline raw
-JSON panel. Keep the feature's query/controller state outside these presentation
-components.
-
-Do not copy wrapper source into a feature or place feature state in `packages/ui`.
-Changes to `packages/ui` must be reusable across applications and must not import
-application routes, features, entities, providers, messages, HTTP, or auth
-runtime.
+Change shared wrappers only when the desired behavior is actually shared or necessary for the requested feature. Inspect affected consumers and use supported Base UI wrapper contracts. Do not introduce obsolete `@workspace` imports, app-local wrapper copies or raw registry files with unresolved dependencies.

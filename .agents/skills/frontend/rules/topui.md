@@ -1,26 +1,9 @@
-# Project UI utilities
+# Shared presentation components
 
-Project-wide UI utilities are public `@ooiai/stackloom-ui` exports. Use them for
-reusable visual behavior; keep Web/H5 feature-specific UI in the owning
-`src/features/<feature>/ui/` directory and app shells in `src/widgets/`.
+`frontend/packages/ui/src/components/topui/` owns reusable presentation such as `management-page-header.tsx`, `entity-name-cell.tsx`, `entity-empty-state.tsx`, `detail-sheet.tsx`, `label-field.tsx`, spinners and `icon.tsx`. Use the declared `@ooiai/stackloom-ui/components/topui/*` exports.
 
-## Choose a project utility
+These components are app-neutral. Supply labels, values and callbacks rather than importing Web/H5 stores, routes, messages or permission policy. Business UI belongs in its feature; app chrome belongs in widgets. Generic primitives remain in ui/reui.
 
-| Need | Public import |
-| --- | --- |
-| Labeled field with optional help tooltip | `@ooiai/stackloom-ui/components/topui/label-field` |
-| Compact label/value metadata | `@ooiai/stackloom-ui/components/topui/detail-meta-item` |
-| Read-only detail sheet | `@ooiai/stackloom-ui/components/topui/detail-sheet` |
-| Management page heading/action area | `@ooiai/stackloom-ui/components/topui/management-page-header` |
-| Feature loading overlay | `@ooiai/stackloom-ui/components/topui/spinner-overlay` |
+Extract a topui component only when real reuse or a clear existing shared responsibility supports it. Do not add speculative universal props for a single feature. Preserve shared accessibility and styling contracts; feature-specific customization should not silently change all consumers.
 
-Use `LabelField` when a feature field needs both a label and contextual tooltip;
-use the lower-level `Field*` primitives when the feature needs a custom field
-layout. `DetailSheet` is for selected-record inspection, while mutation forms
-use a feature-local `Sheet` shell. These components accept presentation props
-only; feature controllers continue to own request and dialog state.
-
-Before adding a package utility, verify that it is genuinely reusable across
-unrelated features without application imports. Package utilities may accept
-presentation props, but they do not own feature hooks, request state, routes,
-application messages, or auth/runtime composition.
+Dynamic icons use the existing `icon.tsx` resolver; inspect its fallback and loading behavior before changing registry names or imports. Do not eagerly pull an entire icon library into a mobile bundle. The UI package has `analyze:icons` and boundary checks for relevant changes; run them only when that uncertainty is affected.

@@ -1,23 +1,11 @@
-# Shared UI primitives
+# Shared shadcn primitives
 
-Use public `@ooiai/stackloom-ui` primitive exports before creating a feature-local
-copy. Feature form layout and submit orchestration remain in the owning app's
-feature slice; shared primitives remain framework-neutral in `packages/ui`.
+Primitives live in `frontend/packages/ui/src/components/ui/` and are consumed through `@ooiai/stackloom-ui/components/ui/*`. Read the owning `components.json`, package exports and wrapper implementation before adding or changing a primitive.
 
-## Choose a form primitive
+The current configuration uses `base-nova`, `mist` and Base UI. Do not copy Radix `asChild` props into a Base UI component; use the supported `render`/`nativeButton` contract where appropriate. Preserve focus, refs, event composition, ARIA state and portal behavior when changing wrappers.
 
-| Need | Public import |
-| --- | --- |
-| Standard button | `@ooiai/stackloom-ui/components/ui/button` |
-| Input, label, and field composition | `@ooiai/stackloom-ui/components/ui/field` |
-| Input control | `@ooiai/stackloom-ui/components/ui/input` |
-| Modal side panel | `@ooiai/stackloom-ui/components/ui/sheet` |
+Reuse existing Button, Field, Input, Sheet, Dialog and related primitives. If a missing primitive is needed, use the configured registry/CLI in the correct workspace location and inspect generated changes; do not run a forced overwrite or blanket upgrade. Shared primitive changes affect both apps and need direct-consumer review.
 
-Use `Field`, `FieldLabel`, `FieldContent`, `FieldDescription`, and `FieldError`
-for feature form rows so validation and helper copy stay structurally aligned.
-Use a feature-local shell around `Sheet` for a mutation flow; do not put the
-flow's query, mutation, or route behavior in the UI package.
+Features own business layout and form orchestration. Web CRUD uses TanStack Form; field invalid state comes from actual form metadata. H5 keeps its current controlled form behavior unless its form mechanism is intentionally changed. Shared UI does not import app APIs, messages or permission maps.
 
-Add a package primitive only when it is reusable beyond one application feature.
-Do not put application routing, messages, feature state, data fetching, or auth
-runtime in the UI package.
+Prefer semantic primitives to visual imitations. A native element remains appropriate where it fulfills semantics the wrapper does not provide. Do not add a feature-local copy of a shared primitive to avoid understanding its API.

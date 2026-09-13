@@ -1,43 +1,11 @@
-# Frontend logging pages rules
+# Web log explorer
 
-Use this rule when adding or editing admin log pages for system logs, audit logs, or operation logs.
+Log pages live in `frontend/apps/web/src/features/log-explorer/` with thin route composition under `frontend/apps/web/src/routes/`. API calls/contracts stay in `log-explorer/api/`, controllers in `model/`, views/columns/detail sheets in `ui/`.
 
-## Route and feature placement
+System, audit and operation logs remain distinct datasets. Preserve endpoint-specific filters, pagination, timestamps and response fields. Retention settings have their own API in the same feature; do not put log DTOs in a global types directory or another feature.
 
-- keep pages under `frontend/app/(base)/**`
-- keep `page.tsx` thin: compose the page view and detail sheet only
-- put log page orchestration in `frontend/components/base/logs/hooks/**`
-- keep shared log UI pieces inside `frontend/components/base/logs/**`
+Reuse existing page header, filters, DataGrid and detail sheets. Keep trace/request IDs copyable, JSON readable in details, status badges and localized empty values. Do not turn large raw payloads into unbounded table cells or expose backend-redacted secrets.
 
-## Store and type boundaries
+Use the Web `logs` message module in both locales. Admin navigation is backend-menu driven through the navigation entity/shell, not a static frontend menu edit. New routes require appropriate backend permissions/menu data when that is in scope.
 
-- keep log HTTP calls in `frontend/stores/log-api.ts`
-- keep log shapes in `frontend/types/logs.types.ts`
-- do not push sys/base log DTOs into unrelated feature files just to reuse names
-
-## UX expectations
-
-- each log page should support:
-  - list pagination
-  - filter controls
-  - detail inspection for the selected log row
-- use the existing admin building blocks:
-  - `ManagementPageHeader`
-  - `MetricCard`
-  - `Filters`
-  - `DataGrid`
-  - `Sheet`
-- prefer read-only detail sheets for payload inspection instead of inline expanding raw JSON blobs in the table
-
-## Logging-specific display rules
-
-- keep trace IDs and request IDs copy-friendly and monospaced
-- render result/status with badges instead of plain text when possible
-- pretty-print JSON payloads in the detail sheet
-- fall back to localized empty placeholders instead of rendering `null`/`undefined`
-
-## Localization and navigation
-
-- localize all labels and page copy through the `logs` message module
-- wire navigation entries in `frontend/lib/base-navigation.ts` and `messages/*/navigation.json`
-- do not hardcode user-facing strings in the page components
+H5 currently owns an inbox, not the admin log explorer. Do not copy Web log pages into H5 for symmetry. Select focused contract/message/UI checks under AGENTS.md.

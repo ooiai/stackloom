@@ -1,51 +1,26 @@
----
-name: frontend-ui
-description: Use when changing StackLoom Web or H5 visual structure, interaction design, feature UI, or shared UI package components.
-user-invocable: false
----
+# UI and interaction guidance
 
-# StackLoom frontend UI
+This is a reference loaded through [frontend SKILL](SKILL.md), not a separate discovered skill. Use it when changing visual structure or interaction; preserve unrequested layout, density, action order and visibility.
 
-Use the component that matches its ownership: app feature UI in
-`apps/<app>/src/features/<feature>/ui`, application shells in
-`apps/<app>/src/widgets`, and reusable primitives/wrappers in `packages/ui`.
-Do not move application views into a package simply because Web and H5 need a
-similar screen.
+## Choose the current local reference
 
-## Component choice
-
-| Need | Use |
+| Work | Reference |
 | --- | --- |
-| Generic primitive | public `@ooiai/stackloom-ui` component |
-| Reusable project UI behavior | `packages/ui`, after proving it applies beyond one feature |
-| Web/H5 feature view | owning app's `src/features/<feature>/ui/` |
-| App shell | owning app's `src/widgets/` |
+| Web CRUD list/sheet | `frontend/apps/web/src/features/user-management/ui/` |
+| Web tree/detail workspace | `frontend/apps/web/src/features/dictionary-management/ui/` |
+| Web menu/tenant hierarchy | Matching management feature under `frontend/apps/web/src/features/` |
+| Web shell | `frontend/apps/web/src/widgets/admin-shell/` or `member-shell/` |
+| H5 mobile chrome/list | `frontend/apps/h5/src/widgets/mobile-shell/`, `frontend/apps/h5/src/features/notifications/ui/` |
+| Auth | Owning app's `src/features/authentication/ui/` |
 
-`packages/ui` is framework-neutral: it must not import an application's routes,
-features, entities, app providers, messages, HTTP client, or auth runtime.
+Local code and the user's design request take priority over unrelated external screenshots or another repository's layout. Do not impose CRUD styling on marketing pages or desktop density on H5.
 
-## Admin and maintenance UI
+## Shared design system
 
-For Web maintenance pages, preserve the established work-oriented rhythm:
+Use declared exports from `@ooiai/stackloom-ui/components/ui/*`, `components/reui/*` and `components/topui/*`. Current `components.json` selects `base-nova` / `mist`; primitives use Base UI. Inspect wrapper props before copying registry/Radix examples. Read [shadcn](rules/shadcn.md), [reui](rules/reui.md) or [topui](rules/topui.md) only for the affected layer.
 
-- title and a short muted description; one primary action in the header;
-- filters followed directly by a compact, scan-friendly table and pagination;
-- compact contextual row actions, with destructive actions secondary;
-- tree/detail pages use a hierarchy work area and a focused detail/children
-  panel rather than dashboard cards.
+Web admin pages generally use a compact header, filters, table/tree work area and nearby pagination/actions. Preserve this rhythm; avoid decorative card nesting and extra summary panels without a task. H5 uses mobile lists, safe areas and touch interactions; see [H5](rules/h5.md).
 
-Prefer information hierarchy and spacing over nested cards, decorative shadows,
-large headers, or promotional empty states. In forms and dialogs, place the
-important fields first, keep stable groups compact, and use direct action labels.
+Keep field labels/errors, pending buttons, focus restoration, accessible dialog titles and localized empty/error states. Render views from feature-owned state; do not move API orchestration into shared UI. Web confirmations use its existing `useAlertDialog`; H5 needs its own actual provider/primitive context.
 
-## Reuse test
-
-Place UI in `packages/ui` only when the same package-level component serves at
-least two unrelated application features without importing application behavior.
-Otherwise keep it feature-local. Similar screens may share a package primitive,
-but retain their own view/controller and app-local messages.
-
-## Before editing
-
-Read `rules/architecture.md` with this skill. Validate package/app boundaries
-with `pnpm check:architecture` from `frontend/` after changing imports.
+Use [optional UI refinement](UIDESGIN.md) only when relevant. Browser evidence is needed for claims about actual interactions; source and type checks alone do not prove visual or persistence behavior. Verification scope follows AGENTS.md.

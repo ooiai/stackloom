@@ -1,41 +1,21 @@
-# Frontend HTTP and runtime composition
+# API calls and state
 
-HTTP transport is a focused package capability. Import transport and auth
-contracts from their public package exports; compose each application's runtime
-inside that application's `src/shared/api/` or session entity.
+The filename is retained for existing links; there is no top-level stores directory in the refactored apps. Requests and DTOs live in the owning feature/entity `api/`; controller state lives in `model/`.
 
-| Need | Owner |
-| --- | --- |
-| HTTP client primitives | `@ooiai/stackloom-http` |
-| Auth API, profiles, token store | `@ooiai/stackloom-auth` |
-| Web HTTP runtime | `apps/web/src/shared/api/http/` |
-| H5 HTTP runtime | `apps/h5/src/shared/api/` and `entities/session/` |
-| Feature endpoint contract/call | owning `features/<feature>/api/` |
+## Transport ownership
 
-Keep endpoint request/response contracts beside the owning feature when they are
-product-specific. Keep query/controller state in the feature model, not in a
-transport package.
+- Web: use `frontend/apps/web/src/shared/api/http/client.ts`; example `frontend/apps/web/src/features/user-management/api/user.api.ts`.
+- H5: features use `h5Http` / `h5AuthApi` from `@/entities/session`; factory configuration stays in `frontend/apps/h5/src/shared/api/h5-runtime.ts`. Example `frontend/apps/h5/src/features/notifications/api/notification.api.ts`.
+- Shared HTTP/auth/object-storage mechanics use declared `@ooiai/stackloom-*` exports. Never create feature-local Axios clients or import Web runtime into H5.
 
-Web uses `STACKLOOM_WEB_AUTH_PROFILE`; H5 uses
-`STACKLOOM_H5_AUTH_PROFILE`. Compose each runtime with its matching profile and
-token store. These profiles have separate client identity, request headers, and
-token namespaces. A feature must not import another application's HTTP runtime,
-session, or source file.
+Keep endpoint, method, request options and wire contracts together. Thin API functions return typed results; do not embed React state, dialogs or Query orchestration. Preserve `/apiv1` routing and the shared response envelope/refresh/signature protocol. Do not add a second response unwrap or duplicate password hashing.
 
-## Current composition reference
+H5 account UI receives controller props/callbacks from `frontend/apps/h5/src/features/account/model/use-account-controller.ts`; that controller consumes the actual `h5AuthApi` and `h5Session` public exports. Do not invent a `useSession` export or move logout/session orchestration into a view.
 
-- Web runtime: `apps/web/src/shared/api/http/client.ts` imports
-  `STACKLOOM_WEB_AUTH_PROFILE` from
-  `@ooiai/stackloom-auth/client-profile` and `createBrowserTokenStore` from
-  `@ooiai/stackloom-auth/token-store`.
-- H5 runtime: `apps/h5/src/shared/api/h5-runtime.ts`; its session composition is
-  `apps/h5/src/entities/session/model/h5-session.ts` and the public session API
-  is `apps/h5/src/entities/session/index.ts`.
-- H5 account code consumes `h5AuthApi` and `h5Session` from
-  `@/entities/session` in `features/account/model/use-account-controller.ts`.
-  Account UI receives controller view props/callbacks; it does not own session
-  reads, logout orchestration, or a `useSession` public API.
+## Query and mutation state
 
-Do not create a generic app-shared store or a second ad-hoc HTTP client. If a
-transport capability is truly app-independent, add it to the focused `http` or
-`auth` package without importing application source.
+Controllers own `useQuery`/`useMutation`, filter/page inputs, pending state, success effects and invalidation. Include the identity/scope needed to avoid stale data across account/tenant changes; reuse established query-key owners. Invalidate only affected data, including shared header/membership state where required. Do not force full reloads to hide missing cache updates.
+
+Web's app-level `AxiosErrorHandler` owns normal HTTP error toasts. Add a catch only for real recovery/local state and avoid duplicate toasts. H5 currently uses inline feature errors plus an injectable runtime handler; do not claim the Web provider is mounted there. Resolve established `error_key` contracts through the owning translator when displaying backend business failures.
+
+Preserve refresh coordination, cancellation and retry ownership in the shared client. Do not retry non-idempotent submissions or build another refresh loop in a controller. For auth, consult [signin](signin.md); for DTOs see [types](types.md).

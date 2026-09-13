@@ -1,59 +1,44 @@
-# Frontend architecture
+# Frontend layers and feature ownership
 
-This is the current StackLoom architecture. Apply it to both `frontend/apps/web`
-and `frontend/apps/h5`.
+Reference `frontend/scripts/check-app-boundaries.mjs` for enforced rules. Both apps have the following dependency direction:
 
 ```text
-apps/<app>/src/
-├── app/        # providers, global styles, app-specific types
-├── routes/     # TanStack file routes; thin composition only
-├── widgets/    # application shells and cross-feature composition
-├── features/   # user-facing capabilities
-├── entities/   # business entities and session state
-└── shared/     # app-private infrastructure and app-local i18n
+app -> routes -> widgets -> features -> entities -> shared
 ```
 
-Layer direction is `app/routes -> widgets -> features -> entities -> shared`.
-An isolated `features`, `entities`, or `widgets` slice exposes an `index.ts` when
-another slice consumes it; do not bypass that public API.
+Each layer may use lower layers. `routes/__root.tsx` importing app providers/styles is the existing composition exception. Modules outside this diagram need their actual framework role inspected; do not generalize the exception to feature code.
 
-## Required output shape
+## Isolation and public APIs
 
-- Before proposing a path or import, inspect the owning app's existing slice and
-  public `index.ts`. If the capability already exists, reuse its exact filenames
-  and exported symbols; do not create synonym/near-duplicate files or exports.
-  Propose a new path only when no existing owner exists.
-- A route in `src/routes/` imports an owning feature or widget public API and
-  contains route composition only.
-- A product capability stays in one app's `src/features/<feature>/` with its
-  API, model/controller, UI, and private helpers together.
-- App-specific session/runtime composition belongs in its app's `entities` or
-  `shared` layer; providers remain in its `app` layer.
-- Shared capability code belongs only in a focused package with a public export.
-  Packages cannot import `apps/*/src/**`.
+- Widget, feature and entity slices at the same layer cannot import sibling slices, even through a public index. Compose their outputs in a higher layer; move genuinely shared lower-level contracts to an appropriate owner.
+- External consumers import slices through `@/features/<slice>`, `@/entities/<slice>` or `@/widgets/<slice>` backed by `index.ts`. Do not deep-import another slice's `model`, `api`, `ui` or `lib`, including via relative paths.
+- Within a slice, use its internal modules normally. Expose only the public contract needed by consumers; avoid cycles and indiscriminate re-exports.
+- `shared` cannot import features/entities/widgets/routes/app. Packages cannot import app aliases or source; apps cannot import each other. See [monorepo](monorepo.md).
 
-Web and H5 are peers. Do not import a Web `src` file from H5 or an H5 `src` file
-from Web. If both need a reusable capability, consume a focused package such as
-`@ooiai/stackloom-auth`, `@ooiai/stackloom-http`,
-`@ooiai/stackloom-i18n`, `@ooiai/stackloom-object-storage`,
-`@ooiai/stackloom-toolkit`, or `@ooiai/stackloom-ui`; keep app-specific UI and
-runtime composition local.
+## Routes and features
 
-## Ownership examples
+Before adding a path, helper or public export, inspect the owning slice and reuse its exact existing names where semantics match. Do not invent a synonymous hook or duplicate API because an example uses another name.
 
-| Concern | Correct owner |
-| --- | --- |
-| H5 notification view/controller | `apps/h5/src/features/notifications/` |
-| Web notification view/controller | `apps/web/src/features/notifications/` |
-| H5 protected notification route | `apps/h5/src/routes/_authenticated.notifications.tsx` |
-| Web route | `apps/web/src/routes/` |
-| H5 account menu/view | `apps/h5/src/features/account/ui/` |
-| Shared token-store contract | `packages/auth` |
-| Shared HTTP transport | `packages/http` |
-| Application messages | each app's `src/shared/i18n/messages/` |
+Web routes live in `frontend/apps/web/src/routes/` with `_auth`, `_admin`, `_member` and public routes. H5 has its own route files and mobile shell. TanStack route files own route declarations, search/loader metadata and composition; feature views/controllers own business interaction. Do not require exactly one hook or one rendered component: existing users routes also compose mutate sheets and assignment dialogs.
 
-## Executable boundary
+Feature slices use `api/` for requests/contracts, `model/` for state/controller hooks, `ui/` for views and `lib/` for private pure helpers when needed. Do not create empty folders or fixed file counts. Existing examples:
 
-From `frontend/`, run `pnpm check:architecture`. The check rejects upward layer
-imports, cross-slice internal imports, legacy top-level buckets, removed
-framework imports, and application/package boundary violations.
+- `frontend/apps/web/src/features/user-management/`: paginated CRUD, mutate sheet, assign roles.
+- `frontend/apps/web/src/features/dictionary-management/`: tree/detail interaction.
+- `frontend/apps/web/src/features/log-explorer/`: related read/detail views.
+- `frontend/apps/web/src/features/storage-browser/`: storage workflow.
+- `frontend/apps/h5/src/features/notifications/`: mobile inbox.
+
+## State and forms
+
+Controllers own query keys, mutations, filter/page/selection state, dialog lifecycle and invalidation. Views render state and emit events; keep columns and payload builders with the owning feature. Secondary assign flows may use a focused hook/dialog, without imposing that split on trivial interactions.
+
+Preserve filter/page reset behavior, selection clearing, unsaved values and mutation pending state. Keep TanStack Form defaults stable for the editing entity; reason through open-edit -> rerender -> submit -> create when changing reset/default behavior. Do not reset forms on unrelated data refreshes.
+
+Web CRUD uses TanStack Form and Zod; H5 currently uses controlled forms with Zod for signin. Do not force a library migration during an unrelated edit. Keep API field/ID semantics in payload builders. Permission readiness and exact code matching remain distinct from presentation; backend authorization is still required.
+
+Do not manually edit `routeTree.gen.ts` as an authored route source. Use the existing route generation/check workflow and inspect any generated diff. Legacy top-level `hooks`, `stores`, `types`, `lib`, `providers` and removed framework imports are rejected by the boundary checker.
+
+## Documentation
+
+Document public hooks/components/contracts when inputs, state ownership, side effects or caller obligations are non-obvious. Explain permission, hydration, form-reset and cache decisions near their implementation. Update comments when behavior changes; avoid boilerplate descriptions of trivial assignments, a fixed comment quota or restating JSX. Keep exported documentation with its owning slice/package.

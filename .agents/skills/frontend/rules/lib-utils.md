@@ -1,19 +1,23 @@
-# Frontend helper placement
+# Utilities, navigation and permissions
 
-Choose the narrowest owner that can reuse the code:
+Place private helpers in the feature's `lib/`; app-neutral utilities in app `shared/lib/`; reusable cross-app mechanics in existing packages when justified. Business entity helpers belong to their entity slice. Do not create global `src/lib` or `src/hooks` buckets.
 
-| Code | Destination |
+## Current owners
+
+| Concern | Repository path |
 | --- | --- |
-| One feature's mapper, schema, payload builder, or hook | that app's `features/<feature>/lib` or `model` |
-| One entity's state/helper | that app's `entities/<entity>/` |
-| One app's runtime, routing, config, or utility | that app's `shared/` |
-| Focused capability used by Web and H5 | the matching `packages/{auth,http,i18n,object-storage,toolkit,ui}` package |
+| Exact permission matching | `frontend/apps/web/src/shared/lib/permission/permissions.ts` |
+| Permission/header query readiness | `frontend/apps/web/src/entities/account/model/` |
+| Menu contracts/API and tree helpers | `frontend/apps/web/src/entities/navigation/` |
+| Admin current-menu query and shell | `frontend/apps/web/src/widgets/admin-shell/` |
+| Member navigation | `frontend/apps/web/src/widgets/member-shell/` |
+| Safe redirects | Each app's `src/shared/routing/return-to.ts` |
+| Shared token/password mechanics | `frontend/packages/auth/src/` |
+| Generic hooks | `frontend/packages/toolkit/src/` |
+| Object reference/upload mechanics | `frontend/packages/object-storage/src/` |
 
-Do not create `frontend/shared`, `packages/shared`, or an app-root dumping-ground
-for unrelated helpers. A reusable package must have one capability and public
-exports; it cannot import an application's `src` files. Feature helpers are not
-cross-app APIs.
+Admin navigation reads current menus through `navigationApi.listCurrentMenus()` and the shell's `useCurrentMenus`. Do not add an item to a static compatibility list and claim a permitted route exists. Verify backend menu/permission data and route registration together. Member/H5 navigation follows its own current implementation.
 
-Use `@ooiai/stackloom-toolkit` for generic utilities, not application-specific
-policy. Keep Web/H5 routing, runtime configuration, UI composition, and locale
-catalogs in their owning application.
+Use exact backend-issued permission codes, not inferred prefixes. Keep feature action-to-permission maps beside the feature; shared permission helpers own matching/readiness, not every feature's policy. A hidden button does not enforce server authorization.
+
+Use existing date, text, clipboard and storage helpers where semantics match. Keep browser globals guarded for SSR. Avoid promoting single-use helpers into shared code or copying a utility into another feature to bypass import boundaries. Consult [runtime](runtime.md) for environment ownership.

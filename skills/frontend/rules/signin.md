@@ -1,64 +1,21 @@
-# signin
+# Frontend authentication flows
 
-Use the current sign-in flow as the reference for auth-page work.
+Read the owning app's `src/features/authentication/`, shared `frontend/packages/auth/src/` and backend auth rule when changing the protocol. Keep existing branded Web layout and H5 mobile layout unless redesign is requested.
 
-## Current structure
+## Preserve the complete flow
 
-```text
-frontend/app/(auth)/signin/page.tsx
-frontend/components/auth/auth-page-shell.tsx
-frontend/components/auth/captcha-slider.tsx
-frontend/components/auth/signin/
-├── hooks/use-signin-controller.ts
-├── helpers.ts
-├── signin-form-fields.tsx
-├── signin-page-view.tsx
-└── signin-tenant-dialog.tsx
-```
+Local validation -> configured slider captcha -> tenant options -> membership selection -> account signin -> token persistence -> safe redirect. Preserve the backend's distinction between probing captcha for options and consuming it for signin. Do not remove captcha/tenant selection or assume the frontend's active-membership filter replaces backend validation.
 
-## Current page shape
+Web controllers live in `frontend/apps/web/src/features/authentication/model/`, using Web's configured runtime in `src/shared/api/http/client.ts`. H5 uses `frontend/apps/h5/src/features/authentication/model/use-signin-controller.ts` and `@/entities/session`. Shared `client-profile.ts` supplies distinct Web/H5 namespaces; do not mix stores, refresh callbacks or Basic tags.
 
-- Two-column layout on large screens
-- Left column:
-    - logo
-    - centered sign-in form
-- Right column:
-    - auth illustration
-    - localized title and description
+Keep password payload encoding in the existing shared helper/protocol; do not double-hash or change algorithms during UI work. Never persist passwords/captcha proofs with session tokens. Preserve auth-loss cleanup and refresh coordination.
 
-## Current sign-in flow
+Use each app's `src/shared/routing/return-to.ts` to constrain redirects to safe local destinations. Do not replace validated return paths with raw query input or universally redirect to `/upms/users`.
 
-The sign-in flow is not a demo form. It currently includes:
+## App differences
 
-1. account + password input
-2. local client validation with Zod
-3. slider captcha
-4. org-unit query after captcha verification
-5. tenant selection dialog when multiple orgs are available
-6. account auth request
-7. token persistence
-8. redirect to `/upms/users`
+Web and H5 signin both use controller-owned controlled values and Zod; Web CRUD's TanStack Form pattern is not a universal auth requirement. Preserve each app's provider/error composition, including H5 inline errors. H5 `use-auth-verification` and `ProtectedH5Route` gate rendering on client mount and local token presence, not a server verification request. A token pair in storage alone does not prove authorized backend access.
 
-## Rules
+Preserve signup, invite, recovery and tenant-switch behavior only in apps where implemented; do not create missing H5 screens to achieve imagined parity. Web and H5 message catalogs remain independent.
 
-- Preserve the captcha + tenant selection flow when modifying sign-in.
-- Keep sign-in copy localized with `useI18n()`.
-- Keep token persistence logic in the sign-in controller flow unless authentication architecture is explicitly being redesigned.
-- Keep auth page visuals aligned with the current branded layout, including:
-    - `/svg/logo.svg`
-    - `/svg/auth.svg`
-- Keep `page.tsx` thin:
-    - call `useSigninController()`
-    - render `SigninPageView`
-    - mount `SigninTenantDialog`
-- Keep schema/payload/redirect helpers in `components/auth/signin/helpers.ts`.
-- Keep field layout in `signin-form-fields.tsx`.
-- Keep `captcha-slider.tsx` reusable, but keep tenant dialog and sign-in orchestration inside the `signin` feature folder.
-- Prefer updating the existing auth components over replacing them with generic template markup.
-
-## Do not
-
-- Do not replace the page with a basic single-card sample form.
-- Do not remove captcha or tenant selection as a shortcut.
-- Do not hardcode translated text inside the sign-in page once i18n exists.
-- Do not move sign-in controller logic back into one monolithic form component.
+For a changed auth contract select the directly affected success/failure cases: captcha failure/expiry, inactive membership, refresh failure, logout, or unsafe return path as relevant. Reuse existing tests/session where possible; never bypass an online captcha and label the flow verified.
