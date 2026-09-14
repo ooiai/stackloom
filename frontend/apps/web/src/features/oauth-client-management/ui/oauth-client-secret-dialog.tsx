@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription } from "@ooiai/stackloom-ui/components/topui/dialog"
 import { CheckIcon, CopyIcon, KeyRoundIcon } from "lucide-react"
 
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
@@ -84,21 +84,21 @@ export function OAuthClientSecretDialog({
       : t("oauth-clients.secretDialog.rotateDescription")
 
   return (
-    <DialogPrimitive.Root open={open}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/20 backdrop-blur-xs" />
-        <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border/70 bg-background p-6 shadow-2xl outline-none">
+    <Dialog open={open}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPopup className="max-w-md rounded-2xl p-6">
           <div className="mb-5 flex items-start gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
               <KeyRoundIcon className="size-4 text-primary" />
             </div>
             <div className="space-y-1">
-              <DialogPrimitive.Title className="text-base font-semibold text-foreground">
+              <DialogTitle className="text-base font-semibold text-foreground">
                 {title}
-              </DialogPrimitive.Title>
-              <DialogPrimitive.Description className="text-[13px] leading-5 text-muted-foreground">
+              </DialogTitle>
+              <DialogDescription className="text-[13px] leading-5 text-muted-foreground">
                 {description}
-              </DialogPrimitive.Description>
+              </DialogDescription>
             </div>
           </div>
 
@@ -125,8 +125,8 @@ export function OAuthClientSecretDialog({
               {t("oauth-clients.secretDialog.close")}
             </Button>
           </div>
-        </DialogPrimitive.Popup>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   )
 }

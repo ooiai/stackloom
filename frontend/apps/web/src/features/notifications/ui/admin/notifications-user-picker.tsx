@@ -5,6 +5,7 @@ import { useMemo, useState } from "react"
 import { Badge } from "@ooiai/stackloom-ui/components/reui/badge"
 import { Field, FieldError, FieldLabel } from "@ooiai/stackloom-ui/components/ui/field"
 import { Input } from "@ooiai/stackloom-ui/components/ui/input"
+import { Checkbox } from "@ooiai/stackloom-ui/components/reui/checkbox"
 import { useI18n } from "@/shared/i18n/provider"
 import { SearchIcon, UsersIcon } from "lucide-react"
 
@@ -93,10 +94,9 @@ export function NotificationsUserPicker({
                         {user.label}
                       </p>
                     </div>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={checked}
-                      onChange={() => onToggle(user.id)}
+                      onCheckedChange={() => onToggle(user.id)}
                       disabled={disabled}
                       className="size-4 shrink-0"
                     />

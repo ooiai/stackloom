@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react"
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -114,10 +114,10 @@ export function UserAssignRolesDialog({
   )
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/20 backdrop-blur-xs" />
-        <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-0 rounded-3xl border border-border/70 bg-background shadow-2xl outline-none">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPopup className="flex max-w-lg flex-col gap-0 rounded-3xl">
           <UserAssignRolesDialogContent
             key={resetKey}
             user={user}
@@ -126,9 +126,9 @@ export function UserAssignRolesDialog({
             isSaving={isSaving}
             onSave={onSave}
           />
-        </DialogPrimitive.Popup>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   )
 }
 
@@ -217,16 +217,16 @@ function UserAssignRolesDialogContent({
           <ShieldIcon className="size-5 text-muted-foreground" />
         </div>
         <div className="space-y-1">
-          <DialogPrimitive.Title className="text-base font-semibold">
+          <DialogTitle className="text-base font-semibold">
             {t("users.assignRoles.title")}
-          </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="text-sm text-muted-foreground">
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
             {user
               ? t("users.assignRoles.description", {
                   username: user.username,
                 })
               : null}
-          </DialogPrimitive.Description>
+          </DialogDescription>
         </div>
       </div>
 
@@ -268,12 +268,12 @@ function UserAssignRolesDialogContent({
 
       {/* Footer */}
       <div className="flex justify-end gap-2 border-t border-border/50 px-6 py-4">
-        <DialogPrimitive.Close
+        <DialogClose
           render={<Button type="button" variant="outline" />}
           disabled={isSaving}
         >
           {t("common.actions.cancel")}
-        </DialogPrimitive.Close>
+        </DialogClose>
         <Button
           type="button"
           disabled={isLoading || isSaving}

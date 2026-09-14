@@ -136,9 +136,10 @@ function ParentTreeNodeItem({
           )}
         </Button>
 
-        <button
+        <Button
+          variant="ghost"
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left"
+          className="h-auto min-w-0 flex-1 justify-start gap-2 border-0 px-0 py-1.5 text-left font-normal text-inherit hover:bg-transparent dark:hover:bg-transparent"
           onClick={() => onSelect(node.id)}
         >
           {hasChildren ? (
@@ -171,7 +172,7 @@ function ParentTreeNodeItem({
               {node.code}
             </div>
           </div>
-        </button>
+        </Button>
 
         {isSelected ? <CheckIcon className="size-4 shrink-0" /> : null}
       </div>
@@ -304,10 +305,11 @@ function ParentPermissionPicker({
         </PopoverHeader>
 
         <div className="p-2">
-          <button
+          <Button
+            variant="ghost"
             type="button"
             className={cn(
-              "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
+              "h-auto w-full justify-start gap-2 rounded-md border-0 px-2 py-1.5 text-left text-sm transition-colors",
               value == null
                 ? "bg-primary/10 text-primary"
                 : "text-foreground hover:bg-muted/70"
@@ -321,7 +323,7 @@ function ParentPermissionPicker({
             <LayoutPanelTopIcon className="size-4 shrink-0" />
             <span className="truncate font-medium">{rootLabel}</span>
             {value == null ? <CheckIcon className="ml-auto size-4 shrink-0" /> : null}
-          </button>
+          </Button>
         </div>
 
         <ScrollArea className="h-72 border-t border-border/60">

@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react"
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
 
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@ooiai/stackloom-ui/components/ui/field"
 import { Input } from "@ooiai/stackloom-ui/components/ui/input"
+import { Textarea } from "@ooiai/stackloom-ui/components/reui/textarea"
 import {
   Select,
   SelectContent,
@@ -89,17 +90,17 @@ export function NotificationsSendDialog({
   }
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/20 backdrop-blur-xs" />
-        <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border/70 bg-background p-5 shadow-2xl outline-none">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPopup className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-2xl p-5">
           <div className="mb-4 space-y-1">
-            <DialogPrimitive.Title className="text-base font-semibold">
+            <DialogTitle className="text-base font-semibold">
               {t("notifications.dialogs.send.title")}
-            </DialogPrimitive.Title>
-            <DialogPrimitive.Description className="text-sm text-muted-foreground">
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
               {t("notifications.dialogs.send.description")}
-            </DialogPrimitive.Description>
+            </DialogDescription>
           </div>
 
           <form className="space-y-4" onSubmit={handleSubmit}>
@@ -178,7 +179,8 @@ export function NotificationsSendDialog({
                   <FieldLabel htmlFor="notification-send-body">
                     {t("notifications.form.body")}
                   </FieldLabel>
-                  <textarea
+                  <Textarea
+                    aria-invalid={!!errors.body}
                     id="notification-send-body"
                     disabled={isBusy}
                     value={values.body}
@@ -189,7 +191,7 @@ export function NotificationsSendDialog({
                       }))
                     }
                     placeholder={t("notifications.placeholders.body")}
-                    className="min-h-32 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="field-sizing-fixed min-h-32 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-background"
                   />
                   {errors.body ? <FieldError>{errors.body}</FieldError> : null}
                 </Field>
@@ -280,17 +282,17 @@ export function NotificationsSendDialog({
             </div>
 
             <div className="flex items-center justify-end gap-2">
-              <DialogPrimitive.Close render={<Button variant="outline" type="button" />}>
+              <DialogClose render={<Button variant="outline" type="button" />}>
                 {t("common.actions.cancel")}
-              </DialogPrimitive.Close>
+              </DialogClose>
               <Button type="submit" disabled={isBusy}>
                 {isBusy ? <Spinner className="size-4" /> : null}
                 {t("notifications.actions.send")}
               </Button>
             </div>
           </form>
-        </DialogPrimitive.Popup>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   )
 }

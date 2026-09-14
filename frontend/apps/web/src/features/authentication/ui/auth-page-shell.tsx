@@ -5,8 +5,10 @@ import Link from "@/shared/routing/link"
 
 interface AuthPageShellProps {
   logo?: string
+  logoDimensions?: { width: number; height: number }
   logoAlt: string
   hero?: string
+  heroDimensions?: { width: number; height: number }
   heroAlt: string
   heroTitle: string
   heroDescription: string
@@ -17,8 +19,10 @@ interface AuthPageShellProps {
 export function AuthPageShell({
   logo = "/svg/logo.svg",
   logoAlt,
+  logoDimensions,
   hero = "/svg/auth.svg",
   heroAlt,
+  heroDimensions,
   heroTitle,
   heroDescription,
   children,
@@ -31,9 +35,10 @@ export function AuthPageShell({
             <Image
               src={logo}
               alt={logoAlt}
-              width={0}
-              height={0}
+              width={logoDimensions?.width ?? (logo === "/svg/logo.svg" ? 192 : undefined)}
+              height={logoDimensions?.height ?? (logo === "/svg/logo.svg" ? 192 : undefined)}
               className="h-auto w-10"
+              containerClassName="w-10"
             />
           </Link>
         </div>
@@ -48,9 +53,10 @@ export function AuthPageShell({
           <Image
             src={hero}
             alt={heroAlt}
-            width={0}
-            height={0}
+            width={heroDimensions?.width ?? (hero === "/svg/auth.svg" ? 500 : undefined)}
+            height={heroDimensions?.height ?? (hero === "/svg/auth.svg" ? 500 : undefined)}
             className="mx-auto h-auto w-xl"
+            containerClassName="mx-auto w-xl"
           />
           <span className="mt-8 text-xl font-semibold">{heroTitle}</span>
           <span className="mt-3 max-w-2xl text-sm text-muted-foreground italic">

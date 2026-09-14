@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
 import { Building2Icon, CheckCircle2Icon } from "lucide-react"
 import Image from "@/shared/ui/image"
 
@@ -60,10 +60,10 @@ export function SigninTenantDialog({
   )
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/20 backdrop-blur-xs" />
-        <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-border/70 bg-background p-6 shadow-2xl outline-none">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPopup className="max-w-lg rounded-3xl p-6">
           <div className="mb-5 flex items-start gap-4">
             <div className="flex size-12 items-center justify-center rounded-2xl border border-border/70 bg-muted/30">
               <Image
@@ -75,12 +75,12 @@ export function SigninTenantDialog({
               />
             </div>
             <div className="space-y-1">
-              <DialogPrimitive.Title className="text-left text-lg font-semibold">
+              <DialogTitle className="text-left text-lg font-semibold">
                 {t("auth.tenantDialog.title")}
-              </DialogPrimitive.Title>
-              <DialogPrimitive.Description className="text-sm leading-6 text-muted-foreground">
+              </DialogTitle>
+              <DialogDescription className="text-sm leading-6 text-muted-foreground">
                 {t("auth.tenantDialog.description")}
-              </DialogPrimitive.Description>
+              </DialogDescription>
             </div>
           </div>
 
@@ -135,11 +135,11 @@ export function SigninTenantDialog({
           </div>
 
           <div className="mt-6 flex justify-end gap-2">
-            <DialogPrimitive.Close
+            <DialogClose
               render={<Button type="button" variant="outline" />}
             >
               {t("auth.tenantDialog.cancel")}
-            </DialogPrimitive.Close>
+            </DialogClose>
             <Button
               type="button"
               disabled={loading || !selectedTenant || !isTenantSelectable(selectedTenant)}
@@ -153,8 +153,8 @@ export function SigninTenantDialog({
               {t("auth.tenantDialog.confirm")}
             </Button>
           </div>
-        </DialogPrimitive.Popup>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   )
 }

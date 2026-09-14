@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./date": "./src/date/time.ts",
     "./text": "./src/text/name-abbreviation.ts",
+    "./image": "./src/image/image.ts",
     "./return-to": "./src/text/return-to.ts",
     "./debounce": "./src/hooks/use-debounced-value.ts",
     "./clipboard": "./src/hooks/use-copy-to-clipboard.ts",
@@ -16,7 +17,7 @@
   },
   "scripts": {
     "lint": "eslint src",
-    "test": "node --experimental-strip-types --test src/date/time.test.ts src/text/name-abbreviation.test.ts src/persisted-state/persisted-state.test.ts",
+    "test": "node --experimental-strip-types --test src/date/time.test.ts src/text/name-abbreviation.test.ts src/persisted-state/persisted-state.test.ts src/image/image.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

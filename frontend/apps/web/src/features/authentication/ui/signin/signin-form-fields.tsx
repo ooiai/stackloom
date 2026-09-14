@@ -7,6 +7,7 @@ import {
   FieldLabel,
 } from "@ooiai/stackloom-ui/components/ui/field"
 import { Input } from "@ooiai/stackloom-ui/components/ui/input"
+import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { useI18n } from "@/shared/i18n/provider"
 import { createPasswordStrengthLabels } from "@/shared/i18n/password-strength"
 import type { SigninFormErrors, SigninFormValues } from "@/features/authentication/lib/signin.helpers"
@@ -52,13 +53,14 @@ export function SigninFormFields({
           <FieldLabel htmlFor="form-signin-password">
             {t("auth.signin.passwordLabel")}
           </FieldLabel>
-          <button
+          <Button
+            variant="link"
             type="button"
             onClick={onForgotPassword}
-            className="ml-auto text-sm underline-offset-4 hover:underline"
+            className="ml-auto h-auto rounded-none border-0 p-0 text-sm font-normal text-inherit underline-offset-4 hover:underline"
           >
             {t("auth.signin.forgotPassword")}
-          </button>
+          </Button>
         </div>
         <PasswordStrengthInput
           labels={passwordStrengthLabels}

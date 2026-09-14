@@ -85,9 +85,10 @@ export function NotificationInboxPanel({
               className="border-b border-border/40 px-4 py-3 last:border-b-0"
             >
               <div className="flex items-start justify-between gap-3">
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
-                  className="flex-1 text-left"
+                  className="block h-auto min-w-0 flex-1 rounded-none border-0 p-0 text-left font-normal whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
                   onClick={async () => {
                     if (!item.read_at) {
                       await data.onMarkRead(item.id)
@@ -110,7 +111,7 @@ export function NotificationInboxPanel({
                   <p className="mt-2 text-[11px] text-muted-foreground">
                     {formatDateTime(item.created_at, locale)}
                   </p>
-                </button>
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"

@@ -34,6 +34,16 @@ Define observable success criteria for the requested outcome and preservation of
 - Verify the actual changed contract proportionately: UI actions and persistence are distinct evidence; generated artifacts and import rules must be checked when those are affected. Static text or aggregate pass counts do not substitute for required behavior checks.
 - Correct an accidental collateral change narrowly, preserving legitimate fixes and concurrent edits. Do not use broad rollback or rewrite applied migrations to hide a regression.
 
+## Mandatory: Protected UI Component Directories
+
+Changes to these directories and any files within them are allowed only through `pnpm dlx shadcn@latest add xxx` (replace `xxx` with the required component or registry item):
+
+- `frontend/packages/ui/src/components/reui/`
+- `frontend/packages/ui/src/components/ui/`
+- `frontend/packages/ui/src/components/tremor/`
+
+Do not manually add, edit, delete, rename, move, format, or regenerate files in these directories, or write to them through other commands, scripts, or tools. Use the allowed command only for components required by the authorized task and with the existing shared UI shadcn configuration. Consume existing components through supported public APIs; implement task-specific composition outside these directories. This restriction takes precedence over skill/rule guidance that permits shared component changes. A general feature, fix, or refactor request does not authorize other modification methods. Preserve any pre-existing changes in these directories.
+
 ## Mandatory Plan Persistence (Critical)
 
 Persist every explicit plan before implementation in `.<tool-name>/plan/<descriptive-name>_plan.md`; Codex normally uses `.codex/plan/`. Keep the complete actionable steps and acceptance checks there, updating the same file when scope changes. For Zed use `.agent/plan/`. If the tool directory is unknown, occupied by a file or unwritable, preserve it and use `.agent/plan/`, reporting the fallback. Do not replace an existing configuration file to create a plan directory. Responses without a plan need no plan file.

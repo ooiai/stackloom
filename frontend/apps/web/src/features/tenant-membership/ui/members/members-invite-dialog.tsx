@@ -1,6 +1,6 @@
 "use client"
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogClose, DialogTitle, DialogDescription } from "@ooiai/stackloom-ui/components/topui/dialog"
 import { useQuery } from "@tanstack/react-query"
 import {
   CheckIcon,
@@ -46,10 +46,10 @@ export function MembersInviteDialog({
   const handleCopy = () => copy(inviteLink)
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/20 backdrop-blur-xs" />
-        <DialogPrimitive.Popup className="fixed top-1/2 left-1/2 z-50 flex w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl border border-border/70 bg-background shadow-2xl outline-none">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPopup className="flex max-w-lg flex-col rounded-2xl">
           {/* Header */}
           <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4">
             <div className="flex items-center gap-3">
@@ -57,27 +57,27 @@ export function MembersInviteDialog({
                 <UsersIcon className="size-5 text-primary" />
               </div>
               <div>
-                <h2 className="text-base font-semibold">
+                <DialogTitle className="text-base font-semibold">
                   {t("members.invite.title")}
-                </h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">
+                </DialogTitle>
+                <DialogDescription className="mt-0.5 text-sm text-muted-foreground">
                   {t("members.invite.description")}
-                </p>
+                </DialogDescription>
               </div>
             </div>
-            <DialogPrimitive.Close
+            <DialogClose
               render={
-                <button className="mt-0.5 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" />
+                <Button type="button" variant="ghost" size="icon-xs" aria-label={t("common.actions.cancel")} className="mt-0.5 size-7 rounded-md" />
               }
             >
               <XIcon className="size-4" />
-            </DialogPrimitive.Close>
+            </DialogClose>
           </div>
 
           {/* Body */}
           <div className="space-y-4 px-6 pb-6">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">
+              <label htmlFor="member-invite-link" className="text-sm font-medium">
                 {t("members.invite.linkLabel")}
               </label>
               {isFetching ? (
@@ -91,14 +91,18 @@ export function MembersInviteDialog({
                     <Link2Icon className="size-3.5 text-muted-foreground" />
                   </div>
                   <Input
+                    id="member-invite-link"
                     readOnly
                     value={inviteLink}
                     className="pr-10 pl-8 font-mono text-xs"
                   />
-                  <button
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={handleCopy}
                     disabled={!inviteLink}
-                    className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-muted-foreground/80 transition-colors hover:text-foreground disabled:pointer-events-none"
+                    className="absolute inset-y-0 right-0 h-full w-9 rounded-l-none rounded-r-md"
                     aria-label={
                       copied
                         ? t("members.invite.copied")
@@ -119,7 +123,7 @@ export function MembersInviteDialog({
                         )}
                       />
                     </div>
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -154,8 +158,8 @@ export function MembersInviteDialog({
               <span>{t("members.invite.expiry")}</span>
             </div>
           </div>
-        </DialogPrimitive.Popup>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   )
 }

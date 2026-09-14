@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "#components/ui/button"
+import { Image } from "#components/topui/image"
 import type { ReactElement } from "react"
 
 type ErrorStateProps = {
@@ -24,12 +25,13 @@ export default function ErrorState({
 }: ErrorStateProps) {
   return (
     <div className="flex h-screen flex-col items-center justify-center">
-      <img
+      <Image
         src={src}
         alt={alt}
         width={1200}
         height={800}
-        className="mb-24 h-auto w-3xl"
+        containerClassName="mb-24 w-3xl"
+        className="h-auto w-3xl"
       />
       <h2 className="mt-4 text-2xl font-semibold text-gray-900 dark:text-gray-50">
         {title}

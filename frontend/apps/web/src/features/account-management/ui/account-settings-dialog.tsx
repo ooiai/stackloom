@@ -580,7 +580,7 @@ function AccountSettingsDialogContent({
           </div>
           <DialogPrimitive.Close
             render={
-              <button className="mt-0.5 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" />
+              <Button type="button" variant="ghost" size="icon-xs" aria-label={t("common.actions.cancel")} className="mt-0.5 size-7 rounded-md" />
             }
             disabled={isProfileBusy}
           >
