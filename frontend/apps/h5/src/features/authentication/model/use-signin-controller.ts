@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from "react"
 import type { QuerySigninTenantsParam, SigninTenantOption } from "@ooiai/stackloom-auth"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
-import { h5AuthApi, h5Http, h5Session } from "@/entities/session"
+import { h5AuthApi, h5Http, h5Session, navigateH5Session } from "@/entities/session"
 import {
   buildAccountSigninPayload,
   buildSigninQueryPayload,
@@ -138,7 +138,7 @@ export function useSigninController({ returnTo }: { returnTo: string }) {
           buildAccountSigninPayload(queryPayload, membership),
         )
         h5Session.set(token)
-        window.location.replace(resolveReturnTo(returnTo))
+        void navigateH5Session(resolveReturnTo(returnTo))
       } catch (error) {
         setRequestError(
           error instanceof Error && /inactive membership/.test(error.message)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { createFilter, type Filter } from "@ooiai/stackloom-ui/components/reui/filters"
 import { useDebouncedValue } from "@/shared/lib/debounce/use-debounced-value"
@@ -24,8 +24,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import type { PaginationState } from "@tanstack/react-table"
-import { usePathname, useRouter, useSearchParams } from "@/shared/routing/navigation"
+import { paginationSearch } from "@/shared/routing/pagination-search"
+import { useRouteSearchDraft, useRouteSearchState, type SearchCodec } from "@/shared/routing/use-route-search-state"
 import { toast } from "sonner"
 
 interface UsersSheetState {
@@ -36,33 +36,10 @@ interface UsersSheetState {
 
 export type UsersFilterValue = string | number
 
-const DEFAULT_PAGE_SIZE = 10
 const DEFAULT_SHEET_STATE: UsersSheetState = {
   mode: "create",
   open: false,
   user: null,
-}
-
-function parsePageNumber(value: string | null, fallback: number) {
-  if (!value) return fallback
-
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) {
-    return fallback
-  }
-
-  return Math.floor(parsed)
-}
-
-function parsePageSize(value: string | null, fallback: number) {
-  if (!value) return fallback
-
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 100) {
-    return fallback
-  }
-
-  return Math.floor(parsed)
 }
 
 function parseStatus(value: string | null): UserStatus | undefined {
@@ -116,22 +93,31 @@ function getStatusFilterValue(filters: Filter<UsersFilterValue>[]) {
   return undefined
 }
 
+const filtersSearch: SearchCodec<Filter<UsersFilterValue>[]> = {
+  keys: ["keyword","status"],
+  read: createFiltersFromSearchParams,
+  write: (filters, params) => {
+    const keyword = getKeywordFilterValue(filters)
+    const status = getStatusFilterValue(filters)
+
+    if (keyword) {
+      params.set("keyword", keyword)
+    }
+
+    if (typeof status === "number") {
+      params.set("status", String(status))
+    }
+  },
+}
+
 export function useUsersController() {
   const { t } = useI18n()
-  const pathname = usePathname()
-  const router = useRouter()
-  const searchParams = useSearchParams()
   const dialog = useAlertDialog()
   const queryClient = useQueryClient()
   const { hasPerm, guardPerm } = usePermissionAccess()
 
-  const [filters, setFilters] = useState<Filter<UsersFilterValue>[]>(() =>
-    createFiltersFromSearchParams(searchParams)
-  )
-  const [pagination, setPagination] = useState<PaginationState>(() => ({
-    pageIndex: parsePageNumber(searchParams.get("page"), 1) - 1,
-    pageSize: parsePageSize(searchParams.get("size"), DEFAULT_PAGE_SIZE),
-  }))
+  const [filters, setFilters] = useRouteSearchDraft(filtersSearch)
+  const [pagination, setPagination] = useRouteSearchState(paginationSearch)
   const [sheet, setSheet] = useState<UsersSheetState>(DEFAULT_SHEET_STATE)
 
   const { assignRolesDialog: rawAssignRolesDialog } = useUserAssignRoles()
@@ -148,34 +134,9 @@ export function useUsersController() {
     [debouncedFilters, pagination.pageIndex, pagination.pageSize]
   )
 
-  useEffect(() => {
-    const params = new URLSearchParams()
-    const keyword = getKeywordFilterValue(filters)
-    const status = getStatusFilterValue(filters)
-
-    if (keyword) {
-      params.set("keyword", keyword)
-    }
-
-    if (typeof status === "number") {
-      params.set("status", String(status))
-    }
-
-    if (pagination.pageIndex > 0) {
-      params.set("page", String(pagination.pageIndex + 1))
-    }
-
-    if (pagination.pageSize !== DEFAULT_PAGE_SIZE) {
-      params.set("size", String(pagination.pageSize))
-    }
-
-    const queryString = params.toString()
-    const nextUrl = queryString ? `${pathname}?${queryString}` : pathname
-
-    router.replace(nextUrl, { scroll: false })
-  }, [filters, pagination.pageIndex, pagination.pageSize, pathname, router])
 
   const usersQuery = useQuery({
+    enabled: filters === debouncedFilters,
     queryKey: ["base", "users", pageParams],
     queryFn: () => userApi.page(pageParams),
     placeholderData: keepPreviousData,
@@ -222,13 +183,13 @@ export function useUsersController() {
       setFilters(nextFilters)
       setPagination((prev) => ({ ...prev, pageIndex: 0 }))
     },
-    []
+    [setFilters, setPagination]
   )
 
   const clearFilters = useCallback(() => {
     setFilters([])
     setPagination((prev) => ({ ...prev, pageIndex: 0 }))
-  }, [])
+  }, [setFilters, setPagination])
 
   const openCreate = useCallback(() => {
     if (!guardPerm(USER_ACTION_PERMS.create, { source: "users.create.open" })) {

@@ -33,31 +33,11 @@ const SpinnerOverlay = ({
   fixed = true,
   loaderProps,
   className,
+  style,
   ...props
 }: LoadingOverlayProps) => {
-  const [shouldShow, setShouldShow] = React.useState(false)
-
-  React.useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout>
-
-    if (!visible) {
-      timeoutId = setTimeout(() => {
-        setShouldShow(false)
-      }, 0)
-    } else {
-      timeoutId = setTimeout(() => {
-        setShouldShow(true)
-      }, delay)
-    }
-
-    return () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId)
-      }
-    }
-  }, [visible, delay])
-
-  if (!visible || !shouldShow) return null
+  // CSS owns the delay so SSR loading placeholders work before hydration.
+  if (!visible) return null
 
   return (
     <div
@@ -66,9 +46,12 @@ const SpinnerOverlay = ({
         "flex flex-col items-center justify-center gap-2",
         "bg-background/50",
         blur && "backdrop-blur-sm",
-        "animate-in duration-200 fade-in",
         className
       )}
+      style={{
+        animation: `stackloom-spinner-overlay-enter 200ms ease-out ${delay}ms both`,
+        ...style,
+      }}
       {...props}
     >
       <Spinner size={size} variant={variant} className="text-primary" />

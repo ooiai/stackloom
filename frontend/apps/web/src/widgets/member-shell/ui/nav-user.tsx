@@ -1,5 +1,6 @@
 "use client"
 
+import { navigateTo } from "@/shared/routing/navigation-runtime"
 import { useState } from "react"
 
 import {
@@ -31,8 +32,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@ooiai/stackloom-ui/components/ui/sidebar"
-import { ROUTER_ENUM, STORAGE_ENUM } from "@/shared/config/enums"
-import { removeStorageItem } from "@/shared/lib/persisted-state/persisted-state"
+import { ROUTER_ENUM } from "@/shared/config/enums"
+import { webSession } from "@/shared/api/http/session"
 import { useAlertDialog } from "@/shared/ui/alert-dialog-provider"
 import { signinApi } from "@/features/authentication"
 import type { HeaderContextUserData } from "@/entities/account"
@@ -59,11 +60,14 @@ export function NavUser({
   const avatarSrc = resolveAwsObjectUrl(user?.avatar_url)
 
   async function executeLogout() {
+    const version = webSession.getVersion()
     try {
       await signinApi.logout()
     } finally {
-      removeStorageItem(STORAGE_ENUM.TOKEN)
-      window.location.href = ROUTER_ENUM.SIGNIN
+      if (webSession.getVersion() === version) {
+        webSession.clear()
+        void navigateTo(ROUTER_ENUM.SIGNIN, true)
+      }
     }
   }
 

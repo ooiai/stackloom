@@ -10,7 +10,8 @@
     "./auth-headers": "./src/auth-headers.ts",
     "./client-profile": "./src/client-profile.ts",
     "./password": "./src/password.ts",
-    "./token-store": "./src/token-store.ts"
+    "./token-store": "./src/token-store.ts",
+    "./session-store": "./src/session-store.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --test src/client-profile.test.ts src/password.test.ts src/token-store.test.ts",

@@ -10,6 +10,7 @@ export interface RequestClientProfile {
 }
 
 export interface HttpAuthenticationRuntime {
+  getSessionVersion?(): number
   getAccessToken(): string | undefined
   refreshAccessToken(): Promise<string | null>
   clearAuthentication(): void

@@ -3,7 +3,10 @@ use std::time::Duration;
 
 use domain_system::SystemSnapshot;
 use neocrates::tokio;
-use sysinfo::{Components, Disks, Networks, System, get_current_pid};
+use sysinfo::{
+    Components, Disks, Networks, Pid, ProcessRefreshKind, ProcessesToUpdate, System,
+    get_current_pid,
+};
 
 /// SystemMetricsCollector manages background collection of system metrics
 ///
@@ -63,8 +66,9 @@ impl SystemMetricsCollector {
 
         let handle = tokio::spawn(async move {
             // Initial setup: create System instance and do first refresh
-            let mut sys = System::new_all();
-            sys.refresh_all();
+            let process_id = get_current_pid().ok();
+            let mut sys = System::new();
+            refresh_system_metrics(&mut sys, process_id);
 
             // Wait a bit to ensure the first refresh is complete and initial data is collected
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -99,7 +103,7 @@ impl SystemMetricsCollector {
                 interval.tick().await;
 
                 // Refresh system info - by this point, CPU data will be accurate
-                sys.refresh_all();
+                refresh_system_metrics(&mut sys, process_id);
 
                 let uptime_secs = start_time_clone.elapsed().as_secs();
 
@@ -142,8 +146,7 @@ impl SystemMetricsCollector {
 
                 // Collect process info
                 let (process_memory_bytes, process_virtual_memory_bytes, process_cpu_percent) =
-                    get_current_pid()
-                        .ok()
+                    process_id
                         .and_then(|pid| sys.process(pid))
                         .map(|p| (p.memory(), p.virtual_memory(), p.cpu_usage()))
                         .unwrap_or((0, 0, 0.0));
@@ -248,9 +251,71 @@ impl SystemMetricsCollector {
     }
 }
 
+fn refresh_system_metrics(system: &mut System, process_id: Option<Pid>) {
+    system.refresh_cpu_all();
+    system.refresh_memory();
+    if let Some(pid) = process_id {
+        // The snapshot consumes only this process's CPU and memory metrics.
+        system.refresh_processes_specifics(
+            ProcessesToUpdate::Some(&[pid]),
+            true,
+            ProcessRefreshKind::nothing().with_cpu().with_memory(),
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn test_refresh_system_metrics_tracks_only_current_process() {
+        let pid = get_current_pid().expect("current process ID");
+        let mut system = System::new();
+        for _ in 0..2 {
+            refresh_system_metrics(&mut system, Some(pid));
+            assert_eq!(system.processes().len(), 1);
+            let process = system.process(pid).expect("current process metrics");
+            assert!(process.memory() > 0);
+            assert!(process.cpu_usage().is_finite());
+            assert!(system.total_memory() > 0);
+            assert!(!system.cpus().is_empty());
+        }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn test_refresh_system_metrics_without_pid_does_not_scan_process_details() {
+        let mut system = System::new();
+        refresh_system_metrics(&mut system, None);
+        assert!(system.processes().is_empty());
+        assert!(system.total_memory() > 0);
+        assert!(!system.cpus().is_empty());
+    }
+
+    #[tokio::test]
+    #[cfg(target_os = "linux")]
+    async fn test_collector_publishes_system_and_process_metrics() {
+        let (collector, handle) = SystemMetricsCollector::new(Arc::new(std::time::Instant::now()));
+        let result = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let snapshot = collector.get_snapshot().await;
+                if snapshot.cpu_count > 0 {
+                    return snapshot;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await;
+        handle.abort();
+        let snapshot = result.expect("collector did not publish a snapshot");
+        assert!(snapshot.memory_total > 0);
+        assert!(snapshot.process_memory_bytes > 0);
+        assert!(snapshot.process_cpu_percent.is_finite());
+        assert_eq!(snapshot.per_core_usage.len(), snapshot.cpu_count as usize);
+        assert_eq!(snapshot.cpu_freq_mhz.len(), snapshot.cpu_count as usize);
+    }
 
     #[tokio::test]
     async fn test_collector_initialization() {

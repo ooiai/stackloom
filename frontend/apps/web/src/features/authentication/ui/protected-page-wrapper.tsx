@@ -59,7 +59,7 @@ export function ProtectedPageWrapper({
 
   // If not authenticated, don't render content (redirect will happen in useEffect)
   if (!isAuthenticated) {
-    return null
+    return loadingComponent || null
   }
 
   // Render protected content

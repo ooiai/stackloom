@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use chrono::Utc;
+use common::config::auth_client::AuthClientRegistry;
 use common::core::{
     biz_error::{
         AUTH_ACCOUNT_DISABLED, AUTH_ACCOUNT_EXISTS, AUTH_ACCOUNT_NOT_FOUND,
@@ -44,6 +45,26 @@ use neocrates::{
 use super::repo::SqlxAuthRepository;
 use infra_base::SqlxRoleRepository;
 
+#[cfg(test)]
+#[path = "session_tests.rs"]
+mod session_tests;
+
+async fn revoke_client_sessions(
+    redis_pool: &Arc<RedisPool>,
+    clients: &AuthClientRegistry,
+    prefix: &str,
+    uid: i64,
+) -> AppResult<()> {
+    for client in clients.clients() {
+        let scoped = clients
+            .session_prefix(prefix, &client.client_id)
+            .ok_or(AppError::Unauthorized)?;
+        AuthHelper::delete_token(redis_pool, &scoped, uid).await?;
+    }
+    // Password changes also invalidate sessions issued before client isolation.
+    AuthHelper::delete_token(redis_pool, prefix, uid).await
+}
+
 /// Infra implementation of the auth domain service.
 ///
 /// It coordinates captcha validation, credential checks, token issuing,
@@ -60,6 +81,7 @@ where
     sms_config: Arc<SmsConfig>,
     email_config: Arc<EmailConfig>,
     prefix: String,
+    auth_clients: AuthClientRegistry,
     expires_at: u64,
     refresh_expires_at: u64,
     slider_captcha_enabled: bool,
@@ -75,6 +97,7 @@ impl AuthServiceImpl<SqlxAuthRepository, SqlxRoleRepository> {
         sms_config: Arc<SmsConfig>,
         email_config: Arc<EmailConfig>,
         prefix: String,
+        auth_clients: AuthClientRegistry,
         expires_at: u64,
         refresh_expires_at: u64,
         slider_captcha_enabled: bool,
@@ -88,6 +111,7 @@ impl AuthServiceImpl<SqlxAuthRepository, SqlxRoleRepository> {
             sms_config,
             email_config,
             prefix,
+            auth_clients,
             expires_at,
             refresh_expires_at,
             slider_captcha_enabled,
@@ -102,6 +126,16 @@ where
     R: AuthRepository,
     Rr: RoleRepository,
 {
+    fn session_prefix(&self, client_id: &str) -> AppResult<String> {
+        self.auth_clients
+            .session_prefix(&self.prefix, client_id)
+            .ok_or(AppError::Unauthorized)
+    }
+
+    async fn revoke_all_clients(&self, uid: i64) -> AppResult<()> {
+        revoke_client_sessions(&self.redis_pool, &self.auth_clients, &self.prefix, uid).await
+    }
+
     /// Build the service with caller-provided repositories, mainly for tests or composition.
     pub fn with_repository(
         repository: Arc<R>,
@@ -110,6 +144,7 @@ where
         sms_config: Arc<SmsConfig>,
     email_config: Arc<EmailConfig>,
     prefix: String,
+    auth_clients: AuthClientRegistry,
     expires_at: u64,
     refresh_expires_at: u64,
     slider_captcha_enabled: bool,
@@ -122,6 +157,7 @@ where
             sms_config,
             email_config,
             prefix,
+            auth_clients,
             expires_at,
             refresh_expires_at,
             slider_captcha_enabled,
@@ -273,6 +309,7 @@ where
 
     async fn issue_auth_token(
         &self,
+        client_id: &str,
         user: AuthUserAccount,
         selected: SigninTenantOption,
     ) -> AppResult<AuthToken>
@@ -281,7 +318,7 @@ where
     {
         let token = AuthHelper::generate_auth_token(
             &self.redis_pool,
-            &self.prefix,
+            &self.session_prefix(client_id)?,
             self.expires_at,
             self.refresh_expires_at,
             AuthModel {
@@ -562,7 +599,7 @@ where
     }
 
     /// Complete signin for the selected membership and issue the auth token pair.
-    async fn account_signin(&self, cmd: AccountSigninCmd) -> AppResult<AuthToken> {
+    async fn account_signin(&self, client_id: &str, cmd: AccountSigninCmd) -> AppResult<AuthToken> {
         cmd.validate()?;
         self.validate_slider_captcha(&cmd.account, &cmd.code, true)
             .await?;
@@ -571,25 +608,29 @@ where
         let options = self.repository.list_signin_tenants(user.id).await?;
         let selected = self.select_active_membership(options, cmd.membership_id, cmd.tenant_id)?;
 
-        self.issue_auth_token(user, selected).await
+        self.issue_auth_token(client_id, user, selected).await
     }
 
-    async fn switch_tenant_auth(&self, cmd: SwitchTenantAuthCmd) -> AppResult<AuthToken> {
+    async fn switch_tenant_auth(
+        &self,
+        client_id: &str,
+        cmd: SwitchTenantAuthCmd,
+    ) -> AppResult<AuthToken> {
         cmd.validate()?;
 
         let user = self.load_enabled_user_by_id(cmd.user_id).await?;
         let options = self.repository.list_signin_tenants(user.id).await?;
         let selected = self.select_active_membership(options, cmd.membership_id, cmd.tenant_id)?;
 
-        self.issue_auth_token(user, selected).await
+        self.issue_auth_token(client_id, user, selected).await
     }
 
     /// Rotate the current access token and refresh token pair.
-    async fn refresh_token(&self, cmd: RefreshAuthCmd) -> AppResult<AuthToken> {
+    async fn refresh_token(&self, client_id: &str, cmd: RefreshAuthCmd) -> AppResult<AuthToken> {
         cmd.validate()?;
         let token = AuthHelper::refresh_auth(
             &self.redis_pool,
-            &self.prefix,
+            &self.session_prefix(client_id)?,
             self.expires_at,
             self.refresh_expires_at,
             &cmd.access_token,
@@ -989,7 +1030,7 @@ where
         let password_hash = Crypto::hash_password(&cmd.new_password)
             .map_err(|err| AppError::data_here(format!("failed to hash reset password: {err}")))?;
 
-        AuthHelper::delete_token(&self.redis_pool, &self.prefix, user.id).await?;
+        self.revoke_all_clients(user.id).await?;
         self.repository
             .update_user_password_hash(user.id, &password_hash)
             .await?;
@@ -1033,7 +1074,7 @@ where
         let password_hash = Crypto::hash_password(&cmd.new_password)
             .map_err(|err| AppError::data_here(format!("failed to hash change password: {err}")))?;
 
-        AuthHelper::delete_token(&self.redis_pool, &self.prefix, user.id).await?;
+        self.revoke_all_clients(user.id).await?;
         self.repository
             .update_user_password_hash(user.id, &password_hash)
             .await?;
@@ -1042,11 +1083,15 @@ where
     }
 
     /// Delete the current user's cached tokens from the auth store.
-    async fn logout(&self, uid: i64) -> AppResult<()> {
-        AuthHelper::delete_token(&self.redis_pool, &self.prefix, uid).await
+    async fn logout(&self, client_id: &str, uid: i64) -> AppResult<()> {
+        AuthHelper::delete_token(&self.redis_pool, &self.session_prefix(client_id)?, uid).await
     }
 
-    async fn provider_login_or_signup(&self, info: OAuthProviderUserInfo) -> AppResult<AuthToken> {
+    async fn provider_login_or_signup(
+        &self,
+        client_id: &str,
+        info: OAuthProviderUserInfo,
+    ) -> AppResult<AuthToken> {
         let oauth_repo = self
             .oauth_repo
             .as_ref()
@@ -1063,7 +1108,7 @@ where
                 .into_iter()
                 .find(|o| o.status == 1)
                 .ok_or(AppError::Unauthorized)?;
-            return self.issue_auth_token(user, active).await;
+            return self.issue_auth_token(client_id, user, active).await;
         }
 
         // Slow path: first-ever login via this provider — create user + tenant bundle.
@@ -1174,6 +1219,6 @@ where
             role_codes: vec![role_code],
         };
 
-        self.issue_auth_token(user, selected).await
+        self.issue_auth_token(client_id, user, selected).await
     }
 }

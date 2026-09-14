@@ -7,6 +7,8 @@ import type {
 const TOKEN_EXPIRED = 400008
 
 export interface SseAuthenticationRuntime {
+  baseURL?: string
+  clientId?: string
   getAccessToken(): string | undefined
   refreshAccessToken(): Promise<string | null>
   onAuthenticationLost(): void | Promise<void>
@@ -27,6 +29,13 @@ function isExpiredTokenPayload(data: unknown): boolean {
 }
 
 export function createSseTransport(runtime: SseAuthenticationRuntime) {
+  const streamUrl = (url: string) => {
+    const target = new URL(url, runtime.baseURL || window.location.origin)
+    const accessToken = runtime.getAccessToken()
+    if (accessToken) target.searchParams.set("accessToken", accessToken)
+    if (runtime.clientId) target.searchParams.set("clientId", runtime.clientId)
+    return target.toString()
+  }
   const reconnectAfterRefresh = async (
     closed: () => boolean,
     connect: () => Promise<void>
@@ -59,11 +68,7 @@ export function createSseTransport(runtime: SseAuthenticationRuntime) {
     }) as Promise<EventSource> & { safeClose(): void }
 
     const connect = async () => {
-      const target = new URL(url, window.location.origin)
-      const accessToken = runtime.getAccessToken()
-      if (accessToken) target.searchParams.set("accessToken", accessToken)
-
-      eventSource = new EventSource(target.toString())
+      eventSource = new EventSource(streamUrl(url))
       eventSource.onopen = () => {
         if (!resolved) {
           resolved = true
@@ -108,11 +113,7 @@ export function createSseTransport(runtime: SseAuthenticationRuntime) {
 
     const connect = async (): Promise<void> => {
       notifyStatus("connecting")
-      const target = new URL(url, window.location.origin)
-      const accessToken = runtime.getAccessToken()
-      if (accessToken) target.searchParams.set("accessToken", accessToken)
-
-      eventSource = new EventSource(target.toString())
+      eventSource = new EventSource(streamUrl(url))
       eventSource.onopen = () => notifyStatus("open")
       eventSource.onmessage = async (event) => {
         if (closed) return

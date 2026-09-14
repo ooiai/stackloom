@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs"
 import { access, stat } from "node:fs/promises"
 import { createServer } from "node:http"
+import { Readable } from "node:stream"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -67,9 +68,21 @@ async function proxyApiRequest(request, response) {
   })
 
   response.statusCode = upstream.status
-  upstream.headers.forEach((value, key) => response.setHeader(key, value))
+  const responseHeaders = new Headers(upstream.headers)
+  // fetch decodes the body but retains the upstream compression metadata.
+  if (request.method !== "HEAD" && responseHeaders.has("content-encoding")) {
+    responseHeaders.delete("content-encoding")
+    responseHeaders.delete("content-length")
+  }
+  responseHeaders.forEach((value, key) => response.setHeader(key, value))
   if (request.method === "HEAD") response.end()
-  else response.end(Buffer.from(await upstream.arrayBuffer()))
+  else if (upstream.headers.get("content-type")?.startsWith("text/event-stream") && upstream.body) {
+    const stream = Readable.fromWeb(upstream.body)
+    response.flushHeaders()
+    stream.on("error", () => response.destroy())
+    response.on("close", () => stream.destroy())
+    stream.pipe(response)
+  } else response.end(Buffer.from(await upstream.arrayBuffer()))
   return true
 }
 

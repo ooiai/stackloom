@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "#components/ui/button"
+import type { ReactElement } from "react"
 
 type ErrorStateProps = {
   src: string
@@ -9,6 +10,7 @@ type ErrorStateProps = {
   description: string
   buttonText?: string
   href?: string
+  action?: ReactElement
 }
 
 export default function ErrorState({
@@ -18,6 +20,7 @@ export default function ErrorState({
   description,
   buttonText,
   href,
+  action,
 }: ErrorStateProps) {
   return (
     <div className="flex h-screen flex-col items-center justify-center">
@@ -34,11 +37,11 @@ export default function ErrorState({
       <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
         {description}
       </p>
-      {buttonText && href ? (
+      {buttonText && (href || action) ? (
         <Button
           className="group mt-8"
           nativeButton={false}
-          render={<a href={href} />}
+          render={action ?? <a href={href} />}
         >
           {buttonText}
         </Button>

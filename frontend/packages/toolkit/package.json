@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./date": "./src/date/time.ts",
     "./text": "./src/text/name-abbreviation.ts",
+    "./return-to": "./src/text/return-to.ts",
     "./debounce": "./src/hooks/use-debounced-value.ts",
     "./clipboard": "./src/hooks/use-copy-to-clipboard.ts",
     "./persisted-state": "./src/persisted-state/persisted-state.ts",

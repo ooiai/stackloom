@@ -1,11 +1,9 @@
 import { ROUTER_ENUM } from "@/shared/config/enums"
+import { navigateTo } from "./navigation-runtime"
+import { resolveLocalReturnTo } from "@ooiai/stackloom-toolkit/return-to"
 
 export function sanitizeReturnTo(returnTo?: string | null): string | null {
-  if (!returnTo?.startsWith("/")) {
-    return null
-  }
-
-  return returnTo
+  return resolveLocalReturnTo(returnTo, "", [ROUTER_ENUM.SIGNIN]) || null
 }
 
 export function buildRouteWithReturnTo(route: string, returnTo?: string | null): string {
@@ -30,7 +28,7 @@ export function getCurrentReturnTo(): string | null {
     return null
   }
 
-  return sanitizeReturnTo(`${window.location.pathname}${window.location.search}`)
+  return sanitizeReturnTo(`${window.location.pathname}${window.location.search}${window.location.hash}`)
 }
 
 export function redirectToSigninWithCurrentPath(): void {
@@ -38,8 +36,8 @@ export function redirectToSigninWithCurrentPath(): void {
     return
   }
 
-  window.location.href = buildRouteWithReturnTo(
+  void navigateTo(buildRouteWithReturnTo(
     ROUTER_ENUM.SIGNIN,
     getCurrentReturnTo()
-  )
+  ), true)
 }

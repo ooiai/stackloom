@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 
 import {
   HeadContent,
+  Link,
   Outlet,
   Scripts,
   createRootRoute,
@@ -65,7 +66,7 @@ function NotFound() {
       <p className="text-muted-foreground text-sm">
         {t("errors.notFound.description")}
       </p>
-      <Button className="mt-3" nativeButton={false} render={<a href="/" />}>
+      <Button className="mt-3" nativeButton={false} render={<Link to="/" />}>
         {t("errors.notFound.button")}
       </Button>
     </main>

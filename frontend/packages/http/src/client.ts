@@ -39,6 +39,7 @@ export const ContentType = {
 } as const
 
 type RuntimeRequestConfig = InternalAxiosRequestConfig & {
+  _stackloomSessionVersion?: number
   _stackloomOriginalData?: unknown
   _stackloomRetry?: boolean
   cancelPrevious?: boolean
@@ -122,10 +123,25 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
     runtime.authentication.clearAuthentication()
     await runtime.onAuthenticationLost?.()
   }
-  const refreshAccessToken = createRefreshCoordinator(
+  const sessionVersion = () => runtime.authentication.getSessionVersion?.() ?? 0
+  let refreshVersion = sessionVersion()
+  const makeRefresh = (version: number) => createRefreshCoordinator(
     runtime.authentication.refreshAccessToken,
-    authenticationLost
+    () => { if (version === sessionVersion()) return authenticationLost() }
   )
+  let coordinatedRefresh = makeRefresh(refreshVersion)
+  const refreshAccessToken = () => {
+    if (refreshVersion !== sessionVersion()) {
+      refreshVersion = sessionVersion()
+      coordinatedRefresh = makeRefresh(refreshVersion)
+    }
+    return coordinatedRefresh()
+  }
+  const assertCurrentSession = (config?: RuntimeRequestConfig) => {
+    if (config?._stackloomSessionVersion !== undefined && config._stackloomSessionVersion !== sessionVersion()) {
+      throw new axios.CanceledError("Session changed")
+    }
+  }
 
   const cancelPendingRequest = (key: string) => {
     pendingRequests.get(key)?.()
@@ -134,6 +150,8 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
 
   instance.interceptors.request.use((request) => {
     const config = request as RuntimeRequestConfig
+    assertCurrentSession(config)
+    config._stackloomSessionVersion = sessionVersion()
     if (config.cancelPrevious) {
       const key = requestKey(config)
       cancelPendingRequest(key)
@@ -188,6 +206,7 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
 
   instance.interceptors.response.use(
     async (response) => {
+      assertCurrentSession(response.config as RuntimeRequestConfig)
       pendingRequests.delete(requestKey(response.config))
       try {
         return responseData(response) as AxiosResponse
@@ -209,6 +228,7 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
       }
 
       const originalRequest = cause.config as RuntimeRequestConfig | undefined
+      assertCurrentSession(originalRequest)
       if (originalRequest) pendingRequests.delete(requestKey(originalRequest))
 
       try {
@@ -239,6 +259,7 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
           throw cause
         }
         if (!newToken) throw cause
+        assertCurrentSession(originalRequest)
 
         originalRequest.headers.set("Authorization", `Bearer ${newToken}`)
         return instance(originalRequest)
@@ -284,6 +305,8 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
   ): Promise<T> => instance.delete<T, T>(url, { params, ...config })
 
   const sseTransport = createSseTransport({
+    baseURL: runtime.baseURL,
+    clientId: runtime.profile.clientId,
     getAccessToken: runtime.authentication.getAccessToken,
     refreshAccessToken,
     onAuthenticationLost: () => {},

@@ -1,5 +1,6 @@
 "use client"
 
+import { navigateTo } from "@/shared/routing/navigation-runtime"
 import { useMemo, useState } from "react"
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
@@ -11,9 +12,9 @@ import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@ooiai/stackloom-ui/components/ui/field"
 import { Input } from "@ooiai/stackloom-ui/components/ui/input"
 import { Spinner } from "@ooiai/stackloom-ui/components/ui/spinner"
-import { removeStorageItem } from "@/shared/lib/persisted-state/persisted-state"
+import { webSession } from "@/shared/api/http/session"
 import CryptUtil from "@/shared/lib/crypto/crypt"
-import { ROUTER_ENUM, STORAGE_ENUM } from "@/shared/config/enums"
+import { ROUTER_ENUM } from "@/shared/config/enums"
 import { useI18n } from "@/shared/i18n/provider"
 import { createPasswordStrengthLabels } from "@/shared/i18n/password-strength"
 import { accountManagementApi } from "@/features/account-management/api/account-management.api"
@@ -46,8 +47,8 @@ export function ChangePasswordDialog({
     mutationFn: accountManagementApi.changePassword,
     onSuccess: () => {
       toast.success(t("account.passwordDialog.success"))
-      removeStorageItem(STORAGE_ENUM.TOKEN)
-      window.location.href = ROUTER_ENUM.SIGNIN
+      webSession.clear()
+      void navigateTo(ROUTER_ENUM.SIGNIN, true)
     },
   })
 

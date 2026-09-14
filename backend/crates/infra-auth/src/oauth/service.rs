@@ -91,8 +91,35 @@ struct AuthCodePayload {
 /// optional post-login redirect URL.
 #[derive(Serialize, Deserialize)]
 struct ProviderStatePayload {
+    #[serde(default)]
+    client_id: String,
     provider: String,
     redirect_after: Option<String>,
+}
+
+impl ProviderStatePayload {
+    fn matches(&self, provider: &str, client_id: &str) -> bool {
+        self.provider == provider && self.client_id == client_id
+    }
+}
+
+#[cfg(test)]
+mod client_state_tests {
+    use super::*;
+
+    #[test]
+    fn provider_state_is_bound_to_client_and_provider() {
+        let payload = ProviderStatePayload {
+            client_id: "web".into(), provider: "google".into(), redirect_after: None,
+        };
+        assert!(payload.matches("google", "web"));
+        assert!(!payload.matches("google", "h5"));
+        assert!(!payload.matches("github", "web"));
+        let legacy: ProviderStatePayload = serde_json::from_str(
+            r#"{"provider":"google","redirect_after":null}"#,
+        ).unwrap();
+        assert!(!legacy.matches("google", "web"));
+    }
 }
 
 #[async_trait]
@@ -375,6 +402,7 @@ impl OAuthService for OAuthServiceImpl {
 
     async fn provider_login_url(
         &self,
+        client_id: &str,
         provider: &str,
         redirect_after: Option<String>,
     ) -> AppResult<(String, String)> {
@@ -384,6 +412,7 @@ impl OAuthService for OAuthServiceImpl {
 
         let state = Self::random_hex64();
         let payload = ProviderStatePayload {
+            client_id: client_id.to_string(),
             provider: provider.to_string(),
             redirect_after,
         };
@@ -401,6 +430,7 @@ impl OAuthService for OAuthServiceImpl {
 
     async fn exchange_provider_code(
         &self,
+        client_id: &str,
         provider: &str,
         code: &str,
         state: &str,
@@ -425,10 +455,10 @@ impl OAuthService for OAuthServiceImpl {
         let payload: ProviderStatePayload =
             serde_json::from_str(&raw).map_err(|e| AppError::data_here(e.to_string()))?;
 
-        if payload.provider != provider {
+        if !payload.matches(provider, client_id) {
             return Err(AppError::DataError(
                 OAUTH_STATE_INVALID,
-                format!("provider mismatch: expected '{}', got '{}'", payload.provider, provider),
+                "provider or client does not match login state".to_string(),
             ));
         }
 

@@ -9,7 +9,7 @@ use common::config::env_config::EnvConfig;
 use domain_base::RoleService;
 
 use neocrates::{
-    axum::{self, Router, http::HeaderValue, routing::get},
+    axum::{self, Router, http::HeaderValue, middleware, routing::get},
     hyper::{
         Method, StatusCode,
         header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE, HeaderName},
@@ -346,6 +346,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         sms_config.clone(),
         email_config.clone(),
         cfg.server.prefix.clone(),
+        cfg.auth_clients.clone(),
         cfg.auth.expires_at,
         cfg.auth.refresh_expires_at,
         cfg.captcha_slider.enabled,
@@ -466,6 +467,12 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
             "/web",
             web_router(web_http_state, middleware_config.clone()),
         )
+        // Resolve the app client before group interceptors. OpenAPI owns its
+        // separate OAuth2 token contract and is intentionally added afterward.
+        .layer(middleware::from_fn_with_state(
+            cfg.clone(),
+            api_http::auth::client_identity::auth_client_identity_middleware,
+        ))
         .nest("/openapi", openapi_router(openapi_http_state))
         .fallback(handler_404)
         .layer(trace_layer)

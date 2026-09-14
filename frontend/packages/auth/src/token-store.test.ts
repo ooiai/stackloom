@@ -12,6 +12,7 @@ import {
   STACKLOOM_WEB_AUTH_PROFILE,
 } from "./client-profile.ts"
 import { createBrowserTokenStore } from "./token-store.ts"
+import { createSessionStore } from "./session-store.ts"
 
 class MemoryStorage {
   readonly values = new Map<string, string>()
@@ -61,6 +62,29 @@ const h5Token = {
   refresh_token: "h5-refresh",
   refresh_expires_at: 1_296_000,
 }
+
+test("identity changes invalidate old refreshes, but normal refresh preserves the cache version", () => {
+  withWindow(() => {
+    const store = createSessionStore(STACKLOOM_WEB_AUTH_PROFILE)
+    let notifications = 0
+    const unsubscribe = store.subscribe(() => { notifications += 1 })
+    store.set(webToken)
+    const firstVersion = store.getVersion()
+    assert.equal(store.refresh({ ...webToken, access_token: "refreshed" }, firstVersion), true)
+    assert.equal(store.getVersion(), firstVersion)
+    assert.equal(notifications, 1)
+    store.set({ ...webToken, access_token: "other-account" })
+    assert.equal(store.refresh(webToken, firstVersion), false)
+    assert.equal(store.get()?.access_token, "other-account")
+    store.clear()
+    assert.equal(store.get(), null)
+    assert.equal(store.refresh(webToken, firstVersion), false)
+    assert.equal(notifications, 3)
+    unsubscribe()
+    store.clear()
+    assert.equal(notifications, 3)
+  })
+})
 
 test("Web and H5 never share token storage keys or values", () => {
   withWindow(() => {

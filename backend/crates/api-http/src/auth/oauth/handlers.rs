@@ -118,6 +118,7 @@ pub async fn revoke(
 /// `{redirect_url}` pointing to the third-party provider's login page.
 pub async fn provider_login_handler(
     State(state): State<OAuthState>,
+    Extension(client): Extension<crate::auth::client_identity::AuthClientIdentity>,
     Path(provider): Path<String>,
     DetailedJson(req): DetailedJson<ProviderLoginReq>,
 ) -> AppResult<Json<ProviderLoginResp>> {
@@ -125,7 +126,7 @@ pub async fn provider_login_handler(
 
     let (redirect_url, _state_token) = state
         .oauth_service
-        .provider_login_url(&provider, req.redirect_after)
+        .provider_login_url(&client.client_id, &provider, req.redirect_after)
         .await?;
 
     Ok(Json(ProviderLoginResp { redirect_url }))
@@ -138,6 +139,7 @@ pub async fn provider_login_handler(
 /// string and POSTs them here to receive an `AuthTokenResp`.
 pub async fn provider_exchange_handler(
     State(state): State<OAuthState>,
+    Extension(client): Extension<crate::auth::client_identity::AuthClientIdentity>,
     DetailedJson(req): DetailedJson<ProviderExchangeReq>,
 ) -> AppResult<Json<AuthTokenResp>> {
     tracing::info!("oauth provider exchange: provider={}", req.provider);
@@ -147,9 +149,9 @@ pub async fn provider_exchange_handler(
 
     let (info, _redirect_after) = state
         .oauth_service
-        .exchange_provider_code(&req.provider, &req.code, &req.state)
+        .exchange_provider_code(&client.client_id, &req.provider, &req.code, &req.state)
         .await?;
 
-    let token = state.auth_service.provider_login_or_signup(info).await?;
+    let token = state.auth_service.provider_login_or_signup(&client.client_id, info).await?;
     Ok(Json(AuthTokenResp::from(token)))
 }

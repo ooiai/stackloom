@@ -1,14 +1,34 @@
 use common::config::auth_client::AuthClientRegistry;
+use common::config::env_config::EnvConfig;
 use neocrates::{
     axum::{
-        extract::{Request, State},
+        extract::{Query, Request, State},
         middleware::Next,
         response::{IntoResponse, Response},
     },
     response::error::{AppError, AppResult},
 };
+use std::sync::Arc;
 
-use super::AuthHttpState;
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct QueryTokenClient {
+    access_token: String,
+    client_id: String,
+}
+
+fn query_token_client(request: &Request) -> Option<String> {
+    if request.method() != neocrates::axum::http::Method::GET
+        || request.headers().contains_key("authorization")
+        || request.headers().contains_key("x-client-id")
+    {
+        return None;
+    }
+    let Query(query) = Query::<QueryTokenClient>::try_from_uri(request.uri()).ok()?;
+    (!query.access_token.is_empty()).then_some(query.client_id)
+}
+
+use super::session_interceptor::ClientSessionNamespace;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthClientIdentity {
@@ -21,25 +41,25 @@ pub fn resolve_auth_client_identity(
     client_id: Option<&str>,
     registry: &AuthClientRegistry,
 ) -> AppResult<Option<AuthClientIdentity>> {
-    let Some(authorization) = authorization else {
+    if authorization.is_none() && client_id.is_none() {
         return Ok(None);
-    };
-    let Some(basic) = authorization.strip_prefix("Basic ") else {
-        return Ok(None);
-    };
+    }
+    let basic = authorization.and_then(|value| value.strip_prefix("Basic "));
     let client_id = client_id.ok_or(AppError::Unauthorized)?;
     let client = registry
         .clients()
         .iter()
         .find(|client| {
             client.client_id == client_id
-                && [
-                    &client.basic_tag,
-                    &client.basic_auth,
-                    &client.basic_refresh_token,
-                ]
-                .into_iter()
-                .any(|configured| configured == basic)
+                && basic.is_none_or(|basic| {
+                    [
+                        &client.basic_tag,
+                        &client.basic_auth,
+                        &client.basic_refresh_token,
+                    ]
+                    .into_iter()
+                    .any(|configured| configured == basic)
+                })
         })
         .ok_or(AppError::Unauthorized)?;
 
@@ -50,12 +70,14 @@ pub fn resolve_auth_client_identity(
 }
 
 /// Validate configured Basic/client-ID pairs at the StackLoom auth boundary.
-/// Bearer requests continue unchanged through the existing interceptor path.
+/// Bearer/query tokens are subsequently read only in this configured client namespace.
 pub async fn auth_client_identity_middleware(
-    State(state): State<AuthHttpState>,
+    State(cfg): State<Arc<EnvConfig>>,
     mut request: Request,
     next: Next,
 ) -> Response {
+    // Native EventSource cannot set headers; its opaque query token stays client-scoped.
+    let query_client_id = query_token_client(&request);
     let authorization = request
         .headers()
         .get("authorization")
@@ -63,10 +85,18 @@ pub async fn auth_client_identity_middleware(
     let client_id = request
         .headers()
         .get("x-client-id")
-        .and_then(|value| value.to_str().ok());
+        .and_then(|value| value.to_str().ok())
+        .or(query_client_id.as_deref());
 
-    match resolve_auth_client_identity(authorization, client_id, &state.cfg.auth_clients) {
+    match resolve_auth_client_identity(authorization, client_id, &cfg.auth_clients) {
         Ok(Some(identity)) => {
+            let namespace = cfg
+                .auth_clients
+                .session_prefix("", &identity.client_id)
+                .expect("identity was resolved from the same registry");
+            request
+                .extensions_mut()
+                .insert(ClientSessionNamespace(namespace));
             request.extensions_mut().insert(identity);
             next.run(request).await
         }
@@ -78,9 +108,48 @@ pub async fn auth_client_identity_middleware(
 #[cfg(test)]
 mod tests {
     use common::config::auth_client::{AuthClientConfig, AuthClientRegistry};
+    use neocrates::axum::{body::Body, extract::Request};
     use neocrates::base64::{Engine, engine::general_purpose::STANDARD};
 
-    use super::{AuthClientIdentity, resolve_auth_client_identity};
+    use super::{AuthClientIdentity, query_token_client, resolve_auth_client_identity};
+
+    #[test]
+    fn query_client_is_only_used_for_headerless_get_tokens() {
+        let uri = "/stream?accessToken=opaque&clientId=STACKLOOM_WEB";
+        let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
+        assert_eq!(
+            query_token_client(&request).as_deref(),
+            Some("STACKLOOM_WEB")
+        );
+        for request in [
+            Request::builder()
+                .method("POST")
+                .uri(uri)
+                .body(Body::empty())
+                .unwrap(),
+            Request::builder()
+                .uri(uri)
+                .header("authorization", "Bearer opaque")
+                .body(Body::empty())
+                .unwrap(),
+            Request::builder()
+                .uri(uri)
+                .header("x-client-id", "STACKLOOM_H5")
+                .body(Body::empty())
+                .unwrap(),
+            Request::builder()
+                .uri("/stream?clientId=STACKLOOM_WEB")
+                .body(Body::empty())
+                .unwrap(),
+            Request::builder()
+                .uri("/stream?accessToken=&clientId=STACKLOOM_WEB")
+                .body(Body::empty())
+                .unwrap(),
+        ] {
+            assert!(query_token_client(&request).is_none());
+        }
+        assert!(resolve_auth_client_identity(None, Some("unknown"), &registry()).is_err());
+    }
 
     fn double_base64(value: &str) -> String {
         STANDARD.encode(STANDARD.encode(value))
@@ -105,6 +174,28 @@ mod tests {
                 allowed_origins: vec!["http://h5dev.ooiai.com".to_string()],
             },
         ])
+    }
+
+    #[test]
+    fn bearer_identity_requires_a_known_client_but_never_trusts_scope_header() {
+        let registry = registry();
+        let identity = resolve_auth_client_identity(
+            Some("Bearer opaque-token"),
+            Some("STACKLOOM_H5"),
+            &registry,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(identity.scope, "STACKLOOM_H5");
+        assert!(
+            resolve_auth_client_identity(Some("Bearer opaque-token"), Some("unknown"), &registry,)
+                .is_err()
+        );
+        assert!(
+            resolve_auth_client_identity(None, None, &registry)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -146,16 +237,18 @@ mod tests {
                 None,
             ),
             ("missing client ID", Some(web_basic.as_str()), None, None),
-            ("Bearer unchanged", Some("Bearer opaque-token"), None, None),
+            (
+                "Bearer missing client",
+                Some("Bearer opaque-token"),
+                None,
+                None,
+            ),
         ];
 
         for (name, authorization, client_id, expected) in cases {
             let result = resolve_auth_client_identity(authorization, client_id, &registry);
             match expected {
                 Some(identity) => assert_eq!(result.expect(name), Some(identity), "{name}"),
-                None if name == "Bearer unchanged" => {
-                    assert_eq!(result.expect(name), None, "{name}")
-                }
                 None => assert!(result.is_err(), "{name} must be rejected"),
             }
         }

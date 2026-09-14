@@ -89,6 +89,39 @@ test("reports connection state and forwards parsed messages", async () => {
   })
 })
 
+test("both stream APIs use the configured API origin and client namespace", async () => {
+  await withSseGlobals(async () => {
+    let token = "old-token"
+    const transport = createSseTransport({
+      baseURL: "https://api.example.test",
+      clientId: "STACKLOOM_WEB",
+      getAccessToken: () => token,
+      refreshAccessToken: async () => { token = "new-token"; return token },
+      onAuthenticationLost: () => {},
+    })
+    const connection = transport.createSSE("/events?filter=unread", () => {})
+    await connection.start()
+    const first = FakeEventSource.instances.at(-1)!
+    const target = new URL(first.url)
+    assert.equal(target.origin, "https://api.example.test")
+    assert.equal(target.searchParams.get("filter"), "unread")
+    assert.equal(target.searchParams.get("clientId"), "STACKLOOM_WEB")
+    first.emitMessage('{"code":400008}')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const renewed = new URL(FakeEventSource.instances.at(-1)!.url)
+    assert.equal(renewed.searchParams.get("accessToken"), "new-token")
+    assert.equal(renewed.searchParams.get("clientId"), "STACKLOOM_WEB")
+    connection.close()
+    const legacy = transport.sse("/events", () => {})
+    const legacySource = FakeEventSource.instances.at(-1)!
+    assert.equal(new URL(legacySource.url).origin, "https://api.example.test")
+    assert.equal(new URL(legacySource.url).searchParams.get("clientId"), "STACKLOOM_WEB")
+    legacySource.onopen?.()
+    await legacy
+    legacy.safeClose()
+  })
+})
+
 test("refreshes and reconnects an expired authenticated stream", async () => {
   await withSseGlobals(async () => {
     let accessToken = "old-access"

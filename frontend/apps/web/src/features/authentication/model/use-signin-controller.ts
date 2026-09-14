@@ -6,10 +6,11 @@ import { hashAuthPassword } from "@ooiai/stackloom-auth/password"
 import { useMutation } from "@tanstack/react-query"
 import type { VerifyParam } from "rc-slider-captcha"
 import { useRouter } from "@/shared/routing/navigation"
+import { useSearchParams } from "@/shared/routing/navigation"
+import { sanitizeReturnTo } from "@/shared/routing/return-to"
 import { toast } from "sonner"
 
-import { setStorageItem } from "@/shared/lib/persisted-state/persisted-state"
-import { STORAGE_ENUM } from "@/shared/config/enums"
+import { webSession } from "@/shared/api/http/session"
 import { useI18n } from "@/shared/i18n/provider"
 import { signinApi, oauthProviderApi } from "@/features/authentication/api/auth.api"
 import type {
@@ -41,6 +42,7 @@ import {
 export function useSigninController() {
   const { t } = useI18n()
   const router = useRouter()
+  const returnTo = useSearchParams().get("returnTo")
   const [values, setValues] = useState<SigninFormValues>(DEFAULT_SIGNIN_VALUES)
   const [errors, setErrors] = useState<SigninFormErrors>({})
   const [showSlider, setShowSlider] = useState(false)
@@ -318,24 +320,15 @@ export function useSigninController() {
         tenant_id: tenant.tenant_id,
       })
 
-      setStorageItem(
-        STORAGE_ENUM.TOKEN,
-        JSON.stringify(data),
-        data.refresh_expires_at
-      )
+      webSession.set(data)
       toast.success(t("auth.signin.toast.success"))
 
       // If the user arrived via a returnTo link (e.g. from the join invite page),
       // redirect there; otherwise fall back to the default dashboard route.
-      const searchParams = new URLSearchParams(
-        typeof window !== "undefined" ? window.location.search : ""
-      )
-      const returnTo = searchParams.get("returnTo")
-      const safeReturnTo =
-        returnTo && returnTo.startsWith("/") ? returnTo : null
+      const safeReturnTo = sanitizeReturnTo(returnTo)
       router.replace(safeReturnTo ?? resolveSigninRoute(tenant))
     },
-    [accountSigninMutation, captchaFormData, router, t]
+    [accountSigninMutation, captchaFormData, router, returnTo, t]
   )
 
   const handleOAuthLogin = useCallback(

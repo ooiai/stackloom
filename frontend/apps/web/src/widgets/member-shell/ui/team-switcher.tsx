@@ -1,10 +1,11 @@
 "use client"
 
+import { navigateTo } from "@/shared/routing/navigation-runtime"
 import * as React from "react"
 import { ChevronsUpDown, Plus } from "lucide-react"
 
-import { setStorageItem } from "@/shared/lib/persisted-state/persisted-state"
-import { STORAGE_ENUM, ROUTER_ENUM } from "@/shared/config/enums"
+import { webSession } from "@/shared/api/http/session"
+import { ROUTER_ENUM } from "@/shared/config/enums"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -71,12 +72,8 @@ export function TeamSwitcher({ teams }: { teams: MyTenantData[] }) {
             tenant_id: team.id,
           })
 
-          setStorageItem(
-            STORAGE_ENUM.TOKEN,
-            JSON.stringify(data),
-            data.refresh_expires_at
-          )
-          window.location.href = ROUTER_ENUM.DASHBOARD
+          webSession.set(data)
+          void navigateTo(ROUTER_ENUM.DASHBOARD, true)
         },
       })
     },

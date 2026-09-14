@@ -1,13 +1,9 @@
 "use client"
 
-import { useSearchParams } from "@/shared/routing/navigation"
+import { useRouteSearchState } from "@/shared/routing/use-route-search-state"
+import { statsSearch } from "./stats-search"
 
 export function useStatsController() {
-  const searchParams = useSearchParams()
-  return { days: resolveDays(searchParams.get("days")) }
-}
-
-function resolveDays(value: string | null) {
-  const days = Number(value)
-  return Number.isFinite(days) && days > 0 ? days : 30
+  const [days] = useRouteSearchState(statsSearch)
+  return { days }
 }

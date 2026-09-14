@@ -11,7 +11,7 @@
     "check:messages": "node ./scripts/check-messages.mjs",
     "check:routes": "node ./scripts/check-routes.mjs",
     "check:architecture": "node ./scripts/check-architecture.mjs",
-    "test": "node --experimental-strip-types --test src/shared/config/runtime-config.test.ts scripts/vite-config.test.mjs scripts/check-architecture.test.mjs scripts/http-client.test.mjs scripts/auth-shared-contract.test.mjs ../../scripts/check-app-boundaries.test.mjs",
+    "test": "node --experimental-strip-types --test src/shared/config/runtime-config.test.ts scripts/vite-config.test.mjs scripts/check-architecture.test.mjs scripts/http-client.test.mjs scripts/auth-shared-contract.test.mjs scripts/tanstack-state.test.mjs ../../scripts/check-app-boundaries.test.mjs",
     "test:e2e": "playwright test",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit"

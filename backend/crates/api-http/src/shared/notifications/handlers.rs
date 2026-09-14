@@ -5,7 +5,10 @@ use neocrates::{
     axum::{
         Extension, Json,
         extract::State,
-        response::sse::{Event, KeepAlive, Sse},
+        response::{
+            IntoResponse,
+            sse::{Event, KeepAlive, Sse},
+        },
     },
     helper::core::axum_extractor::DetailedJson,
     middlewares::models::AuthModel,
@@ -166,7 +169,7 @@ pub async fn archive(
 pub async fn stream(
     State(state): State<SharedHttpState>,
     Extension(auth_user): Extension<AuthModel>,
-) -> Sse<impl futures_util::Stream<Item = Result<Event, Infallible>>> {
+) -> impl IntoResponse {
     let tenant_id = auth_user.tid;
     let user_id = auth_user.uid;
     let receiver = state.notification_service.subscribe();
@@ -184,7 +187,7 @@ pub async fn stream(
                             "{\"reason\":\"refresh\",\"unread_count\":0}".to_string()
                         });
 
-                    return Some((Ok(Event::default().data(payload)), receiver));
+                    return Some((Ok::<_, Infallible>(Event::default().data(payload)), receiver));
                 }
                 Err(RecvError::Lagged(_)) => {
                     continue;
@@ -194,5 +197,11 @@ pub async fn stream(
         }
     });
 
-    Sse::new(stream).keep_alive(KeepAlive::default())
+    (
+        [
+            ("x-accel-buffering", "no"),
+            ("cache-control", "no-cache, no-transform"),
+        ],
+        Sse::new(stream).keep_alive(KeepAlive::default()),
+    )
 }

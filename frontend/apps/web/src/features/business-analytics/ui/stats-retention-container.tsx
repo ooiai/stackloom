@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { statsApi } from "@/features/business-analytics/api/stats.api"
-import type { RetentionCohort, StatsRetentionData } from "@/features/business-analytics/api/stats.contracts"
+import { useRetentionStats } from "../model/stats-queries"
+import { StatsQueryError } from "./stats-query-error"
+import type { RetentionCohort } from "@/features/business-analytics/api/stats.contracts"
 import { useI18n } from "@/shared/i18n/provider"
 import { SpinnerOverlay } from "@ooiai/stackloom-ui/components/topui/spinner-overlay"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
@@ -66,22 +66,11 @@ function CohortRow({
 
 export function StatsRetentionContainer({ days }: Props) {
   const { t } = useI18n()
-  const [data, setData] = useState<StatsRetentionData | null>(null)
-  const [loadedDays, setLoadedDays] = useState<number | null>(null)
-  const loading = loadedDays !== days
+  const query = useRetentionStats(days)
+  const { data } = query
 
-  useEffect(() => {
-    let cancelled = false
-    statsApi
-      .retention({ days })
-      .then((res) => {
-        if (!cancelled) { setData(res); setLoadedDays(days) }
-      })
-      .catch(() => { if (!cancelled) setLoadedDays(days) })
-    return () => { cancelled = true }
-  }, [days])
-
-  if (loading) return <SpinnerOverlay visible />
+  if (query.isPending) return <SpinnerOverlay visible delay={300} />
+  if (!data && query.isError) return <StatsQueryError onRetry={() => { void query.refetch() }} />
   if (!data || data.cohorts.length === 0) {
     return (
       <div className="rounded-xl border border-border/70 bg-card p-8 text-center text-sm text-muted-foreground shadow-sm">

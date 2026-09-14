@@ -1,6 +1,8 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useSyncExternalStore, type ReactNode } from "react"
+import { useRouter } from "@tanstack/react-router"
+import { h5Session } from "@/entities/session"
 
 import {
   QueryClient,
@@ -31,9 +33,15 @@ function createQueryClient() {
 }
 
 let browserQueryClient: QueryClient | undefined
+let browserSessionVersion = 0
 
 function getQueryClient() {
   if (environmentManager.isServer()) return createQueryClient()
+  if (browserSessionVersion !== h5Session.getVersion()) {
+    browserQueryClient?.clear()
+    browserQueryClient = undefined
+    browserSessionVersion = h5Session.getVersion()
+  }
   browserQueryClient ??= createQueryClient()
   return browserQueryClient
 }
@@ -47,6 +55,9 @@ export function H5Providers({
   locale: AppLocale
   messages: MessageTree
 }) {
+  const version = useSyncExternalStore(h5Session.subscribe, h5Session.getVersion, () => 0)
+  const router = useRouter()
+  useEffect(() => h5Session.subscribe(() => { router.clearCache() }), [router])
   const queryClient = getQueryClient()
 
   return (
@@ -56,7 +67,7 @@ export function H5Providers({
         locale={locale}
         messages={messages}
       >
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <QueryClientProvider key={version} client={queryClient}>{children}</QueryClientProvider>
         <Toaster richColors />
       </I18nProvider>
     </ThemeProvider>

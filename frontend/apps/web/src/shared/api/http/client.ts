@@ -3,7 +3,7 @@
 import { createAuthApi } from "@ooiai/stackloom-auth/auth-api"
 import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
 import type { AuthTokenResult } from "@ooiai/stackloom-auth"
-import { createBrowserTokenStore } from "@ooiai/stackloom-auth/token-store"
+import { webSession } from "./session"
 import {
   ContentType,
   createHttpClient,
@@ -40,10 +40,11 @@ export const DEFAULT_CONFIG = {
   headers: { "Content-Type": ContentType.json },
 } as const
 
-const tokenStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+const tokenStore = webSession
 let errorHandler: HttpErrorHandler = defaultHandleAxiosError
 
 async function requestRefreshToken(): Promise<string | null> {
+  const version = webSession.getVersion()
   const storedToken = tokenStore.get()
   if (!storedToken?.refresh_token) return null
 
@@ -59,7 +60,7 @@ async function requestRefreshToken(): Promise<string | null> {
   )
   if (!refreshed.access_token || !refreshed.refresh_token) return null
 
-  tokenStore.set(refreshed)
+  if (!webSession.refresh(refreshed, version)) return null
   return refreshed.access_token
 }
 
@@ -68,6 +69,7 @@ const client = createHttpClient({
   signatureKey: PUBLIC_SIGNATURE_KEY,
   profile: STACKLOOM_WEB_AUTH_PROFILE,
   authentication: {
+    getSessionVersion: webSession.getVersion,
     getAccessToken: () => tokenStore.get()?.access_token,
     refreshAccessToken: requestRefreshToken,
     clearAuthentication: () => tokenStore.clear(),

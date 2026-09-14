@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react"
 
-import { usePathname, useRouter, useSearchParams } from "@/shared/routing/navigation"
+import { useRouteSearchState } from "@/shared/routing/use-route-search-state"
+import { notificationsSearch } from "./notifications-search"
 import { useI18n } from "@/shared/i18n/provider"
 import { accountApi } from "@/entities/account"
 import { notificationAdminApi } from "@/features/notifications/api/notification.api"
@@ -18,13 +19,11 @@ import {
   type NotificationRuleFormValues,
   type NotificationTemplateFormValues,
   PANEL_OPTIONS,
-  type NotificationsPanel,
   buildCreateRuleParam,
   buildCreateTemplateParam,
   buildSendNotificationParam,
   buildUpdateRuleParam,
   buildUpdateTemplateParam,
-  parseNotificationsPanel,
 } from "@/features/notifications/lib/notification.helpers"
 
 const DISPATCH_LIMIT = 20
@@ -57,14 +56,8 @@ const DEFAULT_RULE_DIALOG: RuleDialogState = {
 
 export function useNotificationsController() {
   const { t, locale } = useI18n()
-  const pathname = usePathname()
   const queryClient = useQueryClient()
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const activePanel = useMemo(
-    () => parseNotificationsPanel(searchParams.get("panel")),
-    [searchParams]
-  )
+  const [activePanel, handlePanelChange] = useRouteSearchState(notificationsSearch)
   const [sendOpen, setSendOpen] = useState(false)
   const [templateDialog, setTemplateDialog] = useState<TemplateDialogState>(
     DEFAULT_TEMPLATE_DIALOG
@@ -72,18 +65,6 @@ export function useNotificationsController() {
   const [ruleDialog, setRuleDialog] =
     useState<RuleDialogState>(DEFAULT_RULE_DIALOG)
 
-  const handlePanelChange = (panel: NotificationsPanel) => {
-    const params = new URLSearchParams(searchParams.toString())
-    if (panel === "dispatches") {
-      params.delete("panel")
-    } else {
-      params.set("panel", panel)
-    }
-    const nextQuery = params.toString()
-    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
-      scroll: false,
-    })
-  }
 
   const dispatchesQuery = useQuery({
     queryKey: ["base", "notifications", "dispatches"],

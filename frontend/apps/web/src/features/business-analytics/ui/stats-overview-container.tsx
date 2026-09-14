@@ -1,8 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { statsApi } from "@/features/business-analytics/api/stats.api"
-import type { StatsOverviewData } from "@/features/business-analytics/api/stats.contracts"
+import { useOverviewStats } from "../model/stats-queries"
+import { StatsQueryError } from "./stats-query-error"
 import { useI18n } from "@/shared/i18n/provider"
 import {
   Area,
@@ -42,22 +41,11 @@ function StatKpiCard({
 
 export function StatsOverviewContainer({ days }: Props) {
   const { t } = useI18n()
-  const [data, setData] = useState<StatsOverviewData | null>(null)
-  const [loadedDays, setLoadedDays] = useState<number | null>(null)
-  const loading = loadedDays !== days
+  const query = useOverviewStats(days)
+  const { data } = query
 
-  useEffect(() => {
-    let cancelled = false
-    statsApi
-      .overview({ days })
-      .then((res) => {
-        if (!cancelled) { setData(res); setLoadedDays(days) }
-      })
-      .catch(() => { if (!cancelled) setLoadedDays(days) })
-    return () => { cancelled = true }
-  }, [days])
-
-  if (loading) return <SpinnerOverlay visible />
+  if (query.isPending) return <SpinnerOverlay visible delay={300} />
+  if (!data && query.isError) return <StatsQueryError onRetry={() => { void query.refetch() }} />
   if (!data) return null
 
   const activeChartConfig: ChartConfig = {

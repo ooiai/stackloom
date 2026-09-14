@@ -3,9 +3,9 @@ import type { StatsBehaviorData, StatsFunnelData, StatsGrowthData, StatsOverview
 
 const prefix = "/apiv1/base/stats"
 export const statsApi = {
-  overview: (params: StatsQueryParam): Promise<StatsOverviewData> => post(`${prefix}/overview`, params),
-  growth: (params: StatsQueryParam): Promise<StatsGrowthData> => post(`${prefix}/growth`, params),
-  retention: (params: StatsQueryParam): Promise<StatsRetentionData> => post(`${prefix}/retention`, params),
-  behavior: (params: StatsQueryParam): Promise<StatsBehaviorData> => post(`${prefix}/behavior`, params),
-  funnel: (params: StatsQueryParam): Promise<StatsFunnelData> => post(`${prefix}/funnel`, params),
+  overview: (params: StatsQueryParam, signal?: AbortSignal): Promise<StatsOverviewData> => post(`${prefix}/overview`, params, { signal }),
+  growth: (params: StatsQueryParam, signal?: AbortSignal): Promise<StatsGrowthData> => post(`${prefix}/growth`, params, { signal }),
+  retention: (params: StatsQueryParam, signal?: AbortSignal): Promise<StatsRetentionData> => post(`${prefix}/retention`, params, { signal }),
+  behavior: (params: StatsQueryParam, signal?: AbortSignal): Promise<StatsBehaviorData> => post(`${prefix}/behavior`, params, { signal }),
+  funnel: (params: StatsQueryParam, signal?: AbortSignal): Promise<StatsFunnelData> => post(`${prefix}/funnel`, params, { signal }),
 }

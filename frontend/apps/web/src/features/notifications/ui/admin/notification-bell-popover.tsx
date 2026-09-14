@@ -1,5 +1,6 @@
 "use client"
 
+import { navigateTo } from "@/shared/routing/navigation-runtime"
 import { useState } from "react"
 import { useRouter } from "@/shared/routing/navigation"
 
@@ -93,7 +94,7 @@ export function NotificationInboxPanel({
                     }
                     if (item.action_url) {
                       onNavigate?.()
-                      window.location.href = item.action_url
+                      void navigateTo(item.action_url)
                     }
                   }}
                 >

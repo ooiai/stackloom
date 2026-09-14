@@ -5,7 +5,7 @@ import type { UserData, UserStatus } from "./account.contracts"
 
 export const accountApi = {
   getHeaderContext: (): Promise<HeaderContextData> => post("/apiv1/shared/common/header_context", {}),
-  getProfile: (): Promise<UserProfileData> => post("/apiv1/shared/profile/get", {}),
+  getProfile: (signal?: AbortSignal): Promise<UserProfileData> => post("/apiv1/shared/profile/get", {}, { signal }),
   updateProfile: (params: UpdateUserProfileParam): Promise<UserProfileData> => post("/apiv1/shared/profile/update", params),
   listDirectoryUsers: (params: {
     keyword?: string

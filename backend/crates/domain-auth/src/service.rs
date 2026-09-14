@@ -26,17 +26,21 @@ pub trait AuthService: Send + Sync {
     ///
     /// The selected membership determines which tenant context and role set are
     /// embedded into the generated auth token payload.
-    async fn account_signin(&self, cmd: AccountSigninCmd) -> AppResult<AuthToken>;
+    async fn account_signin(&self, client_id: &str, cmd: AccountSigninCmd) -> AppResult<AuthToken>;
 
     /// Switch the current authenticated session into another active tenant
     /// membership of the same user and issue a fresh token pair.
-    async fn switch_tenant_auth(&self, cmd: SwitchTenantAuthCmd) -> AppResult<AuthToken>;
+    async fn switch_tenant_auth(
+        &self,
+        client_id: &str,
+        cmd: SwitchTenantAuthCmd,
+    ) -> AppResult<AuthToken>;
 
     /// Refresh the current auth token pair.
     ///
     /// Implementations should validate the provided token pair and rotate it
     /// according to the configured auth/token strategy.
-    async fn refresh_token(&self, cmd: RefreshAuthCmd) -> AppResult<AuthToken>;
+    async fn refresh_token(&self, client_id: &str, cmd: RefreshAuthCmd) -> AppResult<AuthToken>;
 
     /// Execute self-service signup.
     ///
@@ -53,11 +57,11 @@ pub trait AuthService: Send + Sync {
     /// the tenant resolved from the invite code, without creating a new tenant.
     async fn invite_signup(&self, cmd: InviteSignupCmd) -> AppResult<AccountSignupResult>;
 
-    /// Logout the current user.
+    /// Logout the current user's session on the validated client.
     ///
     /// Implementations usually revoke or delete the tokens associated with the
-    /// supplied user id.
-    async fn logout(&self, uid: i64) -> AppResult<()>;
+    /// supplied user id and client; other clients remain signed in.
+    async fn logout(&self, client_id: &str, uid: i64) -> AppResult<()>;
 
     /// Send a password reset captcha to the selected recovery channel.
     async fn send_password_reset_code(&self, cmd: SendPasswordResetCodeCmd) -> AppResult<()>;
@@ -74,6 +78,7 @@ pub trait AuthService: Send + Sync {
     /// If not, creates a new user with a default tenant, creates the binding, and issues a token.
     async fn provider_login_or_signup(
         &self,
+        client_id: &str,
         info: OAuthProviderUserInfo,
     ) -> AppResult<AuthToken>;
 }

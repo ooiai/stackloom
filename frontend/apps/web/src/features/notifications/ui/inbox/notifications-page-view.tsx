@@ -1,5 +1,6 @@
 "use client"
 
+import { navigateTo } from "@/shared/routing/navigation-runtime"
 import { Bell, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
@@ -89,7 +90,7 @@ function NotificationListItem({
                       await onMarkRead(item.id)
                     }
 
-                    window.location.href = item.action_url || ROUTER_ENUM.DASHBOARD
+                    void navigateTo(item.action_url || ROUTER_ENUM.DASHBOARD)
                   }}
                 >
                   {t("notifications.actions.open")}

@@ -1,3 +1,4 @@
+use crate::auth::session_interceptor::interceptor;
 use std::sync::Arc;
 
 use ::common::config::env_config::EnvConfig;
@@ -5,7 +6,7 @@ use domain_base::{MenuService, NotificationService, SharedContextService, UserTe
 use domain_system::aws::ObjectStorageService;
 use neocrates::{
     axum::{Router, middleware},
-    middlewares::{interceptor::interceptor, models::MiddlewareConfig},
+    middlewares::models::MiddlewareConfig,
 };
 
 pub mod common;

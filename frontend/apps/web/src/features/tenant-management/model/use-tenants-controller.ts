@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import {
   TENANT_ACTION_PERMS,
@@ -27,8 +27,9 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { usePathname, useRouter, useSearchParams } from "@/shared/routing/navigation"
+import { useRouteSearchDraft, useRouteSearchState } from "@/shared/routing/use-route-search-state"
 import { toast } from "sonner"
+import { nodeSearch, treeSearchCodec } from "@/shared/routing/tree-search"
 
 interface TenantSheetState {
   mode: TenantMutateMode
@@ -85,17 +86,12 @@ function collectKnownTenants(
 
 export function useTenantsController() {
   const { t } = useI18n()
-  const pathname = usePathname()
-  const router = useRouter()
-  const searchParams = useSearchParams()
   const dialog = useAlertDialog()
   const queryClient = useQueryClient()
   const { hasPerm, guardPerm } = usePermissionAccess()
 
-  const [rawSelectedNodeId, setRawSelectedNodeId] = useState<string | null>(
-    searchParams.get("node")
-  )
-  const [treeSearch, setTreeSearch] = useState(searchParams.get("tree") ?? "")
+  const [rawSelectedNodeId, setRawSelectedNodeId] = useRouteSearchState(nodeSearch)
+  const [treeSearch, setTreeSearch] = useRouteSearchDraft(treeSearchCodec)
   const [manualExpandedIds, setManualExpandedIds] = useState<Set<string>>(
     new Set()
   )
@@ -277,21 +273,6 @@ export function useTenantsController() {
     return map
   }, [breadcrumb, childStateByParent, children, rootItems, searchResults, selectedNode])
 
-  useEffect(() => {
-    const params = new URLSearchParams()
-
-    if (selectedNodeId) {
-      params.set("node", selectedNodeId)
-    }
-
-    if (searchKeyword) {
-      params.set("tree", searchKeyword)
-    }
-
-    const queryString = params.toString()
-    const nextUrl = queryString ? `${pathname}?${queryString}` : pathname
-    router.replace(nextUrl, { scroll: false })
-  }, [pathname, router, searchKeyword, selectedNodeId])
 
   const invalidateTenantQueries = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ["base", "tenants"] })
@@ -432,7 +413,7 @@ export function useTenantsController() {
         parent,
       })
     },
-    [guardPerm, resolveTenant]
+    [guardPerm, resolveTenant, setRawSelectedNodeId]
   )
 
   const openEdit = useCallback(
@@ -562,7 +543,7 @@ export function useTenantsController() {
 
   const handleSelectNode = useCallback((id: string | null) => {
     setRawSelectedNodeId(id)
-  }, [])
+  }, [setRawSelectedNodeId])
 
   return {
     view: {

@@ -38,6 +38,24 @@ class MemoryStorage implements Storage {
 const originalWindow = globalThis.window
 
 describe("H5 logout transition", () => {
+  it("does not clear or redirect an identity established while logout was pending", async () => {
+    const { executeH5Logout } = await import("./account.helpers.ts")
+    const pending = Promise.withResolvers<void>()
+    let current = true
+    let cleared = false
+    let navigated = false
+    const result = executeH5Logout({
+      logoutRemote: () => pending.promise,
+      clearSession: () => { cleared = true },
+      navigateToSignin: () => { navigated = true },
+      isCurrentSession: () => current,
+    })
+    current = false
+    pending.resolve()
+    await result
+    assert.equal(cleared, false)
+    assert.equal(navigated, false)
+  })
   beforeEach(() => {
     Object.defineProperty(globalThis, "window", {
       configurable: true,

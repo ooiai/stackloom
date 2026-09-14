@@ -2,6 +2,7 @@ import { createAuthApi } from "@ooiai/stackloom-auth/auth-api"
 import { createAuthBasicConfig } from "@ooiai/stackloom-auth/auth-headers"
 import { STACKLOOM_H5_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
 import type { TokenStore } from "@ooiai/stackloom-auth/token-store"
+import type { AuthTokenResult } from "@ooiai/stackloom-auth"
 import {
   createHttpClient,
   type HttpClient,
@@ -27,12 +28,16 @@ export interface H5RuntimeOptions {
   tokenStore: TokenStore
   env?: StackLoomH5PublicEnv
   onAuthenticationLost?(): void
+  getSessionVersion?(): number
+  refreshTokens?(token: AuthTokenResult, version: number): boolean
 }
 
 export function createH5Runtime({
   tokenStore,
   env = import.meta.env ?? {},
   onAuthenticationLost,
+  getSessionVersion,
+  refreshTokens,
 }: H5RuntimeOptions) {
   const config = resolvePublicRuntimeConfig(env)
   let requestId: string | undefined
@@ -51,8 +56,10 @@ export function createH5Runtime({
     signatureKey: config.signatureKey,
     profile: STACKLOOM_H5_AUTH_PROFILE,
     authentication: {
+      getSessionVersion,
       getAccessToken: () => tokenStore.get()?.access_token,
       refreshAccessToken: async () => {
+        const version = getSessionVersion?.() ?? 0
         const token = tokenStore.get()
         if (!token?.refresh_token) return null
 
@@ -67,7 +74,9 @@ export function createH5Runtime({
           { skipErrorHandler: true },
         )
         if (!refreshed.access_token || !refreshed.refresh_token) return null
-        tokenStore.set(refreshed)
+        if (refreshTokens) {
+          if (!refreshTokens(refreshed, version)) return null
+        } else tokenStore.set(refreshed)
         return refreshed.access_token
       },
       clearAuthentication: () => tokenStore.clear(),

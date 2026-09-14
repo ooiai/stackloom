@@ -6,6 +6,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@keyframes stackloom-spinner-overlay-enter {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-sans);

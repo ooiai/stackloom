@@ -23,6 +23,13 @@ impl AuthClientRegistry {
         &self.0
     }
 
+    pub fn session_prefix(&self, prefix: &str, client_id: &str) -> Option<String> {
+        self.0
+            .iter()
+            .find(|client| client.client_id == client_id)
+            .map(|_| format!("{prefix}:client:{}:{client_id}", client_id.len()))
+    }
+
     pub fn auth_basics(&self) -> Vec<String> {
         self.0
             .iter()
@@ -57,6 +64,25 @@ mod tests {
 
     use neocrates::crypto::core::Crypto;
     use neocrates::serde::Deserialize;
+
+    #[test]
+    fn session_prefix_requires_a_configured_client() {
+        let registry = AuthClientRegistry::new(
+            approved_clients()
+                .into_iter()
+                .map(|(client, _)| client)
+                .collect(),
+        );
+        let web = registry
+            .session_prefix("stackloom", "STACKLOOM_WEB")
+            .unwrap();
+        let h5 = registry
+            .session_prefix("stackloom", "STACKLOOM_H5")
+            .unwrap();
+        assert_ne!(web, h5);
+        assert!(web.starts_with("stackloom:"));
+        assert!(registry.session_prefix("stackloom", "unknown").is_none());
+    }
 
     use super::{AuthClientConfig, AuthClientRegistry};
 

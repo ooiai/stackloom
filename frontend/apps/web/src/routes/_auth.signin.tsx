@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useSyncExternalStore } from "react"
+import { SpinnerOverlay } from "@ooiai/stackloom-ui/components/topui/spinner-overlay"
 
 import {
   ForgotPasswordDialog,
@@ -20,7 +21,7 @@ function SigninRoute() {
     () => false
   )
 
-  if (!mounted) return null
+  if (!mounted) return <SpinnerOverlay visible delay={300} />
 
   return (
     <>

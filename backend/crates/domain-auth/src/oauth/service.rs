@@ -79,6 +79,7 @@ pub trait OAuthService: Send + Sync {
     /// frontend after successful authentication.
     async fn provider_login_url(
         &self,
+        client_id: &str,
         provider: &str,
         redirect_after: Option<String>,
     ) -> AppResult<(String, String)>;
@@ -89,6 +90,7 @@ pub trait OAuthService: Send + Sync {
     /// and returns the provider user info plus the original redirect_after URL.
     async fn exchange_provider_code(
         &self,
+        client_id: &str,
         provider: &str,
         code: &str,
         state: &str,

@@ -1,20 +1,20 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { useCopyToClipboard } from "@/shared/lib/clipboard/use-copy-to-clipboard"
 import { useDebouncedValue } from "@/shared/lib/debounce/use-debounced-value"
 import { storageApi } from "@/features/storage-browser/api/storage.api"
 import type { StorageProviderData } from "@/features/storage-browser/api/storage.contracts"
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
-import { usePathname, useRouter, useSearchParams } from "@/shared/routing/navigation"
+import { useRouteSearchDraft, useRouteSearchState } from "@/shared/routing/use-route-search-state"
 import { toast } from "sonner"
+import { providerSearch, prefixSearch, sizeSearch } from "./storage-search"
 import {
   DEFAULT_STORAGE_PAGE_SIZE,
   type StorageRowData,
   findStorageProviderLabel,
   normalizeStoragePrefix,
-  parseStoragePageSize,
   toStorageRows,
 } from "@/features/storage-browser/lib/storage.helpers"
 import { useI18n } from "@/shared/i18n/provider"
@@ -43,15 +43,10 @@ const DEFAULT_IMAGE_PREVIEW_STATE: StorageImagePreviewState = {
 
 export function useStorageController() {
   const { t } = useI18n()
-  const pathname = usePathname()
-  const router = useRouter()
-  const searchParams = useSearchParams()
 
-  const [provider, setProvider] = useState(searchParams.get("provider") ?? "")
-  const [prefix, setPrefix] = useState(searchParams.get("prefix") ?? "")
-  const [pageSize, setPageSize] = useState(() =>
-    parseStoragePageSize(searchParams.get("size"), DEFAULT_STORAGE_PAGE_SIZE)
-  )
+  const [provider, setProvider] = useRouteSearchState(providerSearch)
+  const [prefix, setPrefix] = useRouteSearchDraft(prefixSearch)
+  const [pageSize, setPageSize] = useRouteSearchState(sizeSearch)
   const [pageIndex, setPageIndex] = useState(0)
   const [tokens, setTokens] = useState<Array<string | null>>([null])
   const [detail, setDetail] = useState<StorageDetailState>(DEFAULT_DETAIL_STATE)
@@ -64,7 +59,6 @@ export function useStorageController() {
     () => normalizeStoragePrefix(debouncedPrefix),
     [debouncedPrefix]
   )
-  const currentToken = tokens[pageIndex] ?? undefined
 
   const metaQuery = useQuery({
     queryKey: ["storage", "meta"],
@@ -85,21 +79,20 @@ export function useStorageController() {
     return defaultProvider
   }, [defaultProvider, provider, providers])
 
-  useEffect(() => {
-    const params = new URLSearchParams()
-    if (effectiveProvider) params.set("provider", effectiveProvider)
-    if (prefix.trim()) params.set("prefix", prefix.trim())
-    if (pageSize !== DEFAULT_STORAGE_PAGE_SIZE) {
-      params.set("size", String(pageSize))
-    }
 
-    const queryString = params.toString()
-    const nextUrl = queryString ? `${pathname}?${queryString}` : pathname
-    router.replace(nextUrl, { scroll: false })
-  }, [effectiveProvider, pageSize, pathname, prefix, router])
+  // Cursor tokens belong to one provider/prefix/size, including history navigation.
+  const cursorScope = JSON.stringify([effectiveProvider, normalizedPrefix, pageSize])
+  const [previousCursorScope, setPreviousCursorScope] = useState(cursorScope)
+  const scopeChanged = previousCursorScope !== cursorScope
+  if (scopeChanged) {
+    setPreviousCursorScope(cursorScope)
+    setPageIndex(0)
+    setTokens([null])
+  }
+  const currentToken = scopeChanged ? undefined : tokens[pageIndex] ?? undefined
 
   const pageQuery = useQuery({
-    enabled: Boolean(effectiveProvider),
+    enabled: Boolean(effectiveProvider) && prefix === debouncedPrefix,
     queryKey: [
       "storage",
       "page",
@@ -216,14 +209,14 @@ export function useStorageController() {
     setProvider(defaultProvider)
     setPrefix("")
     setPageSize(DEFAULT_STORAGE_PAGE_SIZE)
-  }, [defaultProvider, resetPagination])
+  }, [defaultProvider, resetPagination, setProvider, setPrefix, setPageSize])
 
   const handleProviderChange = useCallback(
     (value: string) => {
       resetPagination()
       setProvider(value)
     },
-    [resetPagination]
+    [resetPagination, setProvider]
   )
 
   const handlePrefixChange = useCallback(
@@ -231,7 +224,7 @@ export function useStorageController() {
       resetPagination()
       setPrefix(value)
     },
-    [resetPagination]
+    [resetPagination, setPrefix]
   )
 
   const handlePageSizeChange = useCallback(
@@ -239,7 +232,7 @@ export function useStorageController() {
       resetPagination()
       setPageSize(value)
     },
-    [resetPagination]
+    [resetPagination, setPageSize]
   )
 
   const currentProviderLabel = useMemo(

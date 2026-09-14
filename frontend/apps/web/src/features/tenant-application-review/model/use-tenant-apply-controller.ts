@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo } from "react"
 
 import { createFilter, type Filter } from "@ooiai/stackloom-ui/components/reui/filters"
 import { useDebouncedValue } from "@/shared/lib/debounce/use-debounced-value"
@@ -18,27 +18,12 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import type { PaginationState } from "@tanstack/react-table"
-import { usePathname, useRouter, useSearchParams } from "@/shared/routing/navigation"
+import { paginationSearch } from "@/shared/routing/pagination-search"
+import { useRouteSearchDraft, useRouteSearchState, type SearchCodec } from "@/shared/routing/use-route-search-state"
 import { toast } from "sonner"
 
 export type TenantApplyFilterValue = string | number
 
-const DEFAULT_PAGE_SIZE = 10
-
-function parsePageNumber(value: string | null, fallback: number) {
-  if (!value) return fallback
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.floor(parsed)
-}
-
-function parsePageSize(value: string | null, fallback: number) {
-  if (!value) return fallback
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 100) return fallback
-  return Math.floor(parsed)
-}
 
 function parseMembershipStatus(
   value: string | null
@@ -84,21 +69,25 @@ function getStatusValue(
   return undefined
 }
 
+const filtersSearch: SearchCodec<Filter<TenantApplyFilterValue>[]> = {
+  keys: ["keyword","status"],
+  read: createFiltersFromSearchParams,
+  write: (filters, params) => {
+    const keyword = getKeywordValue(filters)
+    const status = getStatusValue(filters)
+
+    if (keyword) params.set("keyword", keyword)
+    if (typeof status === "number") params.set("status", String(status))
+  },
+}
+
 export function useTenantApplyController() {
   const { t } = useI18n()
-  const pathname = usePathname()
-  const router = useRouter()
-  const searchParams = useSearchParams()
   const dialog = useAlertDialog()
   const queryClient = useQueryClient()
 
-  const [filters, setFilters] = useState<Filter<TenantApplyFilterValue>[]>(() =>
-    createFiltersFromSearchParams(searchParams)
-  )
-  const [pagination, setPagination] = useState<PaginationState>(() => ({
-    pageIndex: parsePageNumber(searchParams.get("page"), 1) - 1,
-    pageSize: parsePageSize(searchParams.get("size"), DEFAULT_PAGE_SIZE),
-  }))
+  const [filters, setFilters] = useRouteSearchDraft(filtersSearch)
+  const [pagination, setPagination] = useRouteSearchState(paginationSearch)
 
   const debouncedFilters = useDebouncedValue(filters, 300)
 
@@ -112,23 +101,9 @@ export function useTenantApplyController() {
     [debouncedFilters, pagination.pageIndex, pagination.pageSize]
   )
 
-  useEffect(() => {
-    const params = new URLSearchParams()
-    const keyword = getKeywordValue(filters)
-    const status = getStatusValue(filters)
-
-    if (keyword) params.set("keyword", keyword)
-    if (typeof status === "number") params.set("status", String(status))
-    if (pagination.pageIndex > 0)
-      params.set("page", String(pagination.pageIndex + 1))
-    if (pagination.pageSize !== DEFAULT_PAGE_SIZE)
-      params.set("size", String(pagination.pageSize))
-
-    const qs = params.toString()
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
-  }, [filters, pagination.pageIndex, pagination.pageSize, pathname, router])
 
   const applyQuery = useQuery({
+    enabled: filters === debouncedFilters,
     queryKey: ["base", "applies", pageParams],
     queryFn: () => tenantApplyApi.page(pageParams),
     placeholderData: keepPreviousData,
@@ -229,13 +204,13 @@ export function useTenantApplyController() {
       setFilters(nextFilters)
       setPagination((prev) => ({ ...prev, pageIndex: 0 }))
     },
-    []
+    [setFilters, setPagination]
   )
 
   const clearFilters = useCallback(() => {
     setFilters([])
     setPagination((prev) => ({ ...prev, pageIndex: 0 }))
-  }, [])
+  }, [setFilters, setPagination])
 
   return {
     view: {

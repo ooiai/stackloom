@@ -18,6 +18,59 @@ import {
 
 const TOKEN_EXPIRED = 400008
 
+test("an old identity response never reaches the new identity", async () => {
+  let version = 0
+  const entered = Promise.withResolvers<void>()
+  const released = Promise.withResolvers<void>()
+  const client = createHttpClient(runtime(async (config) => {
+    entered.resolve()
+    await released.promise
+    return response(config, { owner: "old" })
+  }, {
+    authentication: {
+      getSessionVersion: () => version,
+      getAccessToken: () => "token",
+      clearAuthentication: () => { throw new Error("must not clear new identity") },
+      refreshAccessToken: async () => null,
+    },
+  }))
+  const result = client.get("/old").catch((error: unknown) => error)
+  await entered.promise
+  version += 1
+  released.resolve()
+  assert.equal(axios.isCancel(await result), true)
+})
+
+test("a delayed failed refresh cannot clear or redirect the next identity", async () => {
+  let version = 0
+  let clears = 0
+  let redirects = 0
+  const entered = Promise.withResolvers<void>()
+  const released = Promise.withResolvers<void>()
+  const client = createHttpClient(runtime(async (config) => {
+    rejectResponse(config, { code: TOKEN_EXPIRED, message: "expired" })
+  }, {
+    authentication: {
+      getSessionVersion: () => version,
+      getAccessToken: () => "token",
+      clearAuthentication: () => { clears += 1 },
+      refreshAccessToken: async () => {
+        entered.resolve()
+        await released.promise
+        return null
+      },
+    },
+    onAuthenticationLost: () => { redirects += 1 },
+  }))
+  const result = client.get("/old").catch((error: unknown) => error)
+  await entered.promise
+  version += 1
+  released.resolve()
+  await result
+  assert.equal(clears, 0)
+  assert.equal(redirects, 0)
+})
+
 function encryptedResponse(value: unknown): Uint8Array {
   const key = CryptoJS.enc.Hex.parse("00112233445566778899aabbccddeeff")
   const iv = CryptoJS.enc.Hex.parse("ffeeddccbbaa99887766554433221100")

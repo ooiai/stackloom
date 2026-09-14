@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { useDebouncedValue } from "@/shared/lib/debounce/use-debounced-value"
 import { usePermissionAccess } from "@/entities/account"
@@ -23,8 +23,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import type { PaginationState } from "@tanstack/react-table"
-import { usePathname, useRouter, useSearchParams } from "@/shared/routing/navigation"
+import { paginationSearch } from "@/shared/routing/pagination-search"
+import { useRouteSearchDraft, useRouteSearchState, type SearchCodec } from "@/shared/routing/use-route-search-state"
 import { toast } from "sonner"
 
 interface OAuthClientSheetState {
@@ -40,7 +40,6 @@ interface SecretDialogState {
   clientSecret: string
 }
 
-const DEFAULT_PAGE_SIZE = 10
 const DEFAULT_SHEET_STATE: OAuthClientSheetState = {
   mode: "create",
   open: false,
@@ -53,36 +52,20 @@ const DEFAULT_SECRET_DIALOG_STATE: SecretDialogState = {
   clientSecret: "",
 }
 
-function parsePageNumber(value: string | null, fallback: number) {
-  if (!value) return fallback
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback
-  return Math.floor(parsed)
-}
-
-function parsePageSize(value: string | null, fallback: number) {
-  if (!value) return fallback
-  const parsed = Number(value)
-  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 100) return fallback
-  return Math.floor(parsed)
+const keywordSearch: SearchCodec<string> = {
+  keys: ["keyword"],
+  read: (params) => params.get("keyword")?.trim() ?? "",
+  write: (value, params) => { if (value) params.set("keyword", value) },
 }
 
 export function useOAuthClientsController() {
   const { t } = useI18n()
-  const pathname = usePathname()
-  const router = useRouter()
-  const searchParams = useSearchParams()
   const dialog = useAlertDialog()
   const queryClient = useQueryClient()
   const { hasPerm, guardPerm } = usePermissionAccess()
 
-  const [keyword, setKeyword] = useState<string>(
-    () => searchParams.get("keyword")?.trim() ?? ""
-  )
-  const [pagination, setPagination] = useState<PaginationState>(() => ({
-    pageIndex: parsePageNumber(searchParams.get("page"), 1) - 1,
-    pageSize: parsePageSize(searchParams.get("size"), DEFAULT_PAGE_SIZE),
-  }))
+  const [keyword, setKeyword] = useRouteSearchDraft(keywordSearch)
+  const [pagination, setPagination] = useRouteSearchState(paginationSearch)
   const [sheet, setSheet] = useState<OAuthClientSheetState>(DEFAULT_SHEET_STATE)
   const [secretDialog, setSecretDialog] = useState<SecretDialogState>(
     DEFAULT_SECRET_DIALOG_STATE
@@ -90,17 +73,6 @@ export function useOAuthClientsController() {
 
   const debouncedKeyword = useDebouncedValue(keyword, 300)
 
-  useEffect(() => {
-    const params = new URLSearchParams()
-    if (debouncedKeyword) params.set("keyword", debouncedKeyword)
-    if (pagination.pageIndex > 0) params.set("page", String(pagination.pageIndex + 1))
-    if (pagination.pageSize !== DEFAULT_PAGE_SIZE)
-      params.set("size", String(pagination.pageSize))
-    const queryString = params.toString()
-    router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-      scroll: false,
-    })
-  }, [debouncedKeyword, pagination.pageIndex, pagination.pageSize, pathname, router])
 
   const pageParams = useMemo(
     () => ({
@@ -112,6 +84,7 @@ export function useOAuthClientsController() {
   )
 
   const clientsQuery = useQuery({
+    enabled: keyword === debouncedKeyword,
     queryKey: ["base", "oauth-clients", pageParams],
     queryFn: () => oauthClientApi.page(pageParams),
     placeholderData: keepPreviousData,
@@ -167,7 +140,7 @@ export function useOAuthClientsController() {
   const handleKeywordChange = useCallback((value: string) => {
     setKeyword(value)
     setPagination((prev) => ({ ...prev, pageIndex: 0 }))
-  }, [])
+  }, [setPagination, setKeyword])
 
   const openCreate = useCallback(() => {
     if (

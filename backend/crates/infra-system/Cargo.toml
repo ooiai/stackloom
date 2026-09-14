@@ -14,7 +14,14 @@ neocrates = { workspace = true, features = ["logger", "sqlx", "redis"] }
 chrono = { workspace = true, features = ["serde"] }
 bon.workspace = true
 serde_json.workspace = true
-sysinfo = "0.33"
+# Only the current process is sampled; avoid parallel process enumeration.
+sysinfo = { version = "0.33", default-features = false, features = [
+    "component",
+    "disk",
+    "network",
+    "system",
+    "user",
+] }
 sqlx = { version = "0.8", features = ["postgres", "runtime-tokio", "chrono", "json"] }
 
 [features]

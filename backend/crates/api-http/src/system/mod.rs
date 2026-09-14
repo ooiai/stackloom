@@ -4,10 +4,11 @@ use domain_system::{MonitorService, SystemLogService};
 use neocrates::{
     axum::{Router, middleware},
     email::email_service::EmailConfig,
-    middlewares::{interceptor::interceptor, models::MiddlewareConfig},
+    middlewares::models::MiddlewareConfig,
     rediscache::RedisPool,
     sms::sms_service::SmsConfig,
 };
+use crate::auth::session_interceptor::interceptor;
 use std::sync::Arc;
 
 pub mod aws;

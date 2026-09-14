@@ -1,4 +1,5 @@
 "use client"
+import { ACCOUNT_PROFILE_QUERY_KEY, accountProfileQueryOptions } from "@/entities/account"
 
 import {
   type ChangeEvent,
@@ -47,7 +48,7 @@ interface AccountSettingsDialogProps {
   onSuccess?: () => void
 }
 
-const ACCOUNT_PROFILE_QUERY_KEY = ["shared", "profile", "self"] as const
+// Profile cache is shared with authentication verification.
 const AVATAR_CROP_ASPECT = 1
 
 function normalizeNullable(value: string) {
@@ -535,14 +536,8 @@ function AccountSettingsDialogContent({
   const { t } = useI18n()
   const fallbackProfile = buildFallbackProfile(user)
   const profileQuery = useQuery({
-    queryKey: [...ACCOUNT_PROFILE_QUERY_KEY],
-    queryFn: async () => {
-      const profile = await accountApi.getProfile()
-      return {
-        ...profile,
-        avatar_url: normalizeAwsObjectRef(profile.avatar_url) ?? null,
-      }
-    },
+    ...accountProfileQueryOptions(),
+    select: (profile) => ({ ...profile, avatar_url: normalizeAwsObjectRef(profile.avatar_url) ?? null }),
   })
 
   const profile = profileQuery.data ?? fallbackProfile

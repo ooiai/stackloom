@@ -1,3 +1,4 @@
+use crate::auth::session_interceptor::interceptor;
 use std::sync::Arc;
 
 use common::config::env_config::EnvConfig;
@@ -14,7 +15,7 @@ use domain_system::{
 };
 use neocrates::{
     axum::{Router, middleware},
-    middlewares::{interceptor::interceptor, models::MiddlewareConfig},
+    middlewares::models::MiddlewareConfig,
     rediscache::RedisPool,
 };
 

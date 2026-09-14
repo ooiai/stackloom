@@ -1,25 +1,22 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { type Filter } from "@ooiai/stackloom-ui/components/reui/filters"
 import { useDebouncedValue } from "@/shared/lib/debounce/use-debounced-value"
 import { auditLogApi } from "@/features/log-explorer/api/log.api"
 import type { AuditLogData, PageAuditLogParam } from "@/features/log-explorer/api/log.contracts"
 import {
-  DEFAULT_PAGE_SIZE,
   type LogFilterValue,
   createStringFilterFromSearchParam,
   getStringFilterValue,
-  parsePageNumber,
-  parsePageSize,
 } from "@/features/log-explorer/lib/log.helpers"
 import {
   keepPreviousData,
   useQuery,
 } from "@tanstack/react-query"
-import type { PaginationState } from "@tanstack/react-table"
-import { usePathname, useRouter, useSearchParams } from "@/shared/routing/navigation"
+import { paginationSearch } from "@/shared/routing/pagination-search"
+import { useRouteSearchDraft, useRouteSearchState, type SearchCodec } from "@/shared/routing/use-route-search-state"
 
 interface AuditLogDetailState {
   open: boolean
@@ -45,18 +42,28 @@ function createFiltersFromSearchParams(searchParams: {
   ].filter(Boolean) as Filter<AuditLogsFilterValue>[]
 }
 
-export function useAuditLogsController() {
-  const pathname = usePathname()
-  const router = useRouter()
-  const searchParams = useSearchParams()
+const filtersSearch: SearchCodec<Filter<AuditLogsFilterValue>[]> = {
+  keys: ["trace_id","target_type","target_id","action","result"],
+  read: createFiltersFromSearchParams,
+  write: (filters, params) => {
+    const traceId = getStringFilterValue(filters, "trace_id")
+    const targetType = getStringFilterValue(filters, "target_type")
+    const targetId = getStringFilterValue(filters, "target_id")
+    const action = getStringFilterValue(filters, "action")
+    const result = getStringFilterValue(filters, "result")
 
-  const [filters, setFilters] = useState<Filter<AuditLogsFilterValue>[]>(() =>
-    createFiltersFromSearchParams(searchParams)
-  )
-  const [pagination, setPagination] = useState<PaginationState>(() => ({
-    pageIndex: parsePageNumber(searchParams.get("page"), 1) - 1,
-    pageSize: parsePageSize(searchParams.get("size"), DEFAULT_PAGE_SIZE),
-  }))
+    if (traceId) params.set("trace_id", traceId)
+    if (targetType) params.set("target_type", targetType)
+    if (targetId) params.set("target_id", targetId)
+    if (action) params.set("action", action)
+    if (result) params.set("result", result)
+  },
+}
+
+export function useAuditLogsController() {
+
+  const [filters, setFilters] = useRouteSearchDraft(filtersSearch)
+  const [pagination, setPagination] = useRouteSearchState(paginationSearch)
   const [detail, setDetail] = useState<AuditLogDetailState>(DEFAULT_DETAIL_STATE)
 
   const debouncedFilters = useDebouncedValue(filters, 300)
@@ -74,32 +81,9 @@ export function useAuditLogsController() {
     [debouncedFilters, pagination.pageIndex, pagination.pageSize]
   )
 
-  useEffect(() => {
-    const params = new URLSearchParams()
-    const traceId = getStringFilterValue(filters, "trace_id")
-    const targetType = getStringFilterValue(filters, "target_type")
-    const targetId = getStringFilterValue(filters, "target_id")
-    const action = getStringFilterValue(filters, "action")
-    const result = getStringFilterValue(filters, "result")
-
-    if (traceId) params.set("trace_id", traceId)
-    if (targetType) params.set("target_type", targetType)
-    if (targetId) params.set("target_id", targetId)
-    if (action) params.set("action", action)
-    if (result) params.set("result", result)
-    if (pagination.pageIndex > 0) {
-      params.set("page", String(pagination.pageIndex + 1))
-    }
-    if (pagination.pageSize !== DEFAULT_PAGE_SIZE) {
-      params.set("size", String(pagination.pageSize))
-    }
-
-    const queryString = params.toString()
-    const nextUrl = queryString ? `${pathname}?${queryString}` : pathname
-    router.replace(nextUrl, { scroll: false })
-  }, [filters, pagination.pageIndex, pagination.pageSize, pathname, router])
 
   const logsQuery = useQuery({
+    enabled: filters === debouncedFilters,
     queryKey: ["logs", "audit", pageParams],
     queryFn: () => auditLogApi.page(pageParams),
     placeholderData: keepPreviousData,
@@ -110,13 +94,13 @@ export function useAuditLogsController() {
       setFilters(nextFilters)
       setPagination((prev) => ({ ...prev, pageIndex: 0 }))
     },
-    []
+    [setFilters, setPagination]
   )
 
   const clearFilters = useCallback(() => {
     setFilters([])
     setPagination((prev) => ({ ...prev, pageIndex: 0 }))
-  }, [])
+  }, [setFilters, setPagination])
 
   const openDetail = useCallback((log: AuditLogData) => {
     setDetail({

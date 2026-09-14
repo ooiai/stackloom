@@ -5,7 +5,7 @@ use super::{
     },
     resp::{AuthTokenResp, SigninTenantOptionResp},
 };
-use crate::auth::AuthHttpState;
+use crate::auth::{AuthHttpState, client_identity::AuthClientIdentity};
 use domain_auth::{
     AccountSigninCmd, ChangePasswordCmd, QuerySigninTenantsCmd, RefreshAuthCmd, ResetPasswordCmd,
     SendPasswordResetCodeCmd,
@@ -61,6 +61,7 @@ pub async fn query_tenants(
 /// * `AppResult<Json<AuthTokenResp>>` - The auth token payload for the selected membership.
 pub async fn account_signin(
     State(state): State<SigninState>,
+    Extension(client): Extension<AuthClientIdentity>,
     DetailedJson(req): DetailedJson<AccountSigninReq>,
 ) -> AppResult<Json<AuthTokenResp>> {
     tracing::info!("account signin req: {:?}", req);
@@ -69,7 +70,7 @@ pub async fn account_signin(
         .map_err(|err| AppError::ValidationError(err.to_string()))?;
 
     let cmd: AccountSigninCmd = req.into();
-    let token = state.auth_service.account_signin(cmd).await?;
+    let token = state.auth_service.account_signin(&client.client_id, cmd).await?;
 
     Ok(Json(AuthTokenResp::from(token)))
 }
@@ -85,11 +86,12 @@ pub async fn account_signin(
 /// * `AppResult<Json<AuthTokenResp>>` - The auth token payload for the new tenant authentication.
 pub async fn switch_account_auth(
     State(state): State<SigninState>,
+    Extension(client): Extension<AuthClientIdentity>,
     Extension(auth_user): Extension<AuthModel>,
     DetailedJson(req): DetailedJson<SwitchTenantAuthReq>,
 ) -> AppResult<Json<AuthTokenResp>> {
     let cmd = req.into_cmd(auth_user.uid);
-    let token = state.auth_service.switch_tenant_auth(cmd).await?;
+    let token = state.auth_service.switch_tenant_auth(&client.client_id, cmd).await?;
 
     Ok(Json(AuthTokenResp::from(token)))
 }
@@ -104,6 +106,7 @@ pub async fn switch_account_auth(
 /// * `AppResult<Json<AuthTokenResp>>` - The refreshed auth token payload.
 pub async fn refresh_token(
     State(state): State<SigninState>,
+    Extension(client): Extension<AuthClientIdentity>,
     DetailedJson(req): DetailedJson<RefreshTokenReq>,
 ) -> AppResult<Json<AuthTokenResp>> {
     tracing::info!("refresh signin token req: {:?}", req);
@@ -112,7 +115,7 @@ pub async fn refresh_token(
         .map_err(|err| AppError::ValidationError(err.to_string()))?;
 
     let cmd: RefreshAuthCmd = req.into();
-    let token = state.auth_service.refresh_token(cmd).await?;
+    let token = state.auth_service.refresh_token(&client.client_id, cmd).await?;
 
     Ok(Json(AuthTokenResp::from(token)))
 }
@@ -127,10 +130,11 @@ pub async fn refresh_token(
 /// * `AppResult<Json<()>>` - The result of the operation.
 pub async fn logout(
     State(state): State<SigninState>,
+    Extension(client): Extension<AuthClientIdentity>,
     Extension(auth_user): Extension<AuthModel>,
 ) -> AppResult<Json<()>> {
     tracing::info!("logout auth user uid: {}", auth_user.uid);
-    state.auth_service.logout(auth_user.uid).await?;
+    state.auth_service.logout(&client.client_id, auth_user.uid).await?;
     Ok(Json(()))
 }
 

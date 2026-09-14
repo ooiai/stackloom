@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { Suspense, useSyncExternalStore } from "react"
+import { SpinnerOverlay } from "@ooiai/stackloom-ui/components/topui/spinner-overlay"
 
 import { SignupPageView, useSignupController } from "@/features/authentication"
 
@@ -15,9 +16,9 @@ function EmailSignupRoute() {
     () => false
   )
 
-  if (!mounted) return null
+  if (!mounted) return <SpinnerOverlay visible delay={300} />
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SpinnerOverlay visible delay={300} />}>
       <SignupPageView {...view} />
     </Suspense>
   )

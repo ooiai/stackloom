@@ -4,6 +4,8 @@ export {
   h5Session,
   hasH5Session,
   setH5HttpErrorHandler,
+  setH5SessionNavigator,
+  navigateH5Session,
 } from "./model/h5-session"
 export {
   resolveProtectedRoute,

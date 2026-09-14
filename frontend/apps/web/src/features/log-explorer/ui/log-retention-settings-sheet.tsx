@@ -1,11 +1,8 @@
 "use client"
 
-import { useState } from "react"
 import { CheckIcon } from "lucide-react"
-import { toast } from "sonner"
 import { useI18n } from "@/shared/i18n/provider"
-import { logRetentionApi } from "@/features/log-explorer/api/log-retention.api"
-import type { LogRetentionPolicy } from "@/features/log-explorer/api/log.contracts"
+import { useLogRetention } from "../model/use-log-retention"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import {
   Sheet,
@@ -35,48 +32,20 @@ export function LogRetentionSettingsSheet({
   onOpenChange,
   logType,
 }: LogRetentionSettingsSheetProps) {
-  const { t } = useI18n()
-  const [policy, setPolicy] = useState<LogRetentionPolicy | null>(null)
-  const [selectedDays, setSelectedDays] = useState<number | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const handleOpenChange = async (newOpen: boolean) => {
-    onOpenChange(newOpen)
-    if (newOpen) {
-      setIsLoading(true)
-      setError(null)
-      try {
-        const data = await logRetentionApi.getPolicy(logType)
-        setPolicy(data)
-        setSelectedDays(data.retentionDays ?? null)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load policy")
-      } finally {
-        setIsLoading(false)
-      }
-    }
-  }
-
-  const handleSave = async () => {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const updated = await logRetentionApi.updatePolicy(logType, selectedDays)
-      setPolicy(updated)
-      setSelectedDays(updated.retentionDays ?? null)
-      toast.success(t("logs.retention_updated"))
-      onOpenChange(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update policy")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   return (
-    <Sheet open={open} onOpenChange={handleOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
+        {open && <RetentionEditor key={logType} logType={logType} onOpenChange={onOpenChange} />}
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function RetentionEditor({ logType, onOpenChange }: Omit<LogRetentionSettingsSheetProps, "open">) {
+  const { t } = useI18n()
+  const { policy, selectedDays, setSelectedDays, isLoading, error, retry, handleSave } = useLogRetention(logType, () => onOpenChange(false))
+  return (
+    <>
         <SheetHeader>
           <SheetTitle>{t("logs.retention_settings")}</SheetTitle>
           <SheetDescription>
@@ -143,6 +112,7 @@ export function LogRetentionSettingsSheet({
           {error && (
             <div className="rounded-lg bg-destructive/10 p-3">
               <div className="text-sm text-destructive">{error}</div>
+              {!policy && <Button variant="outline" onClick={retry}>{t("common.actions.refresh")}</Button>}
             </div>
           )}
         </div>
@@ -160,13 +130,12 @@ export function LogRetentionSettingsSheet({
           <Button
             type="button"
             onClick={handleSave}
-            disabled={isLoading}
+            disabled={isLoading || !policy}
             className="flex-1"
           >
             {isLoading ? t("logs.saving") : t("logs.save")}
           </Button>
         </div>
-      </SheetContent>
-    </Sheet>
+    </>
   )
 }

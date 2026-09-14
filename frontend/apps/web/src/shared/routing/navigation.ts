@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react"
-import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router"
+import { navigationOptions, stringifySearch } from "./search"
 
 interface NavigationOptions {
   scroll?: boolean
@@ -9,15 +10,13 @@ export function useRouter() {
   const navigate = useNavigate()
   const push = useCallback(
     (href: string, options?: NavigationOptions) => {
-      void options
-      return navigate({ to: href })
+      return navigate({ ...navigationOptions(href), resetScroll: options?.scroll })
     },
     [navigate]
   )
   const replace = useCallback(
     (href: string, options?: NavigationOptions) => {
-      void options
-      return navigate({ to: href, replace: true })
+      return navigate({ ...navigationOptions(href), replace: true, resetScroll: options?.scroll })
     },
     [navigate]
   )
@@ -35,7 +34,9 @@ export function usePathname() {
 }
 
 export function useSearchParams() {
-  return new URLSearchParams(useLocation().searchStr)
+  const search = useSearch({ strict: false })
+  const serialized = stringifySearch(search)
+  return useMemo(() => new URLSearchParams(serialized), [serialized])
 }
 
 export function redirect(href: string): never {

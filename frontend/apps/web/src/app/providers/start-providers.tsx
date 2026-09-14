@@ -51,7 +51,7 @@ export function StartProviders({
 
   return (
     <StartThemeProvider>
-      <I18nProvider locale={locale} messages={resolvedMessages}>
+      <I18nProvider locale={locale} messages={locale === DEFAULT_LOCALE ? messages : resolvedMessages}>
         <AlertDialogProvider>
           <QueryProviders>{children}</QueryProviders>
         </AlertDialogProvider>

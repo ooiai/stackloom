@@ -1,8 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { statsApi } from "@/features/business-analytics/api/stats.api"
-import type { StatsGrowthData } from "@/features/business-analytics/api/stats.contracts"
+import { useGrowthStats } from "../model/stats-queries"
+import { StatsQueryError } from "./stats-query-error"
 import { useI18n } from "@/shared/i18n/provider"
 import {
   Area,
@@ -27,29 +26,11 @@ interface Props {
 
 export function StatsGrowthContainer({ days }: Props) {
   const { t } = useI18n()
-  const [data, setData] = useState<StatsGrowthData | null>(null)
-  const [loadedDays, setLoadedDays] = useState<number | null>(null)
-  const loading = loadedDays !== days
+  const query = useGrowthStats(days)
+  const { data } = query
 
-  useEffect(() => {
-    let cancelled = false
-    statsApi
-      .growth({ days })
-      .then((res) => {
-        if (!cancelled) {
-          setData(res)
-          setLoadedDays(days)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoadedDays(days)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [days])
-
-  if (loading) return <SpinnerOverlay visible />
+  if (query.isPending) return <SpinnerOverlay visible delay={300} />
+  if (!data && query.isError) return <StatsQueryError onRetry={() => { void query.refetch() }} />
   if (!data) return null
 
   const cumulativeConfig: ChartConfig = {

@@ -1,7 +1,6 @@
 "use client"
 
-import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
-import { createBrowserTokenStore } from "@ooiai/stackloom-auth/token-store"
+import { webSession } from "./session"
 import type {
   HttpErrorHandler,
   NormalizedHttpError,
@@ -18,8 +17,6 @@ export interface ErrorResponse {
   data: unknown
   error_key?: string
 }
-
-const webTokenStore = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
 
 export const isAuthError = (error: NormalizedHttpError): boolean =>
   error.status === HttpStatusCode.UNAUTHORIZED ||
@@ -38,7 +35,7 @@ export const isRateLimitError = (error: NormalizedHttpError): boolean =>
   error.code === BizErrorCode.RATE_LIMIT
 
 function clearWebAuthentication() {
-  webTokenStore.clear()
+  webSession.clear()
   redirectToSigninWithCurrentPath()
 }
 
@@ -57,7 +54,6 @@ export function useAxiosErrorHandler(): { handleAxiosError: HttpErrorHandler } {
         break
       case BizErrorCode.UNAUTHORIZED:
         toast.warning(t("errors.http.unauthorized"))
-        clearWebAuthentication()
         break
       case BizErrorCode.FORBIDDEN:
         toast.warning(t("errors.http.forbidden"))
@@ -113,7 +109,6 @@ export function useAxiosErrorHandler(): { handleAxiosError: HttpErrorHandler } {
         break
       case HttpStatusCode.UNAUTHORIZED:
         toast.error(t("errors.http.unauthorized"))
-        clearWebAuthentication()
         break
       case HttpStatusCode.FORBIDDEN:
         toast.error(t("errors.http.forbidden"))
@@ -145,6 +140,7 @@ export function useAxiosErrorHandler(): { handleAxiosError: HttpErrorHandler } {
   }
 
   const handleAxiosError: HttpErrorHandler = (error) => {
+    if (isAuthError(error)) clearWebAuthentication()
     if (typeof error.code === "number") {
       handleBizError(error)
     } else {
@@ -163,6 +159,7 @@ export function useAxiosErrorHandler(): { handleAxiosError: HttpErrorHandler } {
 }
 
 export const defaultHandleAxiosError: HttpErrorHandler = (error, cause) => {
+  if (isAuthError(error)) clearWebAuthentication()
   if (error.kind === "network") {
     console.error("Network Error:", cause)
   } else if (error.kind === "request") {
