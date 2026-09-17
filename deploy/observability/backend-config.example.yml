@@ -3,7 +3,6 @@ observability:
   # Same-host native Prometheus: loopback. Docker scraper requires a private
   # bridge-reachable address plus host firewall, or the container overlay below.
   metrics_bind: 127.0.0.1:9464
-  operator_user_ids: []
   grafana:
     internal_url: http://127.0.0.1:3001/
     public_url: http://localhost:3001/

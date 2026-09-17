@@ -240,3 +240,105 @@
 - `cargo check -p app --offline` 通过，app 编译依赖文件实际包含新合并 SQL；`git diff --check` 通过。只有既有 neocrates patch/apalis-redis 警告，没有变更依赖、鉴权运行器、业务模块或受保护 UI。
 
 交付边界：测试容器清理后不保留测试数据库；原文备份保留。真实库迁移、backend 启动/重启均未执行。下一次 `make server` 会重新编译并自动应用新版本；也可在授权环境中显式 `make migrate-run MIGRATE_TARGET=base`。旧记录必须保留，不需要改 checksum 或清库。
+
+## 13. 移除观测访问用户白名单：最小修复方案（2026-09-17）
+
+状态：限定代码修改、本地隔离验证及目标域名 403 修复验收完成，见 13.8。Grafana/Prometheus 服务接入未执行。此节取代此前要求 `operator_user_ids` 的设计，前文实施记录保留为历史，不代表当前目标。
+
+### 13.1 目标与已核实证据
+
+目标：已登录且通过现有角色接口权限校验的用户，可以读取 `/apiv1/sys/observability/status`，不再额外要求配置用户 ID。没有会话或没有对应权限的请求仍由现有中间件拒绝。角色名称为“超级管理员”本身不构成新的绕过规则。
+
+已核实的当前链路：
+
+- Web `frontend/apps/web/src/features/observability/model/use-observability.ts` 精确匹配 `SYSTEM:OBSERVABILITY:READ`，控制状态查询；本轮不修改。
+- `backend/crates/api-http/src/system/mod.rs` 将 `/observability` 放在现有 `session_interceptor` 保护下，非公开路由。
+- `backend/crates/api-http/src/auth/session_interceptor.rs` 将客户端会话命名空间交给现有 neocrates 拦截器。当前锁定依赖的后端权限判断读取角色缓存中的 API action/URI，不是直接比较前端 permission code；本轮保留其算法和契约。
+- `backend/crates/api-http/src/system/observability/handlers.rs` 在上述校验之后，再用 `observability.allows(auth.uid)` 检查用户白名单，失败返回 `AppError::Forbidden`。
+- `backend/crates/common/src/config/observability.rs` 的 `operator_user_ids` 默认空，`allows` 要求 uid 为正且在列表内。缺配置时，即使中间件已通过，也会被此额外条件拒绝。
+- 现有 READ 权限映射 `/sys/observability/status`，父子层级和迁移无须变化；角色权限保存流程会刷新 code/action 两种缓存。不能以删除白名单为由改缓存结构或添加每请求查库。
+
+证据边界：确认了代码内的确定性拒绝条件，不等于已取得远端这一次 403 的实际返回层级。远端仍可能有角色 URI 缓存、旧部署或网关拒绝；本轮不把这些未验证因素当作扩大改动的理由。
+
+### 13.2 精确改动清单
+
+| 文件 | 拟改动 | 必须保持 |
+| --- | --- | --- |
+| `backend/crates/api-http/src/system/observability/handlers.rs` | 删除 `allows(auth.uid)` 拒绝分支及因此无用的 `AppError` 导入；保留 `Extension<AuthModel>`，按项目同类 handler 使用 `_auth_user` | 路由、会话提取、既有中间件、service 调用、DTO/响应格式不变；不改成公开接口 |
+| `backend/crates/common/src/config/observability.rs` | 删除 `operator_user_ids`、`allows()` 和描述用户身份配置的注释；按已变更需求调整该文件的旧白名单测试 | `metrics_bind`、grafana/prometheus 地址配置、默认不启用指标监听及端点类型不变 |
+| `deploy/observability/backend-config.example.yml` | 删除示例中的 `operator_user_ids` 一项 | 所有监听地址、端点参数和网络安全说明不变 |
+| `deploy/observability/README.md` | 仅修正白名单授权/撤权说明与要求填写用户 ID 的步骤；说明授权走现有 RBAC | Grafana 独立登录、Prometheus 网络隔离、部署方式、看板告警、迁移操作说明不变 |
+| 观测模块内的 Rust 测试（优先同文件 `#[cfg(test)]`，确需独立文件只限该模块） | 针对删白名单后的允许/拒绝契约补充聚焦验证 | 复用现有 cargo test、Axum、内存 TokenStore；不新建通用测试框架，不为测试重构共享状态 |
+
+只允许上述业务改动及本计划的结果更新。发现其他必改消费者，应先报告具体调用关系和原因，不静默扩大文件范围。
+
+### 13.3 明确不做
+
+- 不在 `backend/config.yml`、`backend/config.yml.prod`、环境变量、数据库或前端另建用户白名单；不增加开关、硬编码管理员 ID/角色名、超级管理员免检分支或新权限模型。
+- 不修改 `system/mod.rs` 的鉴权挂载、`ignore_urls`、`pms_ignore_urls`、全局认证开关、neocrates 中间件或 URI 匹配算法；不以关闭鉴权消除 403。
+- 不改角色/权限 CRUD、租户/平台管理体系、角色分配策略、Redis key、缓存刷新逻辑或 token 结构；不清 Redis、不自动补授权。
+- 不改前端页面、H5、路由、permission code、API URL、响应 DTO、查询轮询、UI 组件或 packages。
+- 不改 Grafana/Prometheus 客户端、超时、采集器、指标端口、Compose、网关、TLS、独立产品登录方式。
+- 不改任何迁移、checksum、权限 ID、parent_id、数据库结构/索引/约束或现存数据；不重复合并迁移。
+- 合并迁移中仍有旧白名单说明文字：保留历史 SQL 字节，防止再次产生 VersionMismatch。本轮 README 注明该要求已废弃；不为清理历史描述额外新增迁移或写数据库。
+- 本方案不授权启动/重启、发布或在线数据库/角色变更。未获对应运行授权时，只交付局部代码与隔离验证，不声称远端 403 已消失。
+
+### 13.4 授权边界与已发现风险
+
+移除白名单是明确的授权策略变化：过去“角色接口授权 + 用户白名单”同时满足，之后只要求现有登录态和角色接口授权。任何按现有体系获得该接口权限的角色用户都会具有观测访问权；不会暗中保留只针对某些用户名、角色名或租户 ID 的第二道限制。
+
+只读跟踪发现：`base/roles/handlers.rs::assign_perms` 未使用提取的 AuthModel 做归属校验；`AssignRolePermsCmd::validate` 当前直接返回成功；service 将 role_id/perm_ids 交给 repository 替换绑定。所查链路未体现平台权限不可由普通租户授予的专门限制。它证明了代码边界缺口，不证明线上所有租户都拥有调用角色分配接口的权限。
+
+本轮不扩成全局 RBAC 修复，也不宣称移除白名单同时解决了租户自授权风险。部署前需只读核实角色权限分配入口的实际授予范围：若普通租户能自行授予该全局监控权限，则暂停上线，报告具体可达链路并另行申请最小范围修复；不自行重构、不加新白名单，也不向真实租户授予权限来做探测。
+
+### 13.5 实施顺序和针对性验收
+
+1. **删除局部重复授权与配置字段。** 只按 13.2 清单编辑，保留 `Extension<AuthModel>` 和原路由挂载。配置中无 observability 段或仅有运行参数时仍能正常反序列化；如旧部署遗留 `operator_user_ids`，沿用现有 serde 未知字段规则，不新增兼容字段，验证其不再影响授权。
+2. **对齐局部说明和测试。** 修改旧白名单测试是用户明确变更授权需求，不删除或弱化会话/角色拒绝测试。文档不再要求填写用户 ID；历史迁移/备份/旧计划中的旧文字不做全局替换。
+3. **验证以下契约。** 优先用已有 Rust HTTP/中间件测试能力和受控状态服务，不要求真实 Grafana/Prometheus；至少验证真实会话/权限拦截器，不能仅手工塞入 AuthModel 就宣称鉴权通过。
+
+| 场景 | 预期 |
+| --- | --- |
+| 有效会话 + 对应接口角色授权 + 无用户白名单字段 | 通过授权，返回现有 status 响应；以两个不同正数 UID 验证不存在残留用户 ID 特判 |
+| 有效会话但无该接口权限 | 403，状态服务不被调用 |
+| 只有模块/菜单权限，无 READ 对应 action | 403，前端是否隐藏不能作为后端证据 |
+| 无会话或过期会话 | 保留现有认证失败语义，不进入状态服务 |
+| 有权限，但 Grafana/Prometheus 未配置 | 返回现有未配置状态，不因缺部署地址变成授权 403 |
+| 替换测试角色缓存移除该 URI，使用同一测试会话再请求 | 拒绝，证明授权仍受现有角色缓存控制；不清真实 Redis |
+| 保留的运行配置字段 | 默认值和地址反序列化行为不变；不引入额外 SQL/I/O |
+
+执行阶段最小检查：从 `backend/` 运行 `cargo test -p common observability`、`cargo test -p api-http observability`（测试命名保持可按此筛选）、`cargo check -p app --offline`；审查 diff 并运行 `git diff --check`。测试使用现有依赖，不运行全工作区测试、全站浏览器回归、压力测试或监控部署验收。若具体测试需要改变共享业务架构/依赖才能构造，先报告，不以测试为由扩大范围。
+
+4. **远端确认单列。** 在明确获准且确认运行环境后，复用用户现有账号/已分配权限请求目标接口，核验该部署版本、实际响应及必要日志；不索要或输出 token，不提交新角色授权。若仍为 403，区分中间件/缓存/网关拒绝，报告证据，不继续删其他安全检查。没有运行条件则明确标记远端未验证，不混同于局部测试通过。
+
+### 13.6 完成与停止条件
+
+- 代码完成：运行时不再存在 `operator_user_ids` 或 `allows` 授权依赖，观测 API 仍被现有会话和角色权限拦截器保护；其余功能与配置语义不变。
+- 验证完成：上述允许/拒绝和配置用例通过，影响文件严格在清单内，无数据库和迁移变更；未运行的远端验收独立列明。
+- 发布条件：目标部署的角色分配范围符合可信授权前提；遇可达的租户自授权风险暂停发布并报告，不自行扩修。
+- 本轮停止点：完成限定文件修改及隔离验证后交付；不执行服务操作或线上写入，不持续追加修复范围。
+
+### 13.7 执行结果（2026-09-17）
+
+- 已删除 handler 的用户白名单拒绝分支、配置字段与 `allows()`；保留 `Extension<AuthModel>`、原 service/DTO 与原鉴权路由。示例与 README 已同步，不再要求配置授权用户 ID。
+- `cargo test -p common observability --offline`：3/3 通过，覆盖默认禁用、运行地址解析、遗留未知白名单字段忽略。
+- `cargo test -p api-http observability --offline`：1/1 通过，覆盖两个 UID 的有效会话授权、无 URI/仅模块菜单权限拒绝、缺失/未知/过期会话拒绝、角色缓存撤权、未配置监控端点的原响应。拒绝场景均未调用状态服务。
+- 测试边界：使用当前锁定 neocrates 的真实会话/URI 权限拦截器、内存 TokenStore、真实 MonitoringClient 和 StatusResp；测试路由使用局部探针 handler，不覆盖项目客户端命名空间包装器或完整 SysHttpState/生产 handler HTTP 装配。没有为夹具改共享状态、引入依赖或连接数据库/Redis/监控上游。首次测试的 tokio 导入及代理 IP 头夹具缺失已修正，最终测试通过。
+- `cargo check -p app --offline`、两个变更 Rust 文件的 `rustfmt --check --edition 2024`、`git diff --check` 均通过。既有 neocrates patch 未使用和 apalis-redis future-incompatibility 警告保留，未改依赖。
+- 差异审查仅含 13.2 四个约定文件（测试内嵌 handler/config）及本计划。未改应用 config、前端、迁移、角色权限链路或真实数据；未重启、部署、提交。
+- 远端未验证：不能据本地验证宣称目标域名 403 已消失。后续仅剩获准后的运行验收：先核实真实角色分配范围满足 13.4，再部署/重启目标后端并请求状态接口；普通租户可自授予全局权限时暂停发布，不扩修。
+
+### 13.8 运行验收续行（2026-09-17）
+
+用户要求继续。本轮先只读核实当前进程、域名代理、实际数据目标、角色分配范围和迁移状态；仅当目标明确、没有待审查迁移或可达租户自授权风险时更新当前后端并复验观测接口。复用现有会话或既有测试账号，不改权限、不写业务数据、不改网关。遇发布前置风险即停止服务变更，报告具体证据与最小下一步；不扩展为全局 RBAC 修复。
+
+验收结果：
+
+- 运行目标：旧 PID 1932896 的 cwd/exe 属于本仓库 backend，监听 6620；实际加载 `backend/config.yml`，无 ENV 覆盖，base 数据库为本机 `stackloom`。既有 OpenResty 5230 代理的后端目标为 `host.docker.internal:6620`。
+- 只读数据库核查：READ 权限启用、未删除，action 为 `/sys/observability/status`，SUPERADMIN 已获绑定。角色分配入口当前授予 SUPERADMIN/DEV/TEST/OPS 系统角色，后三者活跃成员为 0；有该入口的活跃账号共 2 个，均绑定 SUPERADMIN。未发现活跃普通角色获该入口。Redis 定向 GET 角色 URI 缓存与之相符；未清理、伪造会话或修改缓存。该证据仅说明当前授予状态，不替代未来角色分配治理或消除 13.4 代码边界风险。
+- 当前 base/web 两套共 22 个 SQL 文件均在真实库成功记录中，SHA-384 全部匹配，无待执行迁移；原有已移除版本记录保留。只读事务检查，不修 checksum、不执行新迁移。
+- 先在目标域名用既有管理员账号复现观测 POST 403（浏览器 reqid 923），同页 profile/header_context 等请求 200。`cargo build -p monolith --offline` 通过后，仅向已确认旧 PID 发送 SIGTERM，再运行 `make server`；新 PID 2029317 监听 6620，`/ping` 返回 200。没有修改应用配置、网关或部署监控容器。
+- 重启窗口触发一次 refresh_token 502，浏览器回登录页；服务恢复后重新通过正常登录/组织选择流程验收，因此不是同一旧会话复验。未改会话逻辑。启动和登录按原路径初始化缓存、更新登录记录及产生日志；未执行人工业务数据或权限变更。
+- 实际浏览器验收：viewport 1489×1495；`https://stackloom.digidoug.tech/tools/grafana` 的状态 POST 返回 200（reqid 1841），页面由读取失败变为“未配置”；`https://stackloom.digidoug.tech/tools/prometheus` 的状态 POST 返回 200（reqid 2287），显示“未配置”和无法获取采集目标。后一页面 console error 为 0。当前配置无 observability 段，此状态符合原有未配置响应契约，不是授权失败。
+- 反向验收：向本机完整生产路由 POST `/sys/observability/status`，携带正常客户端标识但不带会话，返回 401。真实无权限账号、真实缓存撤权未操作；这些拒绝场景仍仅由 13.7 隔离测试覆盖。
+- 本次仅更新计划证据，未追加业务代码范围；`git diff --check` 通过。403 修复到此收尾，后端保持运行。监控服务部署、采集目标连通及告警投递不属于此次修复，未执行、不宣称完成。
