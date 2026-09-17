@@ -1,0 +1,112 @@
+name: stackloom-observability
+
+x-runtime: &runtime
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  prometheus:
+    <<: *runtime
+    image: prom/prometheus:v3.13.3@sha256:6976aa8a60fec930796ce5772b8d12da7a318a5daa8d40d69c5c7819a05eeed7
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-15d}
+      - --storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-5GB}
+      - --query.timeout=15s
+      - --query.max-concurrency=4
+      - --query.max-samples=1000000
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    mem_limit: ${PROMETHEUS_MEMORY:-1g}
+    cpus: ${PROMETHEUS_CPUS:-1.0}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:9090/-/ready]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  grafana:
+    <<: *runtime
+    image: grafana/grafana:13.2.2@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3001}:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-operator}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ALLOW_EMBEDDING: "false"
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3001/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: ${GRAFANA_SUB_PATH:-false}
+      GF_SECURITY_COOKIE_SECURE: ${GRAFANA_COOKIE_SECURE:-false}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    secrets: [grafana_password]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    mem_limit: ${GRAFANA_MEMORY:-768m}
+    cpus: ${GRAFANA_CPUS:-1.0}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:3000/api/health]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  node-exporter:
+    <<: *runtime
+    image: prom/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+    profiles: [host]
+    pid: host
+    command: [--path.rootfs=/host, --path.procfs=/host/proc, --path.sysfs=/host/sys]
+    volumes: ["/:/host:ro,rslave"]
+    mem_limit: 128m
+    cpus: 0.25
+
+  postgres-exporter:
+    <<: *runtime
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.20.1@sha256:ac5ec343104fae0e2d84a27bb8d69b38430a11910c5382cad85d478d2bab713e
+    profiles: [postgres]
+    environment:
+      DATA_SOURCE_URI: ${POSTGRES_MONITOR_URI:-host.docker.internal:5432/postgres?sslmode=require}
+      DATA_SOURCE_USER: ${POSTGRES_MONITOR_USER:-stackloom_monitor}
+      DATA_SOURCE_PASS_FILE: /run/secrets/postgres_password
+      PG_EXPORTER_COLLECTION_TIMEOUT: 3s
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    secrets: [postgres_password]
+    mem_limit: 128m
+    cpus: 0.25
+
+  redis-exporter:
+    <<: *runtime
+    image: oliver006/redis_exporter:v1.91.1-alpine@sha256:30e56152988ca4bb3784e10debaac8905b78f6a7ff2bbd362a40b8c2a78eb1d6
+    profiles: [redis]
+    environment:
+      REDIS_ADDR: ${REDIS_MONITOR_ADDR:-redis://host.docker.internal:6379}
+      REDIS_USER: ${REDIS_MONITOR_USER:-stackloom_monitor}
+      REDIS_PASSWORD_FILE: /run/secrets/redis_passwords
+      REDIS_EXPORTER_CONNECTION_TIMEOUT: 3s
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    secrets: [redis_passwords]
+    mem_limit: 128m
+    cpus: 0.25
+
+volumes:
+  prometheus-data:
+  grafana-data:
+secrets:
+  grafana_password:
+    file: ${GRAFANA_PASSWORD_FILE:-./secrets/grafana-password}
+  postgres_password:
+    file: ${POSTGRES_PASSWORD_FILE:-./secrets/postgres-password}
+  redis_passwords:
+    file: ${REDIS_PASSWORDS_FILE:-./secrets/redis-passwords.json}

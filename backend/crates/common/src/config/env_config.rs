@@ -9,6 +9,7 @@ use super::auth_client::AuthClientRegistry;
 /// Application environment configuration aggregated from multiple sections.
 #[derive(Debug, Clone)]
 pub struct EnvConfig {
+    pub observability: super::observability::ObservabilityConfig,
     /// Logging configuration shared across the application.
     pub log: LogConfig,
     /// HTTP server configuration.
@@ -45,6 +46,8 @@ pub struct EnvConfig {
 /// including keys that require renaming from kebab-case.
 #[derive(Debug, Deserialize)]
 struct EnvConfigRaw {
+    #[serde(default)]
+    observability: super::observability::ObservabilityConfig,
     /// Flattened logger configuration.
     #[serde(flatten)]
     log: LogConfig,
@@ -108,6 +111,7 @@ impl<'de> Deserialize<'de> for EnvConfig {
         // cleanly into the public `EnvConfig` structure.
         let raw = EnvConfigRaw::deserialize(deserializer)?;
         Ok(Self {
+            observability: raw.observability,
             log: raw.log,
             server: raw.server,
             pg_database: raw.pg_database,

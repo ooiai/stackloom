@@ -189,7 +189,7 @@ impl MonitorRepository for SqlxMonitorRepository {
             SELECT
                 date_trunc('hour', created_at),
                 COUNT(*)::bigint,
-                COUNT(*) FILTER (WHERE result = 'error')::bigint,
+                COUNT(*) FILTER (WHERE result IN ('error', 'failure'))::bigint,
                 COALESCE(AVG(latency_ms::double precision), 0.0)
             FROM system_logs
             WHERE created_at >= NOW() - INTERVAL '24 hours'
@@ -217,7 +217,7 @@ impl MonitorRepository for SqlxMonitorRepository {
             r#"
             SELECT
                 COUNT(*)::bigint,
-                COUNT(*) FILTER (WHERE result <> 'error')::bigint,
+                COUNT(*) FILTER (WHERE result NOT IN ('error', 'failure'))::bigint,
                 COALESCE(
                     percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms::double precision),
                     0.0
@@ -281,12 +281,12 @@ impl MonitorRepository for SqlxMonitorRepository {
             r#"
             SELECT
                 path,
-                COUNT(*) FILTER (WHERE result = 'error')::bigint AS error_count,
+                COUNT(*) FILTER (WHERE result IN ('error', 'failure'))::bigint AS error_count,
                 COUNT(*)::bigint AS total_count
             FROM system_logs
             WHERE created_at >= NOW() - INTERVAL '24 hours'
             GROUP BY path
-            HAVING COUNT(*) FILTER (WHERE result = 'error') > 0
+            HAVING COUNT(*) FILTER (WHERE result IN ('error', 'failure')) > 0
             ORDER BY error_count DESC
             LIMIT 5
             "#,

@@ -1,0 +1,794 @@
+{
+  "apiVersion": 1,
+  "groups": [
+    {
+      "orgId": 1,
+      "name": "StackLoom",
+      "folder": "StackLoom",
+      "interval": "1m",
+      "rules": [
+        {
+          "uid": "stackloom-target-down",
+          "title": "Target down",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "up",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Alerting",
+          "for": "2m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Target down",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-http-errors",
+          "title": "HTTP 5xx ratio",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "stackloom:http_errors:ratio5m and on(environment,job,instance) (stackloom:http_requests:rate5m > 1)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.05
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "5m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "HTTP 5xx ratio",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-http-latency",
+          "title": "HTTP p95 latency",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "stackloom:http_latency:p95_seconds and on(environment,job,instance) (stackloom:http_requests:rate5m > 1)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        1
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "5m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "HTTP p95 latency",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-snapshot-stale",
+          "title": "Runtime snapshot stale",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "time() - stackloom_snapshot_timestamp_seconds",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        30
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "NoData",
+          "execErrState": "Alerting",
+          "for": "2m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Runtime snapshot stale",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-host-memory",
+          "title": "Host memory pressure",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.9
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "5m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Host memory pressure",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-disk-space",
+          "title": "Host filesystem full",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.9
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "5m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Host filesystem full",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-db-pool",
+          "title": "SQLx pool busy",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "(stackloom_db_pool_size - stackloom_db_pool_idle) / clamp_min(stackloom_db_pool_max, 1)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.9
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "5m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "SQLx pool busy",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-redis-pool",
+          "title": "Redis pool pressure",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "(stackloom_redis_pool_size - stackloom_redis_pool_idle) / clamp_min(stackloom_redis_pool_max, 1)",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0.9
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "5m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Redis pool pressure",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-job-failed",
+          "title": "Background job failures",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "sum by(task) (increase(stackloom_jobs_total{result=\"failure\"}[5m]))",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "gt",
+                      "params": [
+                        0
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "1m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Background job failures",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-pg-down",
+          "title": "PostgreSQL unavailable",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "pg_up",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "2m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "PostgreSQL unavailable",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        },
+        {
+          "uid": "stackloom-redis-down",
+          "title": "Redis unavailable",
+          "condition": "B",
+          "data": [
+            {
+              "refId": "A",
+              "relativeTimeRange": {
+                "from": 600,
+                "to": 0
+              },
+              "datasourceUid": "stackloom-prometheus",
+              "model": {
+                "refId": "A",
+                "expr": "redis_up",
+                "instant": true,
+                "range": false,
+                "intervalMs": 1000,
+                "maxDataPoints": 43200
+              }
+            },
+            {
+              "refId": "B",
+              "relativeTimeRange": {
+                "from": 0,
+                "to": 0
+              },
+              "datasourceUid": "__expr__",
+              "model": {
+                "refId": "B",
+                "type": "threshold",
+                "expression": "A",
+                "conditions": [
+                  {
+                    "type": "query",
+                    "evaluator": {
+                      "type": "lt",
+                      "params": [
+                        1
+                      ]
+                    },
+                    "operator": {
+                      "type": "and"
+                    },
+                    "reducer": {
+                      "type": "last",
+                      "params": []
+                    },
+                    "query": {
+                      "params": [
+                        "B"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "noDataState": "OK",
+          "execErrState": "Alerting",
+          "for": "2m",
+          "isPaused": false,
+          "labels": {
+            "service": "stackloom",
+            "severity": "warning"
+          },
+          "annotations": {
+            "summary": "Redis unavailable",
+            "description": "Investigate the StackLoom dashboards. Thresholds and provisioned rules are maintained in source control."
+          }
+        }
+      ]
+    }
+  ]
+}

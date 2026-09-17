@@ -9,6 +9,7 @@ edition.workspace = true
 common.workspace = true
 api-http.workspace = true
 domain-base.workspace = true
+domain-system.workspace = true
 domain-web.workspace = true
 infra-web.workspace = true
 infra-base.workspace = true

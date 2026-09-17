@@ -18,6 +18,8 @@
   { "url": "/tools/audit-logs", "owner": "log-explorer feature + admin-shell" },
   { "url": "/tools/dicts", "owner": "dictionary-management feature + admin-shell" },
   { "url": "/tools/monitor", "owner": "system-monitoring feature + admin-shell" },
+  { "url": "/tools/grafana", "owner": "observability feature + admin-shell" },
+  { "url": "/tools/prometheus", "owner": "observability feature + admin-shell" },
   { "url": "/tools/notifications", "owner": "notifications feature + admin-shell" },
   { "url": "/tools/notifications/inbox", "owner": "notifications feature + admin-shell" },
   { "url": "/tools/operation-logs", "owner": "log-explorer feature + admin-shell" },

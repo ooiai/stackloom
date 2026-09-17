@@ -1,0 +1,12 @@
+groups:
+  - name: stackloom_http
+    interval: 30s
+    rules:
+      - record: stackloom:http_requests:rate5m
+        expr: sum by (environment, job, instance) (rate(stackloom_http_requests_total[5m]))
+      - record: stackloom:http_errors:ratio5m
+        expr: (sum by (environment, job, instance) (rate(stackloom_http_requests_total{status=~"5.."}[5m])) or 0 * stackloom:http_requests:rate5m) / clamp_min(stackloom:http_requests:rate5m, 0.001)
+      - record: stackloom:http_latency:p95_seconds
+        expr: histogram_quantile(0.95, sum by (environment, job, instance, le) (rate(stackloom_http_request_duration_seconds_bucket[5m])))
+      - record: stackloom:http_latency:p99_seconds
+        expr: histogram_quantile(0.99, sum by (environment, job, instance, le) (rate(stackloom_http_request_duration_seconds_bucket[5m])))

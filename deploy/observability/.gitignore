@@ -1,0 +1,4 @@
+.env
+secrets/
+prometheus/targets/*.json
+!prometheus/targets/*.example.json

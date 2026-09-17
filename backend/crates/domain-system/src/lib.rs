@@ -1,6 +1,7 @@
 pub mod audit_log;
 pub mod aws;
 pub mod monitor;
+pub mod observability;
 pub mod system_log;
 
 pub use audit_log::repo::AuditLogRepository;

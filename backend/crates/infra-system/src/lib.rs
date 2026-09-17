@@ -3,6 +3,7 @@ use neocrates::rediscache::RedisPool;
 use std::sync::Arc;
 
 pub mod monitor;
+pub mod observability;
 
 #[cfg(any(feature = "aws", feature = "full"))]
 pub use aws::browse::StorageBrowseServiceImpl;

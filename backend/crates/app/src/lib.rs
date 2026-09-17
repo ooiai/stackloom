@@ -44,6 +44,7 @@ use infra_system::{MonitorServiceImpl, StorageBrowseServiceImpl, SysModule};
 mod diesel_init;
 mod diesel_migrations;
 mod email_init;
+mod observability;
 mod redis_init;
 mod sms_init;
 mod sqlx_init;
@@ -192,6 +193,15 @@ mod tests {
 /// * `cfg` - An Arc pointer to the environment configuration
 ///
 pub async fn start_server(cfg: Arc<EnvConfig>) {
+    let monitoring_client =
+        infra_system::observability::client::MonitoringClient::new(cfg.observability.clone())
+            .expect("Invalid observability configuration");
+    let app_metrics = cfg.observability.metrics_bind.map(|_| {
+        Arc::new(
+            infra_system::observability::metrics::AppMetrics::new()
+                .expect("Failed to initialize metrics registry"),
+        )
+    });
     tracing::info!("Monolith initialize base sqlx pool...");
     let base_pool = SqlxInit::init(cfg.base_database.clone()).await;
 
@@ -266,11 +276,13 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
     let notification_worker_storage = notification_job_storage.clone();
     let notification_worker_name = format!("notification-rule-fires-{}", cfg.server.port);
     let notification_worker_concurrency = cfg.apalis.concurrency;
+    let notification_metrics = app_metrics.clone();
     tokio::spawn(async move {
         let monitor = Monitor::new().register(
             WorkerBuilder::new(notification_worker_name)
                 .concurrency(notification_worker_concurrency)
                 .data(notification_worker_service)
+                .data(notification_metrics)
                 .backend(notification_worker_storage)
                 .build_fn(process_notification_rule_fire_job),
         );
@@ -430,6 +442,27 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
     let (monitor_service, _metrics_task) =
         MonitorServiceImpl::new(base_pool.clone(), redis_pool.clone(), start_time);
     let monitor_service = Arc::new(monitor_service);
+    let _metrics_tasks = if let (Some(bind), Some(metrics)) =
+        (cfg.observability.metrics_bind, app_metrics.clone())
+    {
+        match observability::start(
+            bind,
+            metrics,
+            monitor_service.clone(),
+            redis_pool.clone(),
+            cfg.base_database.max_size,
+        )
+        .await
+        {
+            Ok(tasks) => Some(tasks),
+            Err(error) => {
+                tracing::error!(%error, "metrics listener unavailable; business server continues");
+                None
+            }
+        }
+    } else {
+        None
+    };
     let sys_http_state = SysHttpState {
         cfg: cfg.clone(),
         redis_pool: redis_pool.clone(),
@@ -439,6 +472,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         email_config: EmailInit::init(cfg.clone()),
         system_log_service,
         monitor_service,
+        observability_service: monitoring_client,
     };
 
     let openapi_http_state = OpenApiHttpState {
@@ -477,6 +511,13 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         .fallback(handler_404)
         .layer(trace_layer)
         .layer(cors);
+    let router = match app_metrics {
+        Some(metrics) => router.layer(middleware::from_fn_with_state(
+            metrics,
+            api_http::metrics::record,
+        )),
+        None => router,
+    };
 
     // Schedule the LogCleanupJob to run daily at 5 AM UTC
     // For now, we'll use a simple scheduled task that runs every 24 hours
@@ -550,8 +591,18 @@ pub async fn ping() -> Result<String, StatusCode> {
 async fn process_notification_rule_fire_job(
     job: NotificationRuleFireJob,
     service: Data<Arc<NotificationServiceImpl<SqlxNotificationRepository>>>,
+    metrics: Data<Option<Arc<infra_system::observability::metrics::AppMetrics>>>,
 ) -> Result<(), apalis::prelude::Error> {
-    if let Err(err) = service.fire_rule_job(job).await {
+    let started = std::time::Instant::now();
+    let result = service.fire_rule_job(job).await;
+    if let Some(metrics) = &*metrics {
+        metrics.observe_job(
+            "notification_rule_fire",
+            result.is_ok(),
+            started.elapsed().as_secs_f64(),
+        );
+    }
+    if let Err(err) = result {
         tracing::error!(error = %err, "failed to process notification rule fire job");
     }
     Ok(())

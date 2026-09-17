@@ -17,7 +17,7 @@ Use repository AGENTS.md for scope, authorization, plans and verification. Read 
 | Extractors, documentation, tracing and audit | [handlers](rules/handlers.md) |
 | Error keys, validation, IDs and nullable updates | [errors and serde](rules/error-serde.md) |
 | Schema, relationships, constraints, indexes and data evolution | [database design](rules/database-design.md) |
-| SQLx query implementation and migration execution | [SQLx](rules/sqlx.md) |
+| SQLx queries, migration execution and permission seeds | [SQLx](rules/sqlx.md) |
 | Signin, signup, refresh, tenant switch and recovery | [auth](rules/auth.md) |
 | Log ownership and payloads | [logging](rules/logging.md) |
 | Config, pools, workers and startup | [app](rules/app.md) |

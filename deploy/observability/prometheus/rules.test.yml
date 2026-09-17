@@ -1,0 +1,15 @@
+rule_files: [rules.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'stackloom_http_requests_total{environment="test",job="stackloom",instance="fixture",method="GET",route="/ping",status="200"}'
+        values: '0+300x20'
+      - series: 'stackloom_http_requests_total{environment="test",job="stackloom",instance="fixture",method="GET",route="/ping",status="500"}'
+        values: '0+30x20'
+    promql_expr_test:
+      - expr: 'stackloom:http_requests:rate5m'
+        eval_time: 10m
+        exp_samples:
+          - labels: 'stackloom:http_requests:rate5m{environment="test",job="stackloom",instance="fixture"}'
+            value: 11

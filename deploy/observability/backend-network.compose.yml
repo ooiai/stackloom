@@ -1,0 +1,9 @@
+# Overlay on backend/compose.yml AFTER the monitoring project exists.
+# Backend config: metrics_bind: 0.0.0.0:9464; use internal service DNS below.
+services:
+  backend:
+    networks: [default, observability]
+networks:
+  observability:
+    external: true
+    name: stackloom-observability_default

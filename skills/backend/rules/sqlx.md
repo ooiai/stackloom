@@ -23,3 +23,13 @@ Never modify an existing migration. Add `<timestamp>_<descriptive_snake_case>.sq
 From repository root, available workflows are `make migrate-add MIGRATE_TARGET=base name=<name>`, `make migrate-info MIGRATE_TARGET=base`, and authorized `make migrate-run MIGRATE_TARGET=base`; use `web` for the other set. Inspect `DATABASE_URL` target without exposing credentials before a database mutation. Writing a migration does not require executing it against a live database.
 
 Default verification follows AGENTS.md. Source review checks schema/row/DTO consistency; database execution is separate evidence. Preserve migration bytes and report environment blockers instead of claiming an unrun migration passed.
+
+## Permission seeds
+
+Before adding or changing `perms` seeds, inspect `backend/migrations/basemigrate/20260423030300_create_perms.sql`, the relevant rows in `backend/migrations/basemigrate/20260507180000_seed_initial_data.sql` and later migrations, the permission-tree repository, role bindings/cache and exact frontend consumers.
+
+- Use uppercase, single-colon hierarchy codes, e.g. `SYSTEM` → `SYSTEM:AWS` → `SYSTEM:AWS:STS`. Deeper branches may add levels. Menu codes such as `TOOLS::GRAFANA` follow a separate convention; legacy permission anomalies such as `SYSTEM::MONITOR` are not templates and must not be renamed incidentally.
+- The tree is stored in `parent_id`, not derived from `code`. Resolve the existing root in its actual tenant/global scope, create or reuse its module node, then link each leaf to that module. Grouping nodes have no API `action`/`method`; leaves retain the actual routed URI and method. Set sort values consistent with sibling seeds. A new module's leaves must not be seeded as roots.
+- Global permission lookup uses `tenant_id IS NULL`; do not pick a same-code tenant node. Existing unique indexes reserve soft-deleted codes too. Do not silently restore deleted nodes, overwrite conflicting IDs/hierarchies or add role grants. Preserve existing permission IDs and role bindings during authorized corrections.
+- Keep exact frontend permission codes and API authorization semantics aligned. For a code change, inspect and refresh the affected permission-code cache through the existing authorized flow; startup currently warms URI-action caches only. New names or menu visibility do not grant platform access.
+- Check actual parent joins, rerun behavior and unaffected role bindings in focused seed verification. A row count or matching code string alone does not prove the requested permission tree. Keep the existing migration safety policy; an explicit exception for one file does not authorize rewriting other migrations or SQLx checksums.

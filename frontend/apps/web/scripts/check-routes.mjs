@@ -88,7 +88,7 @@ const startDuplicateRoutes = startRoutes.filter(
 )
 
 if (
-  manifest.length !== 36 ||
+  manifest.length !== 38 ||
   missingRoutes.length ||
   unexpectedRoutes.length ||
   duplicateRoutes.length ||

@@ -15,6 +15,7 @@ pub mod aws;
 pub mod captcha;
 pub mod email;
 pub mod monitor;
+pub mod observability;
 pub mod sms;
 
 #[derive(Clone)]
@@ -27,6 +28,7 @@ pub struct SysHttpState {
     pub email_config: Arc<EmailConfig>,
     pub system_log_service: Arc<dyn SystemLogService>,
     pub monitor_service: Arc<dyn MonitorService>,
+    pub observability_service: Arc<dyn domain_system::observability::ObservabilityService>,
 }
 
 pub fn router(state: SysHttpState, mw: Arc<MiddlewareConfig>) -> Router {
@@ -43,6 +45,7 @@ pub fn router(state: SysHttpState, mw: Arc<MiddlewareConfig>) -> Router {
         .nest("/email", email_router)
         .nest("/sms", sms_router)
         .nest("/monitor", monitor_router)
+        .nest("/observability", observability::router(state.clone()))
         .layer(middleware::from_fn_with_state(
             state,
             crate::request_logging::sys_request_trace_middleware,

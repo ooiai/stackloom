@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod metrics;
 pub mod base;
 mod object_storage;
 pub mod openapi;

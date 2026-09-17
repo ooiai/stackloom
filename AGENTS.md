@@ -185,6 +185,7 @@ For a new key, add the backend constant and both `zh-CN/errors.json` and `en-US/
 - Two startup migration sets share the configured database: `backend/migrations/basemigrate` then `backend/migrations/webmigrate`, both using `ignore-missing`.
 - Current operation-log schema is in `basemigrate`, despite domain/infra-web ownership; `webmigrate` currently contains a placeholder. Inspect history instead of choosing migration location from a crate name.
 - Never edit existing migrations. Add `<timestamp>_<descriptive_snake_case>.sql`; `ignore-missing` does not bypass changed-file checksums.
+- Before adding permission seeds, read the existing `perms` naming and parent relationships. Use colon-separated hierarchical codes and explicit `parent_id` links; a code prefix alone does not create a tree. Follow [SQLx permission seeds](skills/backend/rules/sqlx.md#permission-seeds) for scope, compatibility and verification; do not copy menu codes or legacy anomalies as the rule.
 - Root Makefile exposes `make migrate-info MIGRATE_TARGET=base` and authorized `make migrate-run MIGRATE_TARGET=base`; use `web` for the other set. Verify `DATABASE_URL` target without exposing credentials before mutation.
 - Read [database design](skills/backend/rules/database-design.md) for integrity/rollout and [SQLx](skills/backend/rules/sqlx.md) for execution mechanics. Writing a migration does not require running it against a live database.
 
