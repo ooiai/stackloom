@@ -1,0 +1,7 @@
+# Merge into each backend's existing config. Each replica needs its own instance_id.
+# All replicas use the same existing server.prefix, Redis, environment and cluster.
+cluster_monitor:
+  environment: production
+  cluster: main
+  node_id: server-a
+  instance_id: backend-1

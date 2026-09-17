@@ -1,6 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback } from "react"
+import { usePermissionAccess } from "@/entities/account"
+import { useSnapshotHistory } from "./use-snapshot-history"
 
 import { useQuery } from "@tanstack/react-query"
 import { monitorApi } from "@/features/system-monitoring/api/monitor.api"
@@ -107,28 +109,15 @@ const EMPTY_METRICS: MonitorMetrics = {
   },
 }
 
-const HISTORY_MAX = 20
-
 export function useMonitorController() {
+  const access = usePermissionAccess()
   const metricsQuery = useQuery({
-    queryKey: ["monitor", "metrics"],
+    queryKey: ["monitor", "metrics", access.user?.id, access.user?.tenant_id],
     queryFn: () => monitorApi.getMetrics(),
     refetchInterval: 30_000,
   })
 
-  // Accumulate last HISTORY_MAX snapshots for sparkline trend lines
-  const historyRef = useRef<SystemSnapshot[]>([])
-  const [snapshotHistory, setSnapshotHistory] = useState<SystemSnapshot[]>([])
-
-  useEffect(() => {
-    if (metricsQuery.data) {
-      historyRef.current = [
-        ...historyRef.current.slice(-(HISTORY_MAX - 1)),
-        metricsQuery.data.snapshot,
-      ]
-      setSnapshotHistory([...historyRef.current])
-    }
-  }, [metricsQuery.data])
+  const snapshotHistory = useSnapshotHistory(metricsQuery.isError ? undefined : metricsQuery.data?.snapshot)
 
   const handleRefresh = useCallback(() => {
     void metricsQuery.refetch()
@@ -137,6 +126,8 @@ export function useMonitorController() {
   const metrics = metricsQuery.data ?? EMPTY_METRICS
 
   return {
+    isError: metricsQuery.isError,
+    isPending: metricsQuery.isPending,
     view: {
       metrics,
       snapshotHistory,

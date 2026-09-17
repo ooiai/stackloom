@@ -1,11 +1,19 @@
+pub mod cluster;
 pub mod repo;
 pub mod service;
 
 pub use repo::MonitorRepository;
 pub use service::MonitorService;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default, neocrates::serde::Serialize, neocrates::serde::Deserialize)]
+#[serde(crate = "neocrates::serde")]
 pub struct SystemSnapshot {
+    /// Stable for one collector lifetime; separates local browser trend samples.
+    pub source_id: String,
+    pub sampled_at_ms: u64,
+    /// Local monotonic age; never serialized as a cross-host clock.
+    #[serde(skip)]
+    pub sampled_at: Option<std::time::Instant>,
     /// Global CPU usage in percent (0–100).
     pub cpu_usage: f32,
     /// Number of CPU cores.

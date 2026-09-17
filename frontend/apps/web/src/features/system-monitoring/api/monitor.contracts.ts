@@ -1,4 +1,6 @@
 export interface SystemSnapshot {
+  source_id?: string
+  sampled_at_ms?: number
   cpu_usage: number
   cpu_count: number
   cpu_usage_cores: number
@@ -159,4 +161,36 @@ export interface MonitorMetrics {
   redis_stats: RedisStats
   database_stats: DatabaseStats
   gpu_stats: GpuStats
+}
+
+export interface ClusterNode {
+  id: string
+  node_id: string
+  instance_id: string
+  run_id: string
+  scope: "application" | "host"
+  last_seen_ms: number
+  online: boolean
+  conflict: boolean
+}
+
+export interface ClusterMetrics {
+  configured: boolean
+  available: boolean
+  environment: string | null
+  cluster: string | null
+  nodes: ClusterNode[]
+  total: number
+  capacity_reached: boolean
+  selected: ClusterNode | null
+  snapshot: SystemSnapshot | null
+  redis_pool: { size: number; idle: number; max: number } | null
+  sample_fresh: boolean
+  observed_at_ms: number
+}
+
+export interface ClusterMetricsQuery {
+  selected_id: string | null
+  offset: number
+  limit: number
 }

@@ -1,15 +1,19 @@
 use super::resp::{
     AppStatsResp, BusinessSummaryResp, DatabaseStatsResp, DatabaseTopQueryResp, ErrorEndpointResp,
     GpuDeviceInfoResp, GpuStatsResp, HourlyStatResp, MonitorMetricsResp, PgStatStatementsStatsResp,
-    RedisStatsResp, SlowEndpointResp, StatusDistributionResp, SystemSnapshotResp,
+    RedisStatsResp, SlowEndpointResp, StatusDistributionResp,
 };
+use super::{req::ClusterMetricsReq, resp::ClusterMetricsResp};
 use crate::system::SysHttpState;
+use domain_system::monitor::cluster::ClusterMonitorService;
 use neocrates::{
     axum::{Extension, Json, extract::State},
+    helper::core::axum_extractor::DetailedJson,
     middlewares::models::AuthModel,
     response::error::AppResult,
     tracing,
 };
+use std::sync::Arc;
 
 /// Get system monitor metrics and 24h hourly request statistics.
 ///
@@ -50,40 +54,7 @@ pub async fn metrics(
     )?;
 
     let resp = MonitorMetricsResp {
-        snapshot: SystemSnapshotResp {
-            cpu_usage: snapshot.cpu_usage,
-            cpu_count: snapshot.cpu_count,
-            cpu_usage_cores: snapshot.cpu_usage_cores,
-            per_core_usage: snapshot.per_core_usage,
-            cpu_temp_celsius: snapshot.cpu_temp_celsius,
-            cpu_power_watts: snapshot.cpu_power_watts,
-            cpu_freq_mhz: snapshot.cpu_freq_mhz,
-            memory_used: snapshot.memory_used,
-            memory_total: snapshot.memory_total,
-            swap_used: snapshot.swap_used,
-            swap_total: snapshot.swap_total,
-            disk_used: snapshot.disk_used,
-            disk_total: snapshot.disk_total,
-            net_rx_bytes: snapshot.net_rx_bytes,
-            net_tx_bytes: snapshot.net_tx_bytes,
-            uptime_secs: snapshot.uptime_secs,
-            process_memory_bytes: snapshot.process_memory_bytes,
-            process_virtual_memory_bytes: snapshot.process_virtual_memory_bytes,
-            process_cpu_percent: snapshot.process_cpu_percent,
-            db_pool_size: snapshot.db_pool_size,
-            db_pool_idle: snapshot.db_pool_idle,
-            load_avg_1: snapshot.load_avg_1,
-            load_avg_5: snapshot.load_avg_5,
-            load_avg_15: snapshot.load_avg_15,
-            disk_read_speed: snapshot.disk_read_speed,
-            disk_write_speed: snapshot.disk_write_speed,
-            net_rx_speed: snapshot.net_rx_speed,
-            net_tx_speed: snapshot.net_tx_speed,
-            hostname: snapshot.hostname,
-            os_name: snapshot.os_name,
-            os_version: snapshot.os_version,
-            kernel_version: snapshot.kernel_version,
-        },
+        snapshot: snapshot.into(),
         hourly_stats: hourly_stats
             .into_iter()
             .map(|s| HourlyStatResp {
@@ -221,4 +192,13 @@ pub async fn metrics(
     };
 
     Ok(Json(resp))
+}
+
+/// Platform-wide snapshots. The system router applies existing session/URI permissions.
+pub async fn cluster_metrics(
+    State(service): State<Arc<dyn ClusterMonitorService>>,
+    Extension(_auth_user): Extension<AuthModel>,
+    DetailedJson(req): DetailedJson<ClusterMetricsReq>,
+) -> AppResult<Json<ClusterMetricsResp>> {
+    Ok(Json(service.read(req.into()).await?.into()))
 }

@@ -1,0 +1,9 @@
+# Native host collector only. Store real Redis credentials in a host-owned secret
+# config file, never in Git or VITE. Match the backend server.prefix exactly.
+prefix: REPLACE_WITH_BACKEND_PREFIX
+redis_url: redis://127.0.0.1:6379
+cluster_monitor:
+  environment: production
+  cluster: main
+  node_id: server-a
+  instance_id: host-agent

@@ -41,6 +41,8 @@ use infra_base::{
 };
 use infra_system::{MonitorServiceImpl, StorageBrowseServiceImpl, SysModule};
 
+pub mod cluster_monitor;
+
 mod diesel_init;
 mod diesel_migrations;
 mod email_init;
@@ -463,6 +465,32 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
     } else {
         None
     };
+    let cluster_monitor_service =
+        Arc::new(infra_system::monitor::cluster::RedisClusterMonitor::new(
+            redis_pool.clone(),
+            &cfg.server.prefix,
+            cfg.cluster_monitor.clone(),
+        ));
+    let _cluster_reporter = cfg
+        .cluster_monitor
+        .clone()
+        .filter(|config| {
+            let valid = config.validate();
+            if !valid {
+                tracing::warn!("Invalid cluster monitor identifiers; monitoring disabled");
+            }
+            valid
+        })
+        .map(|config| {
+            cluster_monitor::start(
+                config,
+                cluster_monitor_service.clone(),
+                cluster_monitor::SampleSource::Application {
+                    monitor: monitor_service.clone(),
+                    redis: redis_pool.clone(),
+                },
+            )
+        });
     let sys_http_state = SysHttpState {
         cfg: cfg.clone(),
         redis_pool: redis_pool.clone(),
@@ -473,6 +501,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         system_log_service,
         monitor_service,
         observability_service: monitoring_client,
+        cluster_monitor_service,
     };
 
     let openapi_http_state = OpenApiHttpState {

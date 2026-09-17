@@ -28,6 +28,7 @@ pub struct SysHttpState {
     pub email_config: Arc<EmailConfig>,
     pub system_log_service: Arc<dyn SystemLogService>,
     pub monitor_service: Arc<dyn MonitorService>,
+    pub cluster_monitor_service: Arc<dyn domain_system::monitor::cluster::ClusterMonitorService>,
     pub observability_service: Arc<dyn domain_system::observability::ObservabilityService>,
 }
 

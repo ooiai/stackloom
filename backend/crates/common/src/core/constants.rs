@@ -62,3 +62,15 @@ pub const CACHE_SHARED_CTX_UID_SEGMENT: &str = ":uid:";
 pub const CACHE_OAUTH_CODE: &str = ":oauth:code:";
 /// Third-party provider CSRF state cache key prefix.
 pub const CACHE_OAUTH_PROVIDER_STATE: &str = ":oauth:pstate:";
+
+// Cluster monitoring shares the existing Redis pool; work and storage stay bounded.
+pub const CACHE_MONITOR_PREFIX: &str = ":monitor:v1:";
+pub const MONITOR_REPORT_SECS: u64 = 5;
+pub const MONITOR_OFFLINE_MS: u64 = 30_000;
+pub const MONITOR_SNAPSHOT_TTL_SECS: u64 = 60;
+pub const MONITOR_DIRECTORY_TTL_SECS: u64 = 86_400;
+pub const MONITOR_MAX_MEMBERS: usize = 512;
+pub const MONITOR_MAX_PAYLOAD_BYTES: usize = 131_072;
+pub const MONITOR_PAGE_SIZE: usize = 20;
+pub const MONITOR_IO_TIMEOUT_MS: u64 = 1_000;
+pub const MONITOR_DIRECTORY_CACHE_MS: u64 = 2_000;

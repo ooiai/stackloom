@@ -26,7 +26,11 @@ impl SystemMetricsCollector {
     /// A tuple of (SystemMetricsCollector, JoinHandle for the background task)
     /// The JoinHandle can be stored to ensure the task runs for the lifetime of the app
     pub fn new(start_time: Arc<std::time::Instant>) -> (Self, tokio::task::JoinHandle<()>) {
+        let source_id = neocrates::uuid::Uuid::new_v4().to_string();
         let latest_snapshot = Arc::new(tokio::sync::RwLock::new(SystemSnapshot {
+            source_id: source_id.clone(),
+            sampled_at_ms: 0,
+            sampled_at: None,
             cpu_usage: 0.0,
             cpu_count: 0,
             cpu_usage_cores: 0.0,
@@ -201,6 +205,12 @@ impl SystemMetricsCollector {
                 let load = System::load_average();
 
                 let snapshot = SystemSnapshot {
+                    source_id: source_id.clone(),
+                    sampled_at_ms: std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default()
+                        .as_millis() as u64,
+                    sampled_at: Some(std::time::Instant::now()),
                     cpu_usage,
                     cpu_count,
                     cpu_usage_cores,

@@ -2,6 +2,8 @@ use serde::Serialize;
 
 #[derive(Debug, Serialize)]
 pub struct SystemSnapshotResp {
+    pub source_id: String,
+    pub sampled_at_ms: u64,
     pub cpu_usage: f32,
     pub cpu_count: u32,
     pub cpu_usage_cores: f32,
@@ -175,4 +177,131 @@ pub struct MonitorMetricsResp {
     pub redis_stats: RedisStatsResp,
     pub database_stats: DatabaseStatsResp,
     pub gpu_stats: GpuStatsResp,
+}
+
+impl From<domain_system::SystemSnapshot> for SystemSnapshotResp {
+    fn from(snapshot: domain_system::SystemSnapshot) -> Self {
+        Self {
+            source_id: snapshot.source_id,
+            sampled_at_ms: snapshot.sampled_at_ms,
+            cpu_usage: snapshot.cpu_usage,
+            cpu_count: snapshot.cpu_count,
+            cpu_usage_cores: snapshot.cpu_usage_cores,
+            per_core_usage: snapshot.per_core_usage,
+            cpu_temp_celsius: snapshot.cpu_temp_celsius,
+            cpu_power_watts: snapshot.cpu_power_watts,
+            cpu_freq_mhz: snapshot.cpu_freq_mhz,
+            memory_used: snapshot.memory_used,
+            memory_total: snapshot.memory_total,
+            swap_used: snapshot.swap_used,
+            swap_total: snapshot.swap_total,
+            disk_used: snapshot.disk_used,
+            disk_total: snapshot.disk_total,
+            net_rx_bytes: snapshot.net_rx_bytes,
+            net_tx_bytes: snapshot.net_tx_bytes,
+            uptime_secs: snapshot.uptime_secs,
+            process_memory_bytes: snapshot.process_memory_bytes,
+            process_virtual_memory_bytes: snapshot.process_virtual_memory_bytes,
+            process_cpu_percent: snapshot.process_cpu_percent,
+            db_pool_size: snapshot.db_pool_size,
+            db_pool_idle: snapshot.db_pool_idle,
+            load_avg_1: snapshot.load_avg_1,
+            load_avg_5: snapshot.load_avg_5,
+            load_avg_15: snapshot.load_avg_15,
+            disk_read_speed: snapshot.disk_read_speed,
+            disk_write_speed: snapshot.disk_write_speed,
+            net_rx_speed: snapshot.net_rx_speed,
+            net_tx_speed: snapshot.net_tx_speed,
+            hostname: snapshot.hostname,
+            os_name: snapshot.os_name,
+            os_version: snapshot.os_version,
+            kernel_version: snapshot.kernel_version,
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct ClusterNodeResp {
+    pub id: String,
+    pub node_id: String,
+    pub instance_id: String,
+    pub run_id: String,
+    pub scope: &'static str,
+    pub last_seen_ms: u64,
+    pub online: bool,
+    pub conflict: bool,
+}
+
+impl From<domain_system::monitor::cluster::ClusterNode> for ClusterNodeResp {
+    fn from(node: domain_system::monitor::cluster::ClusterNode) -> Self {
+        use domain_system::monitor::cluster::CollectionScope;
+        Self {
+            id: node.id,
+            node_id: node.identity.node_id,
+            instance_id: node.identity.instance_id,
+            run_id: node.identity.run_id,
+            scope: match node.identity.scope {
+                CollectionScope::Application => "application",
+                CollectionScope::Host => "host",
+            },
+            last_seen_ms: node.last_seen_ms,
+            online: node.online,
+            conflict: node.conflict,
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct ClusterPoolResp {
+    pub size: u32,
+    pub idle: u32,
+    pub max: u32,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ClusterMetricsResp {
+    pub configured: bool,
+    pub available: bool,
+    pub environment: Option<String>,
+    pub cluster: Option<String>,
+    pub nodes: Vec<ClusterNodeResp>,
+    pub total: usize,
+    pub capacity_reached: bool,
+    pub selected: Option<ClusterNodeResp>,
+    pub snapshot: Option<SystemSnapshotResp>,
+    pub redis_pool: Option<ClusterPoolResp>,
+    pub sample_fresh: bool,
+    pub observed_at_ms: u64,
+}
+
+impl From<domain_system::monitor::cluster::ClusterMetrics> for ClusterMetricsResp {
+    fn from(value: domain_system::monitor::cluster::ClusterMetrics) -> Self {
+        let (snapshot, redis_pool) = value
+            .sample
+            .map(|s| {
+                (
+                    Some(s.snapshot.into()),
+                    s.redis_pool.map(|p| ClusterPoolResp {
+                        size: p.size,
+                        idle: p.idle,
+                        max: p.max,
+                    }),
+                )
+            })
+            .unwrap_or((None, None));
+        Self {
+            configured: value.configured,
+            available: value.available,
+            environment: value.environment,
+            cluster: value.cluster,
+            nodes: value.nodes.into_iter().map(Into::into).collect(),
+            total: value.total,
+            capacity_reached: value.capacity_reached,
+            selected: value.selected.map(Into::into),
+            snapshot,
+            redis_pool,
+            sample_fresh: value.sample_fresh,
+            observed_at_ms: value.observed_at_ms,
+        }
+    }
 }
