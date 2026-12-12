@@ -42,7 +42,7 @@ Changes to these directories and any files within them are allowed only through 
 - `frontend/packages/ui/src/components/ui/`
 - `frontend/packages/ui/src/components/tremor/`
 
-Do not manually add, edit, delete, rename, move, format, or regenerate files in these directories, or write to them through other commands, scripts, or tools. Use the allowed command only for components required by the authorized task and with the existing shared UI shadcn configuration. Consume existing components through supported public APIs; implement task-specific composition outside these directories. This restriction takes precedence over skill/rule guidance that permits shared component changes. A general feature, fix, or refactor request does not authorize other modification methods. Preserve any pre-existing changes in these directories.
+Do not manually add, edit, delete, rename, move, format, or regenerate files in these directories, or write to them through other commands, scripts, or tools. Run the permitted add command from `frontend/packages/ui/` for the required item with the existing `components.json`. See [shadcn installation](skills/frontend/rules/shadcn.md) and [ReUI composition](skills/frontend/rules/reui.md). Consume existing components through supported public APIs; implement task-specific composition outside these directories. This restriction takes precedence over skill/rule guidance that permits shared component changes. A general feature, fix, or refactor request does not authorize other modification methods. Preserve any pre-existing changes in these directories.
 
 ## Mandatory Plan Persistence (Critical)
 
@@ -77,12 +77,22 @@ Read the relevant entrypoint before writing or reviewing code, then only the rul
 | Database/schema/constraint/index design                  | [database design](skills/backend/rules/database-design.md), after backend entrypoint |
 | Web, H5, shared frontend packages or frontend deployment | [frontend](skills/frontend/SKILL.md)                                                 |
 | UI structure or interaction                              | [UI guidance](skills/frontend/UI-SKILL.md), then the owning app's rules              |
+| Cargo features, pnpm upgrades or version conflicts | [Rust dependencies](skills/backend/rules/dependencies.md) or [frontend dependencies](skills/frontend/rules/dependencies.md) |
+| Web/H5 URL, parent layout, search params or SSR | [routing](skills/frontend/rules/routing.md), [H5](skills/frontend/rules/h5.md) |
+| API contract, auth or shared transport | [HTTP](skills/backend/rules/api-http.md), [session isolation](skills/backend/rules/auth.md), [frontend clients](skills/frontend/rules/stores.md) |
+| Tables, filters, forms or shared UI | [ReUI](skills/frontend/rules/reui.md), [shadcn](skills/frontend/rules/shadcn.md), [presentation](skills/frontend/rules/topui.md) |
+| Upload, object reference, signed URL or storage browser | [storage across clients and server](skills/frontend/rules/storage.md) |
+| Metrics, cluster monitor, Grafana or Prometheus | [monitoring](skills/backend/rules/monitoring.md) |
 
-Topic navigation remains in the entrypoints. Common direct references: backend [auth](skills/backend/rules/auth.md), [SQLx](skills/backend/rules/sqlx.md), [concurrency](skills/backend/rules/concurrency.md); frontend [architecture](skills/frontend/rules/architecture.md), [H5](skills/frontend/rules/h5.md), [monorepo](skills/frontend/rules/monorepo.md), [runtime](skills/frontend/rules/runtime.md).
+## Follow the change through the system
+
+- For an endpoint, resolve the external URL through the app adapter and proxy to the Axum group and leaf. Check method, auth client, resource scope, request/response shape, persistence and every actual consumer. Use a representative positive and denied or invalid case for a changed access boundary.
+- For a page, trace the URL and layout through the feature public API, controller, request and cache. Decide which state must survive refresh, back/forward, tenant switch or logout. Verify that specific behavior using the owning client.
+- For a dependency change, identify the workspace and resolved version before choosing an API. The root CLI, `frontend/` pnpm workspace and `backend/` Cargo workspace have separate manifests and locks. Check enabled Cargo features, package exports and peer constraints for the code that will import it. Use official guidance matching that version. A docs or feature request alone does not imply a dependency upgrade.
 
 ## How to Use Skills
 
-`skills/` is the maintenance source. `.agents/skills/` contains Codex discovery copies: synchronize changed resources and check equality after edits. Read one copy, not both. `rules/*.md`, `UI-SKILL.md` and `UIDESGIN.md` are linked references, not independently discovered skills. Keep skill metadata concise with required `name` and `description`; do not use foreign tool metadata as a Codex permission mechanism.
+`skills/` is the maintenance source. `.agents/skills/` contains Codex discovery copies: synchronize changed resources and check equality after edits. Read one copy, not both. Both trees are currently Git-ignored. Check the local files directly when reviewing edits. A clean Git diff does not establish synchronization or distribution to another checkout. `rules/*.md`, `UI-SKILL.md` and `UIDESGIN.md` are linked references, not independently discovered skills. Keep skill metadata concise with required `name` and `description`; do not use foreign tool metadata as a Codex permission mechanism.
 
 Repository file paths in rule prose are relative to the repository root; Markdown rule links are relative to the document. Verify references before copying patterns. Current code determines actual behavior; documented constraints determine intended boundaries. If they conflict, identify the mismatch and fix only the authorized scope.
 
@@ -103,19 +113,17 @@ Reference commands below are choices, not a mandatory checklist. Run from the na
 | Web types, from `frontend`                                | `pnpm --filter @ooiai/stackloom-web typecheck`                                                 |
 | H5 types, from `frontend`                                 | `pnpm --filter @ooiai/stackloom-h5 typecheck`                                                  |
 | App messages/routes, from `frontend`                      | `pnpm --filter <app-package> check:messages`; `pnpm --filter <app-package> check:routes`       |
-| App/package boundary changes, from `frontend`             | `pnpm check:boundaries`; affected package `check:boundaries` if defined                        |
+| App/package boundary changes, from `frontend`             | `pnpm check:boundaries` and `pnpm check:architecture` for app and package checks                        |
 | Selected app/package tests, from `frontend`               | Inspect its `package.json`; use the relevant existing test or `pnpm --filter <package> test`   |
 | Build/production behavior when warranted, from `frontend` | `pnpm --filter <app-package> build`; H5 also has `test:production`                             |
 
 App package names are `@ooiai/stackloom-web` and `@ooiai/stackloom-h5`. Read engine/tool versions from `frontend/package.json`, not the root CLI package. Browser work should reuse sessions/services, exercise the changed interaction and the direct regression relevant to it, and record URL, viewport, actions and observed result. Never equate a screenshot or successful typecheck with persisted or authorized behavior.
 
-## Testing Execution Policy
-
-Choose checks from the changed contract and concrete risk, not from a fixed full-workspace checklist. Routine work does not mandate TDD, new tests, coverage inventories or browser acceptance. Preserve required CI/release gates and report any that remain unrun. No separate testing skill is currently maintained here; use the owning backend/frontend rule and the commands above.
+For cross-app work, `pnpm test:e2e` selects Web only. Use `pnpm test:e2e:h5` for mobile coverage. The standalone proxy test is `node --test scripts/production-api-proxy.test.mjs` from `frontend/`. For ordinary edits, choose the focused check that resolves the actual uncertainty. Record skipped live cases and known failures separately.
 
 ## Test Environments
 
-Configured values below were checked against repository files on 2026-09-13; live service availability and account access were not tested. Environment overrides take precedence.
+Configured values below were checked against repository files on 2026-12-12; live service availability and account access were not tested. Environment overrides take precedence.
 
 | Environment                       | Configured URL / endpoint                                           | Account or test-data source                                                                                                 |
 | --------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -123,7 +131,7 @@ Configured values below were checked against repository files on 2026-09-13; liv
 | Web/H5 configured development API | `https://stackloom.digidoug.tech`                                   | Both app `.env` files currently set this `VITE_STACKLOOM_BASE_URL`; obtain any live account from the user/environment owner |
 | Additional development hosts      | `admindev.ooiai.com` for Web; `h5dev.ooiai.com` for H5              | Documented in app READMEs and allowed-host config; DNS/proxy reachability is not verified                                   |
 
-Do not copy Lanningcloud test credentials into StackLoom or mistake E2E fixture passwords for real accounts. Keep credentials out of source, this document and frontend-exposed env variables. A local UI can call the configured remote API: inspect the resolved target before any test that writes data. Do not infer production access or destructive-test authorization from a listed host.
+Do not reuse credentials from other projects or mistake E2E fixture passwords for real accounts. Keep credentials out of source, this document and frontend-exposed env variables. A local UI can call the configured remote API: inspect the resolved target before any test that writes data. Do not infer production access or destructive-test authorization from a listed host.
 
 From `frontend/`, `pnpm dev:web` and `pnpm dev:h5` start the respective app. Each app owns `.env`, `.env.production`, `vite.config.ts` and its proxy configuration. `VITE_*` browser configuration is a build input; it differs from the Node production server's runtime environment. See [runtime rules](skills/frontend/rules/runtime.md).
 
@@ -137,7 +145,7 @@ From repository root:
 make server
 ```
 
-The current target first invokes `kill_process_on_port` with `SERVER_PORT` (default `6620`), using `kill -9` on existing listeners, then runs `cd backend && cargo run` in the foreground. Inspect and confirm ownership of the listener before using it; prefer reusing a suitable running service. `make web` and `make h5` have the same port-clearing behavior for their ports; direct app pnpm dev commands do not call this Makefile helper. The server target does not record a PID file, and this Makefile has no explicit `kill` or `restart` targets (its catch-all target may silently do nothing). Stop the task-owned foreground process with Ctrl-C; restart by running `make server` again when needed. For an existing background process, inspect its owner/command before stopping it; avoid broad process-name kills and preserve shared services.
+The current target first invokes `kill_process_on_port` with `SERVER_PORT` (default `6620`), using `kill -9` on existing listeners, then runs `cd backend && cargo run` in the foreground. Inspect and confirm ownership of the listener before using it; prefer reusing a suitable running service. `make web` and `make h5` have the same port-clearing behavior for their ports; direct app pnpm dev commands do not call this Makefile helper. `make kill` clears the configured backend port. `make restart` calls `kill` then `server`. These targets select by listening port, so verify ownership first. Stop a task-owned foreground process with Ctrl-C. Check the target definition before relying on an unfamiliar command because the Makefile catch-all accepts unknown names. For an existing background process, inspect its owner/command before stopping it; avoid broad process-name kills and preserve shared services.
 
 Backend startup loads configuration, initializes database/Redis, runs migrations and starts workers. Reuse an existing suitable service and verify the configured data target before starting another. Documentation work does not require startup. Keep frontend dev servers separate from app-owned Docker/Compose production serving.
 
@@ -153,13 +161,13 @@ Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 
 ### Backend
 
-domain contracts stay free of HTTP DTOs and infrastructure clients. Business SQL stays in infra repositories; app owns pool/migration SQLx setup. Tenant-owned access must check authenticated scope; global administration is a separate authorized use case. Multi-table invariants use a single transactional infra operation. Preserve dedicated junction modules. Internal IDs are `i64`; transport uses existing serde helpers and frontend IDs remain opaque strings. Use `AppError`/`AppResult` and existing business error keys. Auth uses opaque Redis sessions through `AuthHelper`, not JWT. Details live in backend rules.
+Domain contracts stay free of HTTP DTOs and infrastructure clients. Business SQL stays in infra repositories; app owns pool/migration SQLx setup. Tenant-owned access must check authenticated scope; global administration is a separate authorized use case. Multi-table invariants use a single transactional infra operation. Preserve dedicated junction modules. Internal IDs are `i64`; transport uses existing serde helpers and frontend IDs remain opaque strings. Use `AppError`/`AppResult` and existing business error keys. `AuthHelper` uses opaque Redis sessions scoped by the configured app client. Tenant and resource permissions apply independently. Details live in backend rules.
 
 Database/schema design follows [database-design.md](skills/backend/rules/database-design.md): explicit ownership/lifecycle, concurrent integrity, query-driven indexes, complete transactions and compatible rollout. Preserve necessary constraints; another project's foreign-key preference is not automatically applicable.
 
 ### Frontend
 
-both apps use `app`, `routes`, `widgets`, `features`, `entities`, `shared`. Imports flow downward; same-layer widget/feature/entity slices are isolated and external consumers use their public `index.ts`. Root route composition is the existing exception for importing app providers. Never import one app into another or app code into packages. Keep app policy, messages and runtime adapters app-local. Use declared package exports, not another package's source paths. Details and app differences live in frontend rules.
+Both apps use `app`, `routes`, `widgets`, `features`, `entities`, `shared`. Imports flow downward; same-layer widget/feature/entity slices are isolated and external consumers use their public `index.ts`. Root route composition is the existing exception for importing app providers. Never import one app into another or app code into packages. Keep app policy, messages and runtime adapters app-local. Use declared package exports, not another package's source paths. Details and app differences live in frontend rules.
 
 ## Business Error Keys
 
@@ -183,7 +191,7 @@ For a new key, add the backend constant and both `zh-CN/errors.json` and `en-US/
 ## Database and Migrations
 
 - Two startup migration sets share the configured database: `backend/migrations/basemigrate` then `backend/migrations/webmigrate`, both using `ignore-missing`.
-- Current operation-log schema is in `basemigrate`, despite domain/infra-web ownership; `webmigrate` currently contains a placeholder. Inspect history instead of choosing migration location from a crate name.
+- System, audit and operation logs use `basemigrate`. `webmigrate` currently contains a placeholder. Make defaults to `web`, so pass `MIGRATE_TARGET` explicitly. Inspect history instead of choosing migration location from a crate name.
 - Never edit existing migrations. Add `<timestamp>_<descriptive_snake_case>.sql`; `ignore-missing` does not bypass changed-file checksums.
 - Before adding permission seeds, read the existing `perms` naming and parent relationships. Use colon-separated hierarchical codes and explicit `parent_id` links; a code prefix alone does not create a tree. Follow [SQLx permission seeds](skills/backend/rules/sqlx.md#permission-seeds) for scope, compatibility and verification; do not copy menu codes or legacy anomalies as the rule.
 - Root Makefile exposes `make migrate-info MIGRATE_TARGET=base` and authorized `make migrate-run MIGRATE_TARGET=base`; use `web` for the other set. Verify `DATABASE_URL` target without exposing credentials before mutation.
@@ -196,10 +204,8 @@ For a new key, add the backend constant and both `zh-CN/errors.json` and `en-US/
 - Do not replace actual environment/interaction evidence with mock results, screenshots or compilation results.
 - Do not copy another project's framework, commands, credentials or database policy without verifying applicability.
 
-## Guidance Maintenance and Official Basis
+## Maintaining these instructions
 
-This guidance follows [GPT-6 Astra prompting best practices](https://developers.openai.com/api/docs/guides/latest-model#prompting-best-practices): audit conflicting instructions, preserve intent, avoid unnecessary approval pauses and calibrate verification. Skill structure/discovery follows [Codex skills](https://developers.openai.com/codex/skills); instruction layering follows [Codex AGENTS.md](https://developers.openai.com/codex/guides/agents-md). Sources checked 2026-09-11. These are prompting and format recommendations, not a repository certification or behavioral test result.
+Keep repository-wide decisions here. Put implementation details, examples, dependency caveats and targeted checks in the owning rule. Update both entrypoints when the same workflow crosses domains. Validate relative links, path and script names, then compare `skills/` with `.agents/skills/` using `diff -qr skills .agents/skills`. Check staged and unstaged changes for scope and whitespace. No application startup is needed to validate a documentation-only update.
 
-The Astra alignment applies to every entrypoint and rule. Keep real correctness constraints explicit; remove duplicated tutorials and unconditional workflows. Do not hardcode a model, reasoning level, tool whitelist or delegation requirement into business skills. Use tools and agent delegation only within the host's available capabilities and authorization.
-
-Lanningcloud's AGENTS/skills informed scope-based verification, progressive loading and ownership boundaries. Its Next.js layout, package names, application-session implementation and project-specific database policies are not StackLoom requirements.
+Use [Codex instruction discovery](https://developers.openai.com/codex/guides/agents-md) and [skill structure](https://developers.openai.com/codex/skills/) for format and loading behavior. Keep model selection and tool permissions out of business rules.

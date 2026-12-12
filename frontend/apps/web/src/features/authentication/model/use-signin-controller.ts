@@ -143,18 +143,6 @@ export function useSigninController() {
     []
   )
 
-  const validate = useCallback(() => {
-    const result = formSchema.safeParse(values)
-
-    if (result.success) {
-      setErrors({})
-      return true
-    }
-
-    setErrors(getSigninFormErrors(result.error))
-    return false
-  }, [formSchema, values])
-
   const submitSigninByCaptchaCode = useCallback(
     async (payload: SliderCaptcha) => {
       const nextTenants = await queryTenantsMutation.mutateAsync({
@@ -181,10 +169,18 @@ export function useSigninController() {
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault()
 
-      if (!validate()) {
+      const result = formSchema.safeParse(values)
+      if (!result.success) {
+        const fieldErrors = getSigninFormErrors(result.error)
+        setErrors(fieldErrors)
+        const firstInvalid = event.currentTarget.elements.namedItem(
+          fieldErrors.account ? "account" : "password"
+        )
+        if (firstInvalid instanceof HTMLInputElement) firstInvalid.focus()
         return
       }
 
+      setErrors({})
       setShowTenantDialog(false)
       setShowSlider(false)
 
@@ -195,7 +191,7 @@ export function useSigninController() {
 
       setShowSlider(true)
     },
-    [captchaSliderEnabled, buildSigninPayload, submitSigninByCaptchaCode, validate]
+    [captchaSliderEnabled, buildSigninPayload, submitSigninByCaptchaCode, formSchema, values]
   )
 
   const handleVerifySuccess = useCallback(
@@ -337,7 +333,7 @@ export function useSigninController() {
         const data = await oauthProviderApi.providerLogin(provider)
         window.location.href = data.redirect_url
       } catch {
-        toast.error(t("signin.oauth.loginError"))
+        toast.error(t("auth.signin.oauth.loginError"))
       }
     },
     [t]
