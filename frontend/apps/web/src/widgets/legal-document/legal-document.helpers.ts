@@ -17,7 +17,7 @@ export interface LegalDocument {
   homeLabel: string
   signinLabel: string
   companionLabel: string
-  companionHref: string
+  companionHref: "/terms" | "/privacy"
   sections: LegalSection[]
 }
 

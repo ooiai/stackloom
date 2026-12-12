@@ -13,6 +13,7 @@ import {
 import type { TranslateFn } from "@/shared/i18n/messages"
 import { formatDateTimeAt } from "@/shared/lib/date/time"
 import type { TenantData } from "@/features/tenant-management/api/tenant.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   ArrowRightIcon,
@@ -42,7 +43,7 @@ export function createTenantColumns({
   onOpenAddChild: (parentId: string) => void
   onOpenEdit: (tenant: TenantData) => void
   onDelete: (tenant: TenantData) => void
-}): ColumnDef<TenantData>[] {
+}): ColumnDef<DataGridFeatures, TenantData>[] {
   return [
     {
       accessorKey: "name",

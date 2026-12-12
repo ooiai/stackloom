@@ -3,14 +3,13 @@
 import { useMemo } from "react"
 
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, dataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { useI18n } from "@/shared/i18n/provider"
 import {
-  getCoreRowModel,
-  useReactTable,
+  useTable,
   type PaginationState,
 } from "@tanstack/react-table"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
@@ -91,15 +90,15 @@ export function StoragePageContainer({
     [onCopyKey, onCopyUrl, onOpenDetail, onPreview, t]
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
+    manualPagination: true,
     columns,
     data: items,
     getRowId: (row) => row.id,
     state: {
       pagination,
     },
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (

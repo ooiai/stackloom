@@ -5,13 +5,13 @@ import { useMemo, useState } from "react"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { createOAuthClientColumns } from "@/features/oauth-client-management/ui/oauth-clients-page-columns"
 import { OAuthClientsPageHeader } from "@/features/oauth-client-management/ui/oauth-clients-page-header"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, dataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridPagination } from "@ooiai/stackloom-ui/components/reui/data-grid-pagination"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Input } from "@ooiai/stackloom-ui/components/ui/input"
 import type { OAuthClientData } from "@/features/oauth-client-management/api/oauth-client.contracts"
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { useTable } from "@tanstack/react-table"
 import { useI18n } from "@/shared/i18n/provider"
 import type { PaginationState } from "@tanstack/react-table"
 import { SearchIcon } from "lucide-react"
@@ -71,8 +71,8 @@ export function OAuthClientsPageContainer({
     columns.map((column) => String(column.id))
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
     columns,
     data: clients,
     pageCount: Math.max(1, Math.ceil(total / pagination.pageSize)),
@@ -88,7 +88,6 @@ export function OAuthClientsPageContainer({
         typeof updater === "function" ? updater(pagination) : updater
       onPaginationChange(nextPagination)
     },
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (

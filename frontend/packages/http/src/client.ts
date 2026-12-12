@@ -272,37 +272,40 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
     }
   )
 
+  // The response interceptor unwraps JSON payloads before Axios resolves.
+  const payload = <T>(request: Promise<unknown>) => request as Promise<T>
+
   const get = async <T>(
     url: string,
     params?: unknown,
     config?: HttpRequestConfig
   ): Promise<T> =>
-    instance.get<T, T>(url, {
+    payload<T>(instance.get(url, {
       params,
       ...config,
       headers: AxiosHeaders.from({
         "Content-Type": ContentType.json,
         ...(config?.headers as AxiosRequestHeaders | undefined),
       }),
-    })
+    }))
 
   const post = async <T>(
     url: string,
     data?: unknown,
     config?: HttpRequestConfig
-  ): Promise<T> => instance.post<T, T>(url, data, config)
+  ): Promise<T> => payload<T>(instance.post(url, data, config))
 
   const put = async <T>(
     url: string,
     data?: unknown,
     config?: HttpRequestConfig
-  ): Promise<T> => instance.put<T, T>(url, data, config)
+  ): Promise<T> => payload<T>(instance.put(url, data, config))
 
   const del = async <T>(
     url: string,
     params?: unknown,
     config?: HttpRequestConfig
-  ): Promise<T> => instance.delete<T, T>(url, { params, ...config })
+  ): Promise<T> => payload<T>(instance.delete(url, { params, ...config }))
 
   const sseTransport = createSseTransport({
     baseURL: runtime.baseURL,
@@ -324,7 +327,7 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
     ): Promise<T> => {
       const formData = new FormData()
       formData.append("file", file)
-      return instance.post<T, T>(url, formData, {
+      return payload<T>(instance.post(url, formData, {
         ...options,
         headers: {
           "Content-Type": ContentType.upload,
@@ -332,7 +335,7 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
           ...options.headers,
         },
         onUploadProgress: (event) => options.onProgress?.(event),
-      })
+      }))
     },
     download: async (
       url: string,
@@ -365,7 +368,7 @@ export function createHttpClient(runtime: HttpRuntime): HttpRuntimeClient {
       for (const [key, value] of Object.entries(pathParams)) {
         resolvedPath = resolvedPath.replace(`:${key}`, String(value))
       }
-      return instance.get<T, T>(resolvedPath, config)
+      return payload<T>(instance.get(resolvedPath, config))
     },
     cancelAllRequests: () => {
       pendingRequests.forEach((cancel) => cancel())

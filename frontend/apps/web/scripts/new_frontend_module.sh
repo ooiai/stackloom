@@ -8,16 +8,18 @@ Create a frontend module scaffold based on the current project structure.
 
 Usage:
   sh frontend/apps/web/scripts/new_frontend_module.sh p=admin table=users
-  sh frontend/apps/web/scripts/new_frontend_module.sh p=admin table=tenants entity=tenant Entity=Tenant
+  sh frontend/apps/web/scripts/new_frontend_module.sh p=admin/upms table=tenants entity=tenant Entity=Tenant
 
 Supported params:
-  p=admin          Route group name, used as src/routes/_<p>.<table>.tsx
+  p=admin          Layout group with optional subdirectories, used as src/routes/_<p>/<table>.tsx
   table=users      Plural module name
   entity=user      Singular snake_case name, optional
   Entity=User      Singular PascalCase name, optional
 
 Generated files:
-  frontend/apps/web/src/routes/_<p>.<table>.tsx
+  frontend/apps/web/src/routes/_<p>/<table>.tsx
+  frontend/apps/web/src/features/<entity>-management/index.ts
+  frontend/apps/web/src/features/<entity>-management/ui/<Entity>sPage.tsx
   frontend/apps/web/src/features/<entity>-management/ui/<Entity>Form.tsx
   frontend/apps/web/src/features/<entity>-management/ui/<Entity>Table.tsx
   frontend/apps/web/src/features/<entity>-management/ui/<Entity>Dialog.tsx
@@ -26,7 +28,7 @@ Generated files:
   frontend/apps/web/src/features/<entity>-management/api/<entity>.contracts.ts
 
 Notes:
-  - Existing files are not overwritten
+  - Existing files are not overwritten; a missing page export is appended to the feature index
   - This script only creates scaffold skeletons
   - You should manually fill fields, columns, request details, menus, and permissions
 EOF
@@ -76,9 +78,9 @@ if [ -z "$table" ]; then
 fi
 
 case "$p" in
-  *[!a-zA-Z0-9_-]*|"")
+  /*|*/|*//*|*[!a-zA-Z0-9_/-]*|"")
     echo "[error] invalid p: $p" >&2
-    echo "[hint] only letters, digits, underscore, and dash are allowed" >&2
+    echo "[hint] use slash-separated names containing letters, digits, underscore, or dash" >&2
     exit 1
     ;;
 esac
@@ -156,13 +158,15 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 FRONTEND_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 ROOT_DIR=$(CDPATH= cd -- "$FRONTEND_DIR/../.." && pwd)
 
-ROUTES_DIR="$FRONTEND_DIR/src/routes"
+ROUTES_DIR="$FRONTEND_DIR/src/routes/_${p}"
 FEATURE_DIR="$FRONTEND_DIR/src/features/${entity}-management"
 UI_DIR="$FEATURE_DIR/ui"
 MODEL_DIR="$FEATURE_DIR/model"
 API_DIR="$FEATURE_DIR/api"
 
-PAGE_FILE="$ROUTES_DIR/_${p}.${table}.tsx"
+PAGE_FILE="$ROUTES_DIR/${table}.tsx"
+VIEW_FILE="$UI_DIR/${Entity}sPage.tsx"
+INDEX_FILE="$FEATURE_DIR/index.ts"
 FORM_FILE="$UI_DIR/${Entity}Form.tsx"
 TABLE_FILE="$UI_DIR/${Entity}Table.tsx"
 DIALOG_FILE="$UI_DIR/${Entity}Dialog.tsx"
@@ -192,12 +196,23 @@ create_if_missing() {
 
 write_page() {
   cat > "$PAGE_FILE" <<EOF
+import { createFileRoute } from "@tanstack/react-router"
+import { ${Entity}sPage } from "@/features/${entity}-management"
+
+export const Route = createFileRoute("/_${p}/${table}")({
+  component: ${Entity}sPage,
+})
+EOF
+}
+
+write_view() {
+  cat > "$VIEW_FILE" <<EOF
 "use client"
 
-import { ${Entity}Dialog } from "@/features/${entity}-management/ui/${Entity}Dialog"
-import { ${Entity}Table } from "@/features/${entity}-management/ui/${Entity}Table"
+import { ${Entity}Dialog } from "./${Entity}Dialog"
+import { ${Entity}Table } from "./${Entity}Table"
 
-export default function ${Entity}sPage() {
+export function ${Entity}sPage() {
   return (
     <div className="flex flex-col gap-6 p-6">
       <div className="space-y-2">
@@ -520,8 +535,21 @@ export interface Paginate${Entity}Resp {
 EOF
 }
 
-if create_if_missing "$PAGE_FILE"; then
+if create_if_missing "$VIEW_FILE"; then
+  write_view
+fi
+
+if create_if_missing "$INDEX_FILE"; then
+  printf 'export { %ssPage } from "./ui/%ssPage"\n' "$Entity" "$Entity" > "$INDEX_FILE"
+elif ! grep -qw "${Entity}sPage" "$INDEX_FILE"; then
+  printf '\nexport { %ssPage } from "./ui/%ssPage"\n' "$Entity" "$Entity" >> "$INDEX_FILE"
+fi
+
+if [ -f "$ROUTES_DIR/$table/route.tsx" ]; then
+  echo "[skip] route already exists: $ROUTES_DIR/$table/route.tsx"
+elif create_if_missing "$PAGE_FILE"; then
   write_page
+  echo "[next] add the new public URL to route-manifest.json"
 fi
 
 if create_if_missing "$FORM_FILE"; then

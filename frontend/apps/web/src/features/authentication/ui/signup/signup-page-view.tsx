@@ -1,5 +1,6 @@
 "use client"
 
+import { Link as RouterLink } from "@tanstack/react-router"
 import Link from "@/shared/routing/link"
 
 import type { VerifyParam } from "rc-slider-captcha"
@@ -198,19 +199,19 @@ export function SignupPageView({
 
             <div className="text-center text-xs text-balance text-muted-foreground">
               {t("auth.signup.agreementPrefix")}{" "}
-              <Link
+              <RouterLink
                 className="text-primary underline underline-offset-4"
-                href="/terms"
+                to="/terms"
               >
                 {t("auth.signup.terms")}
-              </Link>{" "}
+              </RouterLink>{" "}
               {t("auth.signup.and")}{" "}
-              <Link
+              <RouterLink
                 className="text-primary underline underline-offset-4"
-                href="/privacy"
+                to="/privacy"
               >
                 {t("auth.signup.privacy")}
-              </Link>
+              </RouterLink>
             </div>
           </FieldGroup>
         </form>

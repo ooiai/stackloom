@@ -8,6 +8,7 @@ import {
 } from "@ooiai/stackloom-ui/components/topui/layout-width-toggle"
 import { useCurrentMenus } from "../model/use-current-menus"
 import { useHeaderContext } from "@/entities/account"
+import { Link as RouterLink } from "@tanstack/react-router"
 import Link from "@/shared/routing/link"
 import { usePathname } from "@/shared/routing/navigation"
 import { first } from "lodash-es"
@@ -298,7 +299,7 @@ export default function BaseHeader({
           </div>
 
           <div className="flex min-w-0 items-center gap-6">
-            <Link href="/" className="text-primary hover:text-primary/90">
+            <RouterLink to="/" className="text-primary hover:text-primary/90">
               <div className="flex items-center gap-3">
                 <div className="flex shrink-0 items-center justify-center text-primary">
                   <Image
@@ -315,7 +316,7 @@ export default function BaseHeader({
                   </p>
                 </div>
               </div>
-            </Link>
+            </RouterLink>
 
             <AdminNavBar data={trees} pathname={pathname} />
           </div>

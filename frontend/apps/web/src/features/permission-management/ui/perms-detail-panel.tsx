@@ -4,14 +4,13 @@ import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { PermStatusBadge } from "@/features/permission-management/ui/perm-status-badge"
 import type { PermTreeNode } from "@/features/permission-management/lib/permission.helpers"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, type DataGridTableInstance } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 import { useI18n } from "@/shared/i18n/provider"
 import type { PermData } from "@/features/permission-management/api/permission.contracts"
-import type { Table } from "@tanstack/react-table"
 import {
   ChevronRightIcon,
   Edit3Icon,
@@ -29,7 +28,7 @@ interface PermsDetailPanelProps {
   selectedNode: PermTreeNode | null
   breadcrumb: PermTreeNode[]
   childItems: PermData[]
-  table: Table<PermData>
+  table: DataGridTableInstance<PermData>
   isFetching: boolean
   onSelectNode: (id: string | null) => void
   onOpenEdit: (perm: PermData) => void

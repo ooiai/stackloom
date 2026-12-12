@@ -2,7 +2,6 @@
   "extends": "@ooiai/stackloom-typescript-config/tanstack-start.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }

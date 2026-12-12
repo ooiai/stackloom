@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "@/shared/routing/link"
+import { Link } from "@tanstack/react-router"
 import type { VerifyParam } from "rc-slider-captcha"
 
 import { AuthPageShell } from "@/features/authentication/ui/auth-page-shell"
@@ -87,14 +87,14 @@ export function SigninPageView({
             {t("auth.signin.agreementPrefix")}{" "}
             <Link
               className="text-primary underline underline-offset-4"
-              href="/terms"
+              to="/terms"
             >
               {t("auth.signin.userAgreement")}
             </Link>{" "}
             {t("auth.signin.and")}{" "}
             <Link
               className="text-primary underline underline-offset-4"
-              href="/privacy"
+              to="/privacy"
             >
               {t("auth.signin.privacyPolicy")}
             </Link>

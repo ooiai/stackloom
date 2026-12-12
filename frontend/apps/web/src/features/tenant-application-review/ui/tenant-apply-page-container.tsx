@@ -7,13 +7,13 @@ import type { TenantApplyFilterValue } from "@/features/tenant-application-revie
 import { createTenantApplyColumns } from "@/features/tenant-application-review/ui/tenant-apply-page-columns"
 import { TenantApplyPageFilters } from "@/features/tenant-application-review/ui/tenant-apply-page-filters"
 import { TenantApplyPageHeader } from "@/features/tenant-application-review/ui/tenant-apply-page-header"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, dataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridPagination } from "@ooiai/stackloom-ui/components/reui/data-grid-pagination"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { type Filter } from "@ooiai/stackloom-ui/components/reui/filters"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import type { TenantApplyData } from "@/features/tenant-application-review/api/tenant-application.contracts"
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { useTable } from "@tanstack/react-table"
 import { useI18n } from "@/shared/i18n/provider"
 
 interface TenantApplyPageViewProps {
@@ -59,8 +59,8 @@ export function TenantApplyPageView({
     columns.map((column) => String(column.id))
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
     columns,
     data: items,
     pageCount: Math.max(1, Math.ceil(total / pagination.pageSize)),
@@ -76,7 +76,6 @@ export function TenantApplyPageView({
         typeof updater === "function" ? updater(pagination) : updater
       onPaginationChange(nextPagination)
     },
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (

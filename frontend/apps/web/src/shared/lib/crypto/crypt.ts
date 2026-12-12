@@ -63,7 +63,7 @@ class CryptUtil {
 
   // Decompress data
   decompressData = (data: any) => {
-    return inflate(data, { to: "string" })
+    return inflate(data, { toText: true })
   }
 
   binaryStringToUint8Array = (binaryString: string): Uint8Array => {
@@ -82,7 +82,7 @@ class CryptUtil {
     const compressed = new Uint8Array(data)
     // console.log("compressed", compressed);
     // Decompress data
-    const decompressed = inflate(compressed, { to: "string" })
+    const decompressed = inflate(compressed, { toText: true })
     // console.log("decompressed", decompressed);
     // Use separator to parse out key, IV, and encrypted data
     const [keyHex, ivHex, encryptedHex] = decompressed.split(":") as [

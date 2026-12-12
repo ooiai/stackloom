@@ -1,3 +1,4 @@
+import { Link as RouterLink } from "@tanstack/react-router"
 import Link from "@/shared/routing/link"
 
 import { CheckCircle2Icon } from "lucide-react"
@@ -83,9 +84,9 @@ export function SignupSuccessState({
               : "auth.signup.success.goSignin"
           )}
         </Link>
-        <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <RouterLink to="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
           {t("auth.signup.success.goHome")}
-        </Link>
+        </RouterLink>
       </div>
     </div>
   )

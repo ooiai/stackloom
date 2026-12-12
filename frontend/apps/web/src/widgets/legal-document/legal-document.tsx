@@ -1,4 +1,4 @@
-import Link from "@/shared/routing/link"
+import { Link } from "@tanstack/react-router"
 
 import { buttonVariants } from "@ooiai/stackloom-ui/components/ui/button"
 import type { LegalDocument } from "./legal-document.helpers"
@@ -26,13 +26,13 @@ export function LegalPageView({ document }: LegalPageViewProps) {
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Link href="/" className={buttonVariants({ variant: "outline" })}>
+          <Link to="/" className={buttonVariants({ variant: "outline" })}>
             {document.homeLabel}
           </Link>
-          <Link href="/signin" className={buttonVariants({ variant: "outline" })}>
+          <Link to="/signin" className={buttonVariants({ variant: "outline" })}>
             {document.signinLabel}
           </Link>
-          <Link href={document.companionHref} className={buttonVariants()}>
+          <Link to={document.companionHref} className={buttonVariants()}>
             {document.companionLabel}
           </Link>
         </div>

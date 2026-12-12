@@ -10,6 +10,13 @@ import type { Theme } from "@ooiai/stackloom-ui/providers/theme-provider"
 import type { UserProfileData } from "../api/account.contracts"
 import { resolveH5ObjectUrl } from "@/shared/api/object-storage"
 
+import { useAccountController } from "../model/use-account-controller"
+
+export function AccountPage() {
+  const { view } = useAccountController()
+  return <AccountPageView {...view} />
+}
+
 interface AccountPageViewProps {
   profile: UserProfileData | null
   isLoading: boolean

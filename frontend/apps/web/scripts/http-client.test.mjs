@@ -43,6 +43,7 @@ describe("HTTP SSE transport", () => {
     vite = await createServer({
       appType: "custom",
       configFile: false,
+      envDir: false,
       root: process.cwd(),
       optimizeDeps: { noDiscovery: true },
       resolve: { alias: { "@": path.join(process.cwd(), "src") } },
@@ -69,7 +70,7 @@ describe("HTTP SSE transport", () => {
     await connection.start()
     const eventSource = FakeEventSource.instances.at(-1)
     assert.ok(eventSource)
-    assert.equal(eventSource.url, "https://stackloom.example.test/events")
+    assert.equal(eventSource.url, "https://stackloom.example.test/events?clientId=STACKLOOM_WEB")
 
     eventSource.onopen?.()
     eventSource.emitMessage('{"kind":"ready"}')

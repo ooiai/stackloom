@@ -1,3 +1,4 @@
+import type { RegisteredRouter } from "@tanstack/react-router"
 import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
 
 export enum STORAGE_ENUM {
@@ -24,17 +25,17 @@ export enum API_ENUM {
   REFRESH_TOKEN = "/apiv1/auth/signin/refresh_token",
 }
 
-export enum ROUTER_ENUM {
-  HOME = "/",
-  DASHBOARD = "/dashboard",
-  MEMBER = "/member",
-  NOTIFICATIONS = "/notifications",
-  TOOLS_NOTIFICATIONS = "/tools/notifications",
-  TOOLS_NOTIFICATION_INBOX = "/tools/notifications/inbox",
-  SIGNIN = "/signin",
-  SIGNUP = "/signup",
-  PRICING = "/pricing",
-}
+export const ROUTER_ENUM = {
+  HOME: "/",
+  DASHBOARD: "/dashboard",
+  MEMBER: "/member",
+  NOTIFICATIONS: "/notifications",
+  TOOLS_NOTIFICATIONS: "/tools/notifications",
+  TOOLS_NOTIFICATION_INBOX: "/tools/notifications/inbox",
+  SIGNIN: "/signin",
+  SIGNUP: "/signup",
+  PRICING: "/pricing",
+} as const satisfies Record<string, keyof RegisteredRouter["routesByPath"]>
 
 export enum OSS_ENUM {
   IMAGES = "images",

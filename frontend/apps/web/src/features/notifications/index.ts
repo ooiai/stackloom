@@ -11,3 +11,4 @@ export { useNotificationInboxController } from "./model/use-notification-inbox-c
 export { useNotificationsController } from "./model/use-notifications-controller"
 export { useWebNotificationsController } from "./model/use-web-notifications-controller"
 export type { NotificationBellData } from "./model/use-notification-bell"
+export { NotificationsPage } from "./ui/admin/notifications-page"

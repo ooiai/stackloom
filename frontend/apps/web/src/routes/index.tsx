@@ -13,11 +13,7 @@ function HomeRoute() {
 
   useEffect(() => {
     if (!isLoading) {
-      const go = navigate as unknown as (options: {
-        to: string
-        replace?: boolean
-      }) => Promise<unknown>
-      void go({
+      void navigate({
         to: isAuthenticated ? ROUTER_ENUM.DASHBOARD : ROUTER_ENUM.SIGNIN,
         replace: true,
       })

@@ -5,6 +5,13 @@ import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 
 import type { NotificationViewModel } from "../lib/notification.helpers"
 
+import { useNotificationsController } from "../model/use-notifications-controller"
+
+export function NotificationsPage() {
+  const { view } = useNotificationsController()
+  return <NotificationsPageView {...view} />
+}
+
 interface NotificationsPageViewProps {
   items: NotificationViewModel[]
   total: number

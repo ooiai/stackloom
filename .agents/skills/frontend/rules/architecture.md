@@ -19,7 +19,7 @@ Each layer may use lower layers. `routes/__root.tsx` importing app providers/sty
 
 Before adding a path, helper or public export, inspect the owning slice and reuse its exact existing names where semantics match. Do not invent a synonymous hook or duplicate API because an example uses another name.
 
-Web routes live in `frontend/apps/web/src/routes/` with `_auth`, `_admin`, `_member` and public routes. H5 has its own route files and mobile shell. TanStack route files own route declarations, search/loader metadata and composition; feature views/controllers own business interaction. Do not require exactly one hook or one rendered component: existing users routes also compose mutate sheets and assignment dialogs.
+Both apps group routes under their own `src/routes/`. Web groups `_auth`, `_admin` and `_member`. H5 groups its mobile shell under `_authenticated` and exposes signin at the root. Use `route.tsx` for an existing parent layout and single files for leaves. Route modules own search validation, loaders, redirects and layout outlets. Keep a single feature’s page, sheets and dialogs together in its exported page component. Simple routes can compose views directly. Use typed router destinations for fixed Web links and the URL adapter for runtime-provided links.
 
 Feature slices use `api/` for requests/contracts, `model/` for state/controller hooks, `ui/` for views and `lib/` for private pure helpers when needed. Do not create empty folders or fixed file counts. Existing examples:
 

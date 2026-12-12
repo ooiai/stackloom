@@ -14,6 +14,7 @@ import {
 } from "@ooiai/stackloom-ui/components/ui/dropdown-menu"
 import type { TranslateFn } from "@/shared/i18n/messages"
 import type { RoleData } from "@/features/role-management/api/role.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   ArrowRightIcon,
@@ -53,7 +54,7 @@ export function createRoleColumns({
   onDelete: (role: RoleData) => void
   onOpenAssignMenus: (role: RoleData) => void
   onOpenAssignPerms: (role: RoleData) => void
-}): ColumnDef<RoleData>[] {
+}): ColumnDef<DataGridFeatures, RoleData>[] {
   return [
     {
       accessorKey: "name",

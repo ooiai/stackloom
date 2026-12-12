@@ -12,7 +12,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react"
-import { useRouter } from "@/shared/routing/navigation"
+import { useNavigate } from "@tanstack/react-router"
 
 import type { NotificationBellData } from "@/features/notifications"
 import { AccountSettingsDialog } from "@/features/account-management"
@@ -48,7 +48,7 @@ export function NavUser({
   notificationBellData: NotificationBellData
 }) {
   const { isMobile } = useSidebar()
-  const router = useRouter()
+  const navigate = useNavigate()
   const { t } = useI18n()
   const dialog = useAlertDialog()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -97,12 +97,12 @@ export function NavUser({
 
   function handleOpenPricing() {
     setMenuOpen(false)
-    router.push(ROUTER_ENUM.PRICING)
+    navigate({ to: ROUTER_ENUM.PRICING, search: {} })
   }
 
   function handleOpenMembers() {
     setMenuOpen(false)
-    router.push(ROUTER_ENUM.MEMBER)
+    navigate({ to: ROUTER_ENUM.MEMBER, search: {} })
   }
 
   function handleOpenChangePassword() {
@@ -120,7 +120,7 @@ export function NavUser({
 
   function handleOpenNotifications() {
     setMenuOpen(false)
-    router.push(ROUTER_ENUM.NOTIFICATIONS)
+    navigate({ to: ROUTER_ENUM.NOTIFICATIONS, search: {} })
   }
 
   return (

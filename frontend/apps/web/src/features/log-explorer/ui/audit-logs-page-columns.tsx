@@ -13,6 +13,7 @@ import {
 import type { TranslateFn } from "@/shared/i18n/messages"
 import { formatDateTimeAt } from "@/shared/lib/date/time"
 import type { AuditLogData } from "@/features/log-explorer/api/log.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import { EllipsisIcon, EyeIcon } from "lucide-react"
 
@@ -24,7 +25,7 @@ interface CreateAuditLogColumnsOptions {
 export function createAuditLogColumns({
   t,
   onOpenDetail,
-}: CreateAuditLogColumnsOptions): ColumnDef<AuditLogData>[] {
+}: CreateAuditLogColumnsOptions): ColumnDef<DataGridFeatures, AuditLogData>[] {
   return [
     {
       accessorKey: "target_type",

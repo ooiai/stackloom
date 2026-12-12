@@ -10,6 +10,7 @@ import {
 } from "@ooiai/stackloom-ui/components/ui/dropdown-menu"
 import type { TranslateFn } from "@/shared/i18n/messages"
 import { formatDateTimeAt } from "@/shared/lib/date/time"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import { CopyIcon, EllipsisIcon, EyeIcon, ImageIcon } from "lucide-react"
 import type { StorageRowData } from "@/features/storage-browser/lib/storage.helpers"
@@ -29,7 +30,7 @@ export function createStorageColumns({
   onCopyKey,
   onCopyUrl,
   onPreview,
-}: CreateStorageColumnsOptions): ColumnDef<StorageRowData>[] {
+}: CreateStorageColumnsOptions): ColumnDef<DataGridFeatures, StorageRowData>[] {
   return [
     {
       accessorKey: "key",

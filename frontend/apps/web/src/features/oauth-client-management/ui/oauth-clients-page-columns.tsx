@@ -13,6 +13,7 @@ import {
 } from "@ooiai/stackloom-ui/components/ui/dropdown-menu"
 import type { TranslateFn } from "@/shared/i18n/messages"
 import type { OAuthClientData } from "@/features/oauth-client-management/api/oauth-client.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Edit3Icon, EllipsisIcon, KeyRoundIcon, Trash2Icon } from "lucide-react"
 
@@ -35,8 +36,8 @@ export function createOAuthClientColumns({
   onOpenEdit,
   onRotateSecret,
   onDelete,
-}: CreateOAuthClientColumnsOptions): ColumnDef<OAuthClientData>[] {
-  const columns: ColumnDef<OAuthClientData>[] = [
+}: CreateOAuthClientColumnsOptions): ColumnDef<DataGridFeatures, OAuthClientData>[] {
+  const columns: ColumnDef<DataGridFeatures, OAuthClientData>[] = [
     {
       accessorKey: "name",
       id: "name",

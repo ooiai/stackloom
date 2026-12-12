@@ -5,15 +5,14 @@ import { useMemo, useState } from "react"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { ManagementPageHeader } from "@ooiai/stackloom-ui/components/topui/management-page-header"
 import { MetricCard } from "@ooiai/stackloom-ui/components/topui/metric-card"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridPagination } from "@ooiai/stackloom-ui/components/reui/data-grid-pagination"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { useI18n } from "@/shared/i18n/provider"
 import {
-  getCoreRowModel,
-  useReactTable,
+  useTable,
   type ColumnDef,
   type PaginationState,
 } from "@tanstack/react-table"
@@ -34,7 +33,7 @@ interface LogListPageViewProps<TData extends { id: string }> {
   emptyDescription: string
   metrics: MetricValue[]
   filters: React.ReactNode
-  columns: ColumnDef<TData>[]
+  columns: ColumnDef<DataGridFeatures, TData>[]
   items: TData[]
   total: number
   isFetching: boolean
@@ -70,8 +69,8 @@ export function LogListPageView<TData extends { id: string }>({
     [pagination.pageSize, total]
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
     columns,
     data: items,
     pageCount,
@@ -88,7 +87,6 @@ export function LogListPageView<TData extends { id: string }>({
 
       onPaginationChange(nextPagination)
     },
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (

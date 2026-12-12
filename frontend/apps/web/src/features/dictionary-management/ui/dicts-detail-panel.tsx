@@ -4,14 +4,13 @@ import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import type { DictTreeNode } from "@/features/dictionary-management/lib/dictionary.helpers"
 import { DictStatusBadge } from "@/features/dictionary-management/ui/dict-status-badge"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, type DataGridTableInstance } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 import { useI18n } from "@/shared/i18n/provider"
 import type { DictData } from "@/features/dictionary-management/api/dictionary.contracts"
-import type { Table } from "@tanstack/react-table"
 import {
   ChevronRightIcon,
   Edit3Icon,
@@ -29,7 +28,7 @@ interface DictsDetailPanelProps {
   selectedNode: DictTreeNode | null
   breadcrumb: DictTreeNode[]
   childItems: DictData[]
-  table: Table<DictData>
+  table: DataGridTableInstance<DictData>
   isFetching: boolean
   onSelectNode: (id: string | null) => void
   onOpenEdit: (dict: DictData) => void

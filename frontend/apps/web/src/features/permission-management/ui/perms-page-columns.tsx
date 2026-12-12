@@ -14,6 +14,7 @@ import {
 } from "@ooiai/stackloom-ui/components/ui/dropdown-menu"
 import type { TranslateFn } from "@/shared/i18n/messages"
 import type { PermData } from "@/features/permission-management/api/permission.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   ArrowRightIcon,
@@ -48,7 +49,7 @@ export function createPermColumns({
   onOpenEdit: (perm: PermData) => void
   onOpenCopy: (perm: PermData) => void
   onDelete: (perm: PermData) => void
-}): ColumnDef<PermData>[] {
+}): ColumnDef<DataGridFeatures, PermData>[] {
   return [
     {
       accessorKey: "name",

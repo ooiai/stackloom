@@ -9,7 +9,8 @@ import { TenantsTreeSidebar } from "@/features/tenant-management/ui/tenants-tree
 import type { TenantTreeNode } from "@/features/tenant-management/lib/tenant.helpers"
 import { useI18n } from "@/shared/i18n/provider"
 import type { TenantData } from "@/features/tenant-management/api/tenant.contracts"
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { dataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { useTable } from "@tanstack/react-table"
 
 interface TenantsPageViewProps {
   permissions: {
@@ -103,12 +104,12 @@ export function TenantsPageView({
     [onDelete, onOpenAddChild, onOpenEdit, onSelectNode, permissions, t]
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
+    manualPagination: true,
     columns,
     data: children,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (

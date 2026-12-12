@@ -88,7 +88,7 @@ function decryptRequest(data: unknown): unknown {
   assert.ok(data instanceof Uint8Array || data instanceof ArrayBuffer)
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data)
   const [keyHex, ivHex, encryptedHex] = inflate(bytes, {
-    to: "string",
+    toText: true,
   }).split(":")
   const decrypted = CryptoJS.AES.decrypt(
     CryptoJS.lib.CipherParams.create({

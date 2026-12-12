@@ -2,7 +2,7 @@
 
 import { navigateTo } from "@/shared/routing/navigation-runtime"
 import { Bell, ChevronLeft, ChevronRight } from "lucide-react"
-import { useRouter } from "@/shared/routing/navigation"
+import { useNavigate } from "@tanstack/react-router"
 
 import { ManagementPageHeader } from "@ooiai/stackloom-ui/components/topui/management-page-header"
 import { formatDateTime } from "@/features/notifications/lib/notification.helpers"
@@ -134,7 +134,7 @@ export function NotificationInboxPageContainer({
   onArchive,
 }: NotificationInboxPageContainerProps) {
   const { t } = useI18n()
-  const router = useRouter()
+  const navigate = useNavigate()
 
   return (
     <div className="w-full space-y-5">
@@ -164,7 +164,7 @@ export function NotificationInboxPageContainer({
             <Button
               type="button"
               size="sm"
-              onClick={() => router.push(ROUTER_ENUM.TOOLS_NOTIFICATIONS)}
+              onClick={() => navigate({ to: ROUTER_ENUM.TOOLS_NOTIFICATIONS, search: {} })}
             >
               {t("notifications.inboxPage.manageAction")}
             </Button>

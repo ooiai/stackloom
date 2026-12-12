@@ -9,7 +9,8 @@ import { PermsTreeSidebar } from "@/features/permission-management/ui/perms-tree
 import type { PermTreeNode } from "@/features/permission-management/lib/permission.helpers"
 import { useI18n } from "@/shared/i18n/provider"
 import type { PermData } from "@/features/permission-management/api/permission.contracts"
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { dataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { useTable } from "@tanstack/react-table"
 
 interface PermsPageViewProps {
   permissions: {
@@ -76,12 +77,12 @@ export function PermsPageView({
     [onDelete, onOpenAddChild, onOpenCopy, onOpenEdit, onSelectNode, permissions, t, tree]
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
+    manualPagination: true,
     columns,
     data: children,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (

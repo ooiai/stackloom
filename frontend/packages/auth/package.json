@@ -3,7 +3,9 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "files": ["src"],
+  "files": [
+    "src"
+  ],
   "exports": {
     ".": "./src/contracts.ts",
     "./auth-api": "./src/auth-api.ts",
@@ -25,7 +27,7 @@
   "devDependencies": {
     "@ooiai/stackloom-typescript-config": "workspace:*",
     "@types/crypto-js": "^4.2.2",
-    "@types/node": "^25.5.0",
-    "typescript": "5.9.3"
+    "@types/node": "^26.6.12",
+    "typescript": "7.0.2"
   }
 }

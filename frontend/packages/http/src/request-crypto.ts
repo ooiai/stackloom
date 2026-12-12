@@ -36,7 +36,7 @@ export function encryptRequestData(
 
 export function decryptResponseData(data: ArrayBuffer | Uint8Array): unknown {
   const [keyHex, ivHex, encryptedHex] = inflate(binaryData(data), {
-    to: "string",
+    toText: true,
   }).split(":")
   if (!keyHex || !ivHex || !encryptedHex) {
     throw new Error("Invalid encrypted HTTP response")

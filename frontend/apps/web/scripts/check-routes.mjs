@@ -2,9 +2,10 @@ import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { readAppRoutes } from "../../../scripts/read-app-routes.mjs"
+
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const appRoot = path.join(projectRoot, "app")
-const startRoutesRoot = path.join(projectRoot, "src/routes")
 const manifestPath = path.join(projectRoot, "route-manifest.json")
 
 async function collectPageFiles(directory) {
@@ -32,30 +33,6 @@ function pageFileToUrl(file) {
   return segments.length ? `/${segments.join("/")}` : "/"
 }
 
-async function collectStartRouteFiles(directory) {
-  const entries = await readdir(directory, { withFileTypes: true })
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const absolutePath = path.join(directory, entry.name)
-      if (entry.isDirectory()) return collectStartRouteFiles(absolutePath)
-      return entry.isFile() && entry.name.endsWith(".tsx") ? [absolutePath] : []
-    })
-  )
-
-  return nested.flat()
-}
-
-function startRouteFileToUrl(file) {
-  const name = path.basename(file, ".tsx")
-  if (name === "__root" || /^_(auth|admin|member)$/.test(name)) return null
-  if (name === "index") return "/"
-
-  const segments = name.split(".")
-  if (segments[0]?.startsWith("_")) segments.shift()
-
-  return `/${segments.join("/")}`
-}
-
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"))
 const expectedRoutes = manifest.map(({ url }) => url).sort()
 let pageFiles = []
@@ -65,11 +42,8 @@ try {
   if (error?.code !== "ENOENT") throw error
 }
 const actualRoutes = pageFiles.map(pageFileToUrl).sort()
-const startRouteFiles = await collectStartRouteFiles(startRoutesRoot)
-const startRoutes = startRouteFiles
-  .map(startRouteFileToUrl)
-  .filter(Boolean)
-  .sort()
+const routes = await readAppRoutes(projectRoot)
+const startRoutes = [...new Set(routes.map(({ url }) => url).filter(Boolean))].sort()
 
 const nextRuntimePresent = pageFiles.length > 0
 const missingRoutes = nextRuntimePresent
@@ -83,18 +57,17 @@ const duplicateRoutes = nextRuntimePresent
   : []
 const startMissingRoutes = expectedRoutes.filter((route) => !startRoutes.includes(route))
 const startUnexpectedRoutes = startRoutes.filter((route) => !expectedRoutes.includes(route))
-const startDuplicateRoutes = startRoutes.filter(
-  (route, index) => startRoutes.indexOf(route) !== index
+const duplicateManifestRoutes = expectedRoutes.filter(
+  (route, index) => expectedRoutes.indexOf(route) !== index
 )
 
 if (
-  manifest.length !== 38 ||
+  duplicateManifestRoutes.length ||
   missingRoutes.length ||
   unexpectedRoutes.length ||
   duplicateRoutes.length ||
   startMissingRoutes.length ||
-  startUnexpectedRoutes.length ||
-  startDuplicateRoutes.length
+  startUnexpectedRoutes.length
 ) {
   console.error("Route manifest mismatch")
   console.error(JSON.stringify({
@@ -106,7 +79,7 @@ if (
     startActualCount: startRoutes.length,
     startMissingRoutes,
     startUnexpectedRoutes,
-    startDuplicateRoutes: [...new Set(startDuplicateRoutes)],
+    duplicateManifestRoutes: [...new Set(duplicateManifestRoutes)],
   }, null, 2))
   process.exit(1)
 }

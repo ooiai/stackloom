@@ -2,7 +2,9 @@
   "name": "@ooiai/stackloom-typescript-config",
   "version": "0.0.1",
   "private": true,
-  "files": ["*.json"],
+  "files": [
+    "*.json"
+  ],
   "exports": {
     "./base.json": "./base.json",
     "./react-library.json": "./react-library.json",

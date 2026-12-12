@@ -4,14 +4,13 @@ import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { RoleStatusBadge } from "@/features/role-management/ui/role-status-badge"
 import type { RoleTreeNode } from "@/features/role-management/lib/role.helpers"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, type DataGridTableInstance } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 import { useI18n } from "@/shared/i18n/provider"
 import type { RoleData } from "@/features/role-management/api/role.contracts"
-import type { Table } from "@tanstack/react-table"
 import {
   ChevronRightIcon,
   Edit3Icon,
@@ -29,7 +28,7 @@ interface RolesDetailPanelProps {
   selectedNode: RoleTreeNode | null
   breadcrumb: RoleTreeNode[]
   childItems: RoleData[]
-  table: Table<RoleData>
+  table: DataGridTableInstance<RoleData>
   isFetching: boolean
   onSelectNode: (id: string | null) => void
   onOpenEdit: (role: RoleData) => void

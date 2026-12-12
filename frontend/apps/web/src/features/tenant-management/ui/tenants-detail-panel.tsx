@@ -3,14 +3,13 @@
 import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta-item"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { TenantStatusBadge } from "@/features/tenant-management/ui/tenant-status-badge"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, type DataGridTableInstance } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 import { useI18n } from "@/shared/i18n/provider"
 import type { TenantData } from "@/features/tenant-management/api/tenant.contracts"
-import type { Table } from "@tanstack/react-table"
 import {
   Building2Icon,
   ChevronRightIcon,
@@ -28,7 +27,7 @@ interface TenantsDetailPanelProps {
   selectedNode: TenantData | null
   breadcrumb: TenantData[]
   childItems: TenantData[]
-  table: Table<TenantData>
+  table: DataGridTableInstance<TenantData>
   isFetching: boolean
   onSelectNode: (id: string | null) => void
   onOpenEdit: (tenant: TenantData) => void

@@ -14,6 +14,7 @@ import {
 } from "@ooiai/stackloom-ui/components/ui/dropdown-menu"
 import type { TranslateFn } from "@/shared/i18n/messages"
 import type { MenuData } from "@/features/menu-management/api/menu.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import {
   ArrowRightIcon,
@@ -48,7 +49,7 @@ export function createMenuColumns({
   onOpenEdit: (menu: MenuData) => void
   onOpenCopy: (menu: MenuData) => void
   onDelete: (menu: MenuData) => void
-}): ColumnDef<MenuData>[] {
+}): ColumnDef<DataGridFeatures, MenuData>[] {
   return [
     {
       accessorKey: "name",

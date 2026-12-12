@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 
 import {
   HeadContent,
+  Link,
   Outlet,
   Scripts,
   createRootRoute,
@@ -17,7 +18,6 @@ import {
 } from "@/shared/i18n/messages"
 import ErrorState from "@ooiai/stackloom-ui/components/topui/error-state"
 import { useI18n } from "@/shared/i18n/provider"
-import Link from "@/shared/routing/link"
 import { validateStringSearch } from "@/shared/routing/search"
 
 export const Route = createRootRoute({
@@ -48,7 +48,7 @@ function StartError() {
       title={t("errors.http.unknown", undefined, "发生错误，请稍后重试")}
       description={t("errors.http.internal", undefined, "请稍后重试")}
       buttonText={t("errors.notFound.button", undefined, "返回首页")}
-      action={<Link href="/" />}
+      action={<Link to="/" />}
     />
   )
 }
@@ -68,7 +68,7 @@ function StartNotFound() {
       )}
       buttonText={t("errors.notFound.button", undefined, "返回首页")}
       href="/"
-      action={<Link href="/" />}
+      action={<Link to="/" />}
     />
   )
 }

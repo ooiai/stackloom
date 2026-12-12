@@ -5,14 +5,13 @@ import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-em
 import { getMenuTypeMeta } from "@/features/menu-management/lib/menu.helpers"
 import { MenuStatusBadge } from "@/features/menu-management/ui/menu-status-badge"
 import type { MenuTreeNode } from "@/features/menu-management/lib/menu.helpers"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, type DataGridTableInstance } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 import { useI18n } from "@/shared/i18n/provider"
 import type { MenuData } from "@/features/menu-management/api/menu.contracts"
-import type { Table } from "@tanstack/react-table"
 import {
   ChevronRightIcon,
   Edit3Icon,
@@ -30,7 +29,7 @@ interface MenusDetailPanelProps {
   selectedNode: MenuTreeNode | null
   breadcrumb: MenuTreeNode[]
   childItems: MenuData[]
-  table: Table<MenuData>
+  table: DataGridTableInstance<MenuData>
   isFetching: boolean
   onSelectNode: (id: string | null) => void
   onOpenEdit: (menu: MenuData) => void

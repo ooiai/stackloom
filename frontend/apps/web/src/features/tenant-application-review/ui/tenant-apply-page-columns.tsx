@@ -15,6 +15,7 @@ import type { TranslateFn } from "@/shared/i18n/messages"
 import { formatDateTimeAt } from "@/shared/lib/date/time"
 import { resolveAwsObjectUrl } from "@/shared/api/object-storage/object-ref"
 import type { TenantApplyData } from "@/features/tenant-application-review/api/tenant-application.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import { BanIcon, CheckCircleIcon, EllipsisIcon, XCircleIcon } from "lucide-react"
 
@@ -30,7 +31,7 @@ export function createTenantApplyColumns({
   onApprove,
   onReject,
   onBan,
-}: CreateTenantApplyColumnsOptions): ColumnDef<TenantApplyData>[] {
+}: CreateTenantApplyColumnsOptions): ColumnDef<DataGridFeatures, TenantApplyData>[] {
   return [
     {
       accessorKey: "tenant_name",

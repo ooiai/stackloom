@@ -16,6 +16,7 @@ import { formatDateTimeAt } from "@/shared/lib/date/time"
 import { resolveAwsObjectUrl } from "@/shared/api/object-storage/object-ref"
 import { getUserAvatarFallback, getUserDisplayName } from "@/features/user-management/lib/user.helpers"
 import type { UserData } from "@/features/user-management/api/user.contracts"
+import type { DataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Edit3Icon, EllipsisIcon, ShieldIcon, Trash2Icon } from "lucide-react"
 
@@ -38,8 +39,8 @@ export function createUserColumns({
   onOpenEdit,
   onOpenAssignRoles,
   onDelete,
-}: CreateUserColumnsOptions): ColumnDef<UserData>[] {
-  const columns: ColumnDef<UserData>[] = [
+}: CreateUserColumnsOptions): ColumnDef<DataGridFeatures, UserData>[] {
+  const columns: ColumnDef<DataGridFeatures, UserData>[] = [
     {
       accessorKey: "username",
       id: "username",

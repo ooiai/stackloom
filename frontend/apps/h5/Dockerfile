@@ -1,11 +1,9 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24.14.0-bookworm-slim AS deps
+FROM node:26.15.0-bookworm-slim AS deps
 WORKDIR /app/frontend
 
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-
-RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
+RUN npm install --global pnpm@12.29.0
 
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml frontend/turbo.json ./
 COPY frontend/packages ./packages
@@ -14,22 +12,16 @@ COPY frontend/apps/h5/package.json ./apps/h5/package.json
 RUN --mount=type=cache,id=stackloom-pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --trust-lockfile
 
-FROM node:24.14.0-bookworm-slim AS builder
-WORKDIR /app/frontend
+FROM deps AS builder
 
-ENV NODE_ENV=production \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+ENV NODE_ENV=production
 
-RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
-
-COPY --from=deps /app/frontend/node_modules ./node_modules
-COPY --from=deps /app/frontend/apps/h5/node_modules ./apps/h5/node_modules
-COPY frontend ./
+COPY frontend/apps/h5 ./apps/h5
 
 RUN cp apps/h5/.env.production apps/h5/.env && \
     pnpm --filter @ooiai/stackloom-h5 build
 
-FROM node:24.14.0-bookworm-slim AS runner
+FROM node:26.15.0-bookworm-slim AS runner
 WORKDIR /app/frontend
 
 LABEL maintainer="ooiai@gmail.com"

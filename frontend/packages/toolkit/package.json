@@ -3,7 +3,9 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "files": ["src"],
+  "files": [
+    "src"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./date": "./src/date/time.ts",
@@ -22,7 +24,7 @@
   },
   "dependencies": {
     "crypto-js": "^4.2.0",
-    "dayjs": "^1.11.20"
+    "dayjs": "^1.11.23"
   },
   "peerDependencies": {
     "react": "^19.2.0"
@@ -31,10 +33,10 @@
     "@ooiai/stackloom-eslint-config": "workspace:*",
     "@ooiai/stackloom-typescript-config": "workspace:*",
     "@types/crypto-js": "^4.2.2",
-    "@types/node": "^25.5.0",
-    "@types/react": "19.2.14",
-    "eslint": "9.39.4",
-    "react": "19.2.5",
-    "typescript": "5.9.3"
+    "@types/node": "^26.6.12",
+    "@types/react": "19.3.3",
+    "eslint": "10.17.0",
+    "react": "19.3.1",
+    "typescript": "7.0.2"
   }
 }

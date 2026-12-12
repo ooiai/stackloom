@@ -7,13 +7,13 @@ import type { UsersFilterValue } from "@/features/user-management/model/use-user
 import { createUserColumns } from "@/features/user-management/ui/users-page-columns"
 import { UsersPageFilters } from "@/features/user-management/ui/users-page-filters"
 import { UsersPageHeader } from "@/features/user-management/ui/users-page-header"
-import { DataGrid, DataGridContainer } from "@ooiai/stackloom-ui/components/reui/data-grid"
+import { DataGrid, DataGridContainer, dataGridFeatures } from "@ooiai/stackloom-ui/components/reui/data-grid"
 import { DataGridPagination } from "@ooiai/stackloom-ui/components/reui/data-grid-pagination"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { type Filter } from "@ooiai/stackloom-ui/components/reui/filters"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
 import type { UserData } from "@/features/user-management/api/user.contracts"
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { useTable } from "@tanstack/react-table"
 import { useI18n } from "@/shared/i18n/provider"
 
 interface UsersPageViewProps {
@@ -75,8 +75,8 @@ export function UsersPageView({
     columns.map((column) => String(column.id))
   )
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
+  const table = useTable({
+    features: dataGridFeatures,
     columns,
     data: users,
     pageCount: Math.max(1, Math.ceil(total / pagination.pageSize)),
@@ -93,7 +93,6 @@ export function UsersPageView({
 
       onPaginationChange(nextPagination)
     },
-    getCoreRowModel: getCoreRowModel(),
   })
 
   return (

@@ -2,10 +2,10 @@
   "name": "@ooiai/stackloom-frontend-workspace",
   "version": "0.0.1",
   "private": true,
-  "packageManager": "pnpm@11.17.0",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": "24.14.0",
-    "pnpm": "11.17.0"
+    "node": "26.15.0",
+    "pnpm": "12.29.0"
   },
   "scripts": {
     "dev": "turbo run dev --filter=@ooiai/stackloom-web",
@@ -29,6 +29,7 @@
     "format": "turbo run format"
   },
   "devDependencies": {
-    "turbo": "2.10.9"
+    "turbo": "2.11.14",
+    "@tanstack/router-generator": "1.169.1"
   }
 }

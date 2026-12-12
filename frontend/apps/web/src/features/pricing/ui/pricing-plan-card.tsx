@@ -2,7 +2,7 @@
 
 import NumberFlow from "@number-flow/react"
 import { CircleCheck, CircleHelp } from "lucide-react"
-import Link from "@/shared/routing/link"
+import { Link } from "@tanstack/react-router"
 
 import { Badge } from "@ooiai/stackloom-ui/components/reui/badge"
 import { buttonVariants } from "@ooiai/stackloom-ui/components/ui/button"
@@ -77,7 +77,7 @@ export function PricingPlanCard({
         </div>
 
         <Link
-          href="/signup"
+          to="/signup"
           className={buttonVariants({
             variant: plan.isPopular ? "default" : "secondary",
             size: "lg",
