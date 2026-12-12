@@ -1,21 +1,13 @@
 "use client"
 
 import { ListSkeleton } from "@/shared/ui/loading-skeletons"
-import { useCallback, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 
 import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  FolderIcon,
-  FolderOpenIcon,
-  ShieldIcon,
-} from "lucide-react"
-
-import { Checkbox } from "@ooiai/stackloom-ui/components/reui/checkbox"
+import { ShieldIcon } from "lucide-react"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { Spinner } from "@ooiai/stackloom-ui/components/ui/spinner"
-import { cn } from "@ooiai/stackloom-ui/lib/cn"
+import { AssignmentTree } from "@/shared/ui/assignment-tree"
 import { useI18n } from "@/shared/i18n/provider"
 import type { UserRoleItemData, UserData } from "@/features/user-management/api/user.contracts"
 
@@ -50,22 +42,6 @@ function buildAssignRoleTree(items: UserRoleItemData[]): UserRoleTreeNode[] {
   }
 
   return roots
-}
-
-function hasSelectedDescendant(
-  node: UserRoleTreeNode,
-  selectedIds: Set<string>
-): boolean {
-  for (const child of node.children) {
-    if (
-      selectedIds.has(child.id) ||
-      hasSelectedDescendant(child, selectedIds)
-    ) {
-      return true
-    }
-  }
-
-  return false
 }
 
 function buildDialogResetKey(
@@ -154,8 +130,6 @@ function UserAssignRolesDialogContent({
     systemTree,
     tenantTree,
     visibleRoleCount,
-    initialExpandedIds,
-    initialSelectedIds,
   } = useMemo(() => {
     const visibleSystemRoles = roles.filter(
       (role) => role.tenant_id === null && !shouldHideAssignableRole(role)
@@ -168,43 +142,13 @@ function UserAssignRolesDialogContent({
       systemTree,
       tenantTree,
       visibleRoleCount: visibleSystemRoles.length + visibleTenantRoles.length,
-      initialSelectedIds: new Set(
-        roles.filter((role) => role.is_assigned).map((role) => role.id)
-      ),
-      initialExpandedIds: new Set<string>(),
     }
   }, [roles])
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    () => new Set(initialSelectedIds)
+  // Keep exact assignments, including hidden system roles, until a branch is toggled.
+  const [selectedIds, setSelectedIds] = useState(
+    () => new Set(roles.filter((role) => role.is_assigned).map((role) => role.id))
   )
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(
-    () => new Set(initialExpandedIds)
-  )
-
-  const toggle = useCallback((id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
-  }, [])
-
-  const toggleExpand = useCallback((id: string) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
-  }, [])
 
   const handleSave = async () => {
     await onSave(Array.from(selectedIds))
@@ -242,23 +186,21 @@ function UserAssignRolesDialogContent({
         ) : (
           <div className="space-y-5">
             {systemTree.length > 0 ? (
-              <RoleCheckboxGroup
+              <AssignmentTree
                 label={t("users.assignRoles.systemRoles")}
                 tree={systemTree}
                 selectedIds={selectedIds}
-                expandedIds={expandedIds}
-                onToggle={toggle}
-                onToggleExpand={toggleExpand}
+                leafIcon={ShieldIcon}
+                onChange={setSelectedIds}
               />
             ) : null}
             {tenantTree.length > 0 ? (
-              <RoleCheckboxGroup
+              <AssignmentTree
                 label={t("users.assignRoles.tenantRoles")}
                 tree={tenantTree}
                 selectedIds={selectedIds}
-                expandedIds={expandedIds}
-                onToggle={toggle}
-                onToggleExpand={toggleExpand}
+                leafIcon={ShieldIcon}
+                onChange={setSelectedIds}
               />
             ) : null}
           </div>
@@ -283,143 +225,5 @@ function UserAssignRolesDialogContent({
         </Button>
       </div>
     </>
-  )
-}
-
-interface RoleCheckboxGroupProps {
-  label: string
-  tree: UserRoleTreeNode[]
-  selectedIds: Set<string>
-  expandedIds: Set<string>
-  onToggle: (id: string) => void
-  onToggleExpand: (id: string) => void
-}
-
-function RoleCheckboxGroup({
-  label,
-  tree,
-  selectedIds,
-  expandedIds,
-  onToggle,
-  onToggleExpand,
-}: RoleCheckboxGroupProps) {
-  return (
-    <div className="space-y-1.5">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </p>
-      <div className="space-y-0.5">
-        {tree.map((node) => (
-          <RoleCheckboxTreeNode
-            key={node.id}
-            node={node}
-            depth={0}
-            selectedIds={selectedIds}
-            expandedIds={expandedIds}
-            onToggle={onToggle}
-            onToggleExpand={onToggleExpand}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-interface RoleCheckboxTreeNodeProps {
-  node: UserRoleTreeNode
-  depth: number
-  selectedIds: Set<string>
-  expandedIds: Set<string>
-  onToggle: (id: string) => void
-  onToggleExpand: (id: string) => void
-}
-
-function RoleCheckboxTreeNode({
-  node,
-  depth,
-  selectedIds,
-  expandedIds,
-  onToggle,
-  onToggleExpand,
-}: RoleCheckboxTreeNodeProps) {
-  const isSelected = selectedIds.has(node.id)
-  const isIndeterminate =
-    !isSelected && hasSelectedDescendant(node, selectedIds)
-  const isExpanded = expandedIds.has(node.id)
-  const hasChildren = node.children.length > 0
-
-  return (
-    <div>
-      <div
-        className="flex items-center gap-1"
-        style={{ paddingLeft: `${depth * 20}px` }}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className={cn(
-            "size-5 shrink-0 rounded p-0 text-muted-foreground hover:bg-accent/50",
-            !hasChildren && "invisible"
-          )}
-          onClick={() => onToggleExpand(node.id)}
-        >
-          {isExpanded ? (
-            <ChevronDownIcon className="size-3.5" />
-          ) : (
-            <ChevronRightIcon className="size-3.5" />
-          )}
-        </Button>
-
-        <label
-          className={cn(
-            "flex flex-1 cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors",
-            isSelected || isIndeterminate
-              ? "border-primary/40 bg-primary/5"
-              : "border-border/50 bg-background hover:bg-muted/30"
-          )}
-        >
-          <Checkbox
-            checked={isSelected}
-            indeterminate={isIndeterminate}
-            onCheckedChange={() => onToggle(node.id)}
-            className="shrink-0"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 truncate text-sm leading-5 font-medium">
-              {hasChildren ? (
-                isExpanded ? (
-                  <FolderOpenIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                ) : (
-                  <FolderIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                )
-              ) : (
-                <ShieldIcon className="size-3.5 shrink-0 text-muted-foreground" />
-              )}
-              {node.name}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {node.description ?? node.code}
-            </p>
-          </div>
-        </label>
-      </div>
-
-      {isExpanded && hasChildren ? (
-        <div>
-          {node.children.map((child) => (
-            <RoleCheckboxTreeNode
-              key={child.id}
-              node={child}
-              depth={depth + 1}
-              selectedIds={selectedIds}
-              expandedIds={expandedIds}
-              onToggle={onToggle}
-              onToggleExpand={onToggleExpand}
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
   )
 }

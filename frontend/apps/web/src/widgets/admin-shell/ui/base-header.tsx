@@ -47,7 +47,7 @@ function isItemActive(item: MenuTreeNodeData, pathname: string): boolean {
 }
 
 const navInteraction =
-  "hover:bg-interactive/10 hover:text-interactive focus-visible:bg-interactive/10 focus-visible:text-interactive dark:hover:bg-interactive/15 dark:focus-visible:bg-interactive/15"
+  "rounded-xl text-foreground transition-colors hover:bg-nav-accent focus-visible:bg-nav-accent"
 
 function ListItem({
   title,
@@ -67,14 +67,14 @@ function ListItem({
         onClick={onClick}
         aria-label={typeof title === "string" ? title : undefined}
         className={cn(
-          "group -mx-2 block rounded-md px-2 py-2 text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-interactive focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
+          "group block p-2 focus-visible:ring-2 focus-visible:ring-interactive focus-visible:ring-inset focus-visible:outline-none",
           navInteraction
         )}
       >
         <div className="flex items-start gap-3">
           <div
             hidden={!icon}
-            className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground ring-1 ring-border/50 transition duration-200 group-hover:scale-105 group-hover:bg-interactive/10 group-hover:text-interactive group-focus-visible:bg-interactive/10 group-focus-visible:text-interactive"
+            className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl bg-nav-accent text-accent-foreground ring-1 ring-border/50 transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground"
           >
             <Icon
               name={icon || "LayoutGrid"}
@@ -85,7 +85,7 @@ function ListItem({
 
           <div className="min-w-0">
             <div className="truncate text-sm font-medium">{title}</div>
-            <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground transition-colors group-hover:text-foreground/70 group-focus-visible:text-foreground/70">
+            <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
               {children}
             </p>
           </div>
@@ -164,9 +164,9 @@ function AdminNavBar({
                 key={item.id}
                 href={item.path ?? "#"}
                 className={cn(
-                  "inline-flex h-9 items-center rounded-md px-3 text-sm font-medium transition",
+                  "inline-flex h-9 items-center px-3 text-sm font-medium",
                   navInteraction,
-                  active ? "bg-accent text-foreground" : "text-foreground/80"
+                  active && "bg-nav-accent"
                 )}
               >
                 {item.name}
@@ -188,21 +188,22 @@ function AdminNavBar({
                     variant="ghost"
                     size="sm"
                     className={cn(
-                      "h-9 rounded-md px-3 text-sm font-medium",
+                      "h-9 gap-1.5 px-3 text-sm font-medium aria-expanded:bg-nav-accent dark:hover:bg-nav-accent",
                       navInteraction,
-                      active ? "bg-accent text-foreground" : "text-foreground/80"
+                      active && "bg-nav-accent"
                     )}
                   />
                 }
               >
                 {item.name}
-                <ChevronDownIcon className="size-3.5" />
+                <ChevronDownIcon className="size-3.5 transition-transform group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
               </PopoverTrigger>
               <PopoverContent
                 align="start"
-                className="w-96 gap-0 p-2 md:w-lg lg:w-152"
+                initialFocus={(openType) => openType !== "mouse"}
+                className="w-96 gap-0 rounded-xl px-0 py-2 ring-border md:w-lg lg:w-154"
               >
-                <ul className="grid gap-2 md:grid-cols-2">
+                <ul className="grid gap-y-2 md:grid-cols-2">
                   {item.children.map((child: MenuTreeNodeData) => (
                     <ListItem
                       key={child.id}
