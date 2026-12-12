@@ -45,7 +45,7 @@ define kill_process_on_port
 	fi
 endef
 
-.PHONY: help git-run git-commit clean add install web h5 server check \
+.PHONY: help git-run git-commit clean add install web h5 server kill restart check \
 	nbm be-module new-backend-module new_backend_module \
 	migrate-check migrate-add migrate-run migrate-revert migrate-info \
 	docker-build docker-build-web docker-build-h5 docker-build-backend \
@@ -65,6 +65,8 @@ help:
 	@echo "  web                                    Start Web development server on port 8606"
 	@echo "  h5                                     Start H5 development server on port 8607"
 	@echo "  server                                 Start backend server"
+	@echo "  kill                                   Stop process listening on backend port $(SERVER_PORT)"
+	@echo "  restart                                Restart backend server in the foreground"
 	@echo "  check                                  Run cargo check in backend"
 	@echo "  docker-build                           Build Web, H5, and Backend images"
 	@echo "  docker-build-web                       Build $(WEB_IMAGE)"
@@ -155,6 +157,16 @@ server:
 	$(call kill_process_on_port,$(SERVER_PORT))
 	@echo "Starting backend run server in $(BACKEND_PATH)..."
 	$(CD) $(BACKEND_PATH) && $(CARGO) run
+
+# Usage: make kill
+kill:
+	$(call kill_process_on_port,$(SERVER_PORT))
+
+# Stop the backend, then start it in the foreground.
+# Usage: make restart
+restart:
+	@$(MAKE) kill
+	@$(MAKE) server
 
 # Backend server check
 # Usage: make check

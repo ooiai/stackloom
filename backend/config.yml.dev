@@ -1,0 +1,146 @@
+rust-log:
+    level: debug,error,warn,info,tower_http=debug,error,warn,info,wxkefu_rs=debug,error,warn,info,diesel=debug,SQL_LOG=1
+    # level: debug,tower_http=info,diesel=info,neocrates::middlewares::interceptor=warn
+    sql-log: true
+
+server:
+    # The project prefix
+    prefix: sl
+    # The project debug mode
+    debug: true
+    # The project host
+    host: 0.0.0.0
+    # The project port
+    port: 6620
+
+pg-database:
+    url: postgres://postgres:postgres@localhost:5432/postgres
+    max_size: 20
+
+base-database:
+    url: postgres://postgres:postgres@localhost:5432/stackloom
+    max_size: 20
+
+redis:
+    url: redis://:redis_password@127.0.0.1:6379/0
+
+apalis:
+    url: redis://:redis_password@127.0.0.1:6379/1
+    concurrency: 10
+
+aws-cos:
+    # rustfs aliyun minio
+    cos_type: aliyun
+    # Aliyun
+    aliyun_accesskey_id: aliyun_accesskey_id
+    aliyun_accesskey_secret: aliyun_accesskey_secret
+    aliyun_role_arn: aliyun_role_arn/aliyun_role_arn
+    aliyun_expiration: 3600
+    aliyun_role_session_name: aliyun_role_session_name
+    aliyun_endpoint: https://aliyun_endpoint
+    aliyun_region_id: ap-southeast-1
+    aliyun_bucket: aliyun_bucket
+    aliyun_base_url: https://aliyun_base_url
+    # RustFS
+    rustfs_accesskey_id: rustfs_accesskey_id
+    rustfs_accesskey_secret: rustfs_accesskey_secret
+    rustfs_endpoint: http://rustfs_endpoint
+    rustfs_region_id: us-east-1
+    rustfs_bucket: rustfs_bucket
+    rustfs_expiration: 3600
+    rustfs_base_url: http://rustfs_base_url
+    # MinIO
+    minio_accesskey_id: your_access_key_id
+    minio_accesskey_secret: your_access_key_secret
+    minio_endpoint: http://minio_base_url/rustfs/upload
+    minio_region_id: us-east-1
+    minio_bucket: your_bucket
+    minio_expiration: 3600
+    minio_base_url: http://minio_base_url/rustfs/upload/your_bucket
+
+# SMS configuration
+sms:
+    debug: true
+    provider: aliyun
+    # Aliyun
+    aliyun_access_key_id: aliyun_access_key_id
+    aliyun_access_key_secret: aliyun_access_key_secret
+    aliyun_sign_name: aliyun_sign_name
+    aliyun_template_code: ALIYUN_TEMPLATE_CODE
+    # Tencent
+    tencent_secret_id: your_secret_id
+    tencent_secret_key: your_secret_key
+    tencent_app_id: your_app_id
+    tencent_region: ap-beijing
+    tencent_sign_name: your_sign_name
+    tencent_template_id: your_template_id
+
+# Email configuration
+email:
+    debug: true
+    smtp_host: smtp.example.com
+    smtp_port: 587
+    smtp_username: your_smtp_username
+    smtp_password: your_smtp_password
+    from_email: no-reply@example.com
+    from_name: StackLoom
+    subject_prefix: "[StackLoom]"
+
+# Whether to enable slider captcha
+captcha-slider:
+    enabled: false
+    provider: captcha_slider
+
+auth:
+    # Whether to enable authentication
+    enabled: true
+    # 60 * 15
+    expires_at: 900
+    # 60 * 60 * 24 * 15
+    refresh_expires_at: 1296000
+
+auth-clients:
+    - client_id: STACKLOOM_WEB
+      scope: STACKLOOM_WEB
+      # Crypto::generate_basic_auth_key 对原文连续做两次 Base64 编码，两次编码的输入均不含换行。
+      # printf '%s' 'stackloom_web::basic' | base64 -w0 | base64
+      basic_tag: YzNSaFkydHNiMjl0WDNkbFlqbzZZbUZ6YVdNPQ==
+      # printf '%s' 'stackloom_web::auth' | base64 -w0 | base64
+      basic_auth: YzNSaFkydHNiMjl0WDNkbFlqbzZZWFYwYUE9PQ==
+      # printf '%s' 'stackloom_web::refresh_token' | base64 -w0 | base64
+      basic_refresh_token: YzNSaFkydHNiMjl0WDNkbFlqbzZjbVZtY21WemFGOTBiMnRsYmc9PQ==
+      allowed_origins:
+          - http://allowed_origins
+          - https://allowed_origins
+    - client_id: STACKLOOM_H5
+      scope: STACKLOOM_H5
+      # Crypto::generate_basic_auth_key 对原文连续做两次 Base64 编码，两次编码的输入均不含换行。
+      # printf '%s' 'stackloom_h5::basic' | base64 -w0 | base64
+      basic_tag: YzNSaFkydHNiMjl0WDJnMU9qcGlZWE5wWXc9PQ==
+      # printf '%s' 'stackloom_h5::auth' | base64 -w0 | base64
+      basic_auth: YzNSaFkydHNiMjl0WDJnMU9qcGhkWFJv
+      # printf '%s' 'stackloom_h5::refresh_token' | base64 -w0 | base64
+      basic_refresh_token: YzNSaFkydHNiMjl0WDJnMU9qcHlaV1p5WlhOb1gzUnZhMlZ1
+      allowed_origins:
+          - http://allowed_origins
+          - https://allowed_origins
+
+# Ignore urls no Basic token and Bearer token
+ignore-urls:
+    - /health
+    - /metrics
+    - /join/validate
+
+# Permission Ignore Urls with Basic token no Bearer token
+pms-ignore-urls:
+    - /signin/refresh_token
+    - /signin/account
+    - /signin/tenants
+    - /signin/recover/send_code
+    - /signin/recover/reset
+    - /signup/send_code
+    - /signup/account
+    - /signup/invite
+    - /sms/signin
+    - /email/captcha
+    - /captcha/slider
