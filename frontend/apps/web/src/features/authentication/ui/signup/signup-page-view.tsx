@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { Link as RouterLink } from "@tanstack/react-router"
 import Link from "@/shared/routing/link"
 
@@ -150,15 +151,13 @@ export function SignupPageView({
                   )}
                 </Link>
               </p>
-              {isInviteMode ? (
+              {isInviteMode && (isInviteValidating ? (
+                <Skeleton role="status" aria-label={t("join.page.loading")} className="h-5 w-2/3" />
+              ) : (
                 <p className="text-sm text-balance text-muted-foreground">
-                  {isInviteValidating
-                    ? t("join.page.loading")
-                    : t("auth.signup.invite.description", {
-                        name: inviteTenantName ?? "",
-                      })}
+                  {t("auth.signup.invite.description", { name: inviteTenantName ?? "" })}
                 </p>
-              ) : null}
+              ))}
             </div>
 
             <SignupFormFields

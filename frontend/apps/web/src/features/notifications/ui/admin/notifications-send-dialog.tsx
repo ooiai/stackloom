@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { useMemo, useState } from "react"
 
 import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
@@ -33,6 +34,8 @@ import { NotificationsUserPicker } from "./notifications-user-picker"
 
 interface NotificationsSendDialogProps {
   open: boolean
+  usersLoading: boolean
+  templatesLoading: boolean
   userOptions: NotificationUserOption[]
   templateOptions: NotificationTemplateOption[]
   isBusy: boolean
@@ -42,6 +45,8 @@ interface NotificationsSendDialogProps {
 
 export function NotificationsSendDialog({
   open,
+  usersLoading,
+  templatesLoading,
   userOptions,
   templateOptions,
   isBusy,
@@ -147,6 +152,7 @@ export function NotificationsSendDialog({
                       <SelectItem value="manual">
                         {t("notifications.templateSelection.manual")}
                       </SelectItem>
+                      {templatesLoading && <Skeleton className="m-2 h-5 w-32" />}
                       {templateOptions.map((option) => (
                         <SelectItem key={option.id} value={option.id}>
                           {option.label}
@@ -259,6 +265,7 @@ export function NotificationsSendDialog({
 
                 {values.recipient_selector_type === "explicit_users" ? (
                   <NotificationsUserPicker
+                    loading={usersLoading}
                     users={userOptions}
                     selectedIds={values.recipient_user_ids}
                     onToggle={(id) =>

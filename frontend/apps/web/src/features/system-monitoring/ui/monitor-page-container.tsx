@@ -1,73 +1,41 @@
 "use client"
 
-import { RefreshCwIcon } from "lucide-react"
-
-import { ManagementPageHeader } from "@ooiai/stackloom-ui/components/topui/management-page-header"
-import { Button } from "@ooiai/stackloom-ui/components/ui/button"
-import { Spinner } from "@ooiai/stackloom-ui/components/ui/spinner"
+import { memo } from "react"
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { useI18n } from "@/shared/i18n/provider"
 import type { MonitorMetrics, SystemSnapshot } from "@/features/system-monitoring/api/monitor.contracts"
 import { MonitorAppStatsGrid } from "./monitor-app-stats-grid"
 import { MonitorBusinessSummary } from "./monitor-business-summary"
-import { MonitorCpuCoresGrid } from "./monitor-cpu-cores-grid"
 import { MonitorDatabaseGrid } from "./monitor-database-grid"
 import { MonitorDatabaseTopQueries } from "./monitor-database-top-queries"
 import { MonitorDbRowsChart } from "./monitor-db-rows-chart"
 import { MonitorGpuChart } from "./monitor-gpu-chart"
 import { MonitorGpuGrid } from "./monitor-gpu-grid"
 import { MonitorLatencyChart } from "./monitor-latency-chart"
-import { MonitorLoadAvgGrid } from "./monitor-load-avg-grid"
-import { MonitorNetworkChart } from "./monitor-network-chart"
-import { MonitorNetworkGrid } from "./monitor-network-grid"
+import { MonitorNodeResources } from "./monitor-node-resources"
 import { MonitorOverviewStrip } from "./monitor-overview-strip"
 import { MonitorProcessGrid } from "./monitor-process-grid"
 import { MonitorRedisGrid } from "./monitor-redis-grid"
 import { MonitorRedisHitChart } from "./monitor-redis-hit-chart"
 import { MonitorRequestChart } from "./monitor-request-chart"
 import { MonitorSectionGroup } from "./monitor-section-group"
-import { MonitorSnapshotGrid } from "./monitor-snapshot-grid"
 import { MonitorStatusChart } from "./monitor-status-chart"
-import { MonitorSystemInfo } from "./monitor-system-info"
 import { MonitorTopEndpoints } from "./monitor-top-endpoints"
 
 interface MonitorPageContainerProps {
-  metrics: MonitorMetrics
+  metrics: MonitorMetrics | undefined
   snapshotHistory: SystemSnapshot[]
-  isFetching: boolean
-  onRefresh: () => void
 }
 
-export function MonitorPageContainer({
+export const MonitorPageContainer = memo(function MonitorPageContainer({
   metrics,
   snapshotHistory,
-  isFetching,
-  onRefresh,
 }: MonitorPageContainerProps) {
   const { t } = useI18n()
 
   return (
-    <div className="space-y-8 p-6">
-      <ManagementPageHeader
-        title={t("monitor.title")}
-        description={t("monitor.description")}
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-            disabled={isFetching}
-          >
-            {isFetching ? (
-              <Spinner className="size-4" />
-            ) : (
-              <RefreshCwIcon className="size-4" />
-            )}
-            {t("monitor.refresh")}
-          </Button>
-        }
-      />
-
-      <MonitorOverviewStrip metrics={metrics} />
+    <div className="space-y-8">
+      {metrics ? <MonitorOverviewStrip metrics={metrics} /> : <OverviewSkeleton />}
 
       <MonitorSectionGroup
         title={t("monitor.group_charts")}
@@ -75,30 +43,79 @@ export function MonitorPageContainer({
         summary={t("monitor.last_24_hours")}
       >
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
-          <div className="xl:col-span-3">
-            <MonitorRequestChart hourlyStats={metrics.hourly_stats} />
-          </div>
-          <MonitorLatencyChart hourlyStats={metrics.hourly_stats} />
+          {!metrics ? (
+            <>
+              <Skeleton className="h-80 rounded-2xl motion-reduce:animate-none xl:col-span-3" />
+              <Skeleton className="h-80 rounded-2xl motion-reduce:animate-none" />
+            </>
+          ) : (
+            <>
+              <div className="xl:col-span-3">
+                <MonitorRequestChart hourlyStats={metrics.hourly_stats} />
+              </div>
+              <MonitorLatencyChart hourlyStats={metrics.hourly_stats} />
+            </>
+          )}
         </div>
-        <MonitorStatusChart statusDistribution={metrics.status_distribution} />
+        {metrics && (
+          <MonitorStatusChart statusDistribution={metrics.status_distribution} />
+        )}
       </MonitorSectionGroup>
 
+      {metrics && (
+        <MonitorDetails metrics={metrics} snapshotHistory={snapshotHistory} />
+      )}
+    </div>
+  )
+})
+
+function OverviewSkeleton() {
+  const { t } = useI18n()
+  const cards = [
+    [t("monitor.overview_requests"), t("monitor.overview_requests_hint")],
+    [t("monitor.overview_errors"), t("monitor.overview_errors_hint")],
+    [t("monitor.overview_latency"), t("monitor.overview_latency_hint")],
+    [t("monitor.overview_runtime"), t("monitor.overview_runtime_hint")],
+  ]
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <span className="sr-only" role="status">
+        {t("monitor.cluster_loading")}
+      </span>
+      {cards.map(([label, hint]) => (
+        <div key={label} className="rounded-2xl border border-border/70 p-5 shadow-sm">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <Skeleton className="mt-1 h-9 w-24 bg-primary/10 motion-reduce:animate-none md:h-10" />
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">{hint}</p>
+          <Skeleton className="mt-1.5 h-4 w-2/5 motion-reduce:animate-none" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function MonitorDetails({
+  metrics,
+  snapshotHistory,
+}: { metrics: MonitorMetrics; snapshotHistory: SystemSnapshot[] }) {
+  const { t } = useI18n()
+  const snapshotReady = metrics.snapshot.sampled_at_ms !== 0
+
+  return (
+    <>
       {/* Group 1: System Resources */}
-      <MonitorSectionGroup
-        title={t("monitor.group_system")}
-        description={t("monitor.group_system_description")}
-      >
-        <MonitorSystemInfo snapshot={metrics.snapshot} />
-        <MonitorSnapshotGrid
+      {snapshotReady ? (
+        <MonitorNodeResources
           snapshot={metrics.snapshot}
           snapshotHistory={snapshotHistory}
           gpuStats={metrics.gpu_stats}
         />
-        <MonitorCpuCoresGrid snapshot={metrics.snapshot} />
-        <MonitorNetworkGrid snapshot={metrics.snapshot} snapshotHistory={snapshotHistory} />
-        <MonitorNetworkChart snapshot={metrics.snapshot} />
-        <MonitorLoadAvgGrid snapshot={metrics.snapshot} />
-      </MonitorSectionGroup>
+      ) : (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("monitor.cluster_stale")}
+        </p>
+      )}
 
       {/* Group 1.5: GPU */}
       <MonitorSectionGroup
@@ -110,12 +127,14 @@ export function MonitorPageContainer({
       </MonitorSectionGroup>
 
       {/* Group 2: App Runtime */}
-      <MonitorSectionGroup
-        title={t("monitor.group_runtime")}
-        description={t("monitor.group_runtime_description")}
-      >
-        <MonitorProcessGrid snapshot={metrics.snapshot} />
-      </MonitorSectionGroup>
+      {snapshotReady && (
+        <MonitorSectionGroup
+          title={t("monitor.group_runtime")}
+          description={t("monitor.group_runtime_description")}
+        >
+          <MonitorProcessGrid snapshot={metrics.snapshot} />
+        </MonitorSectionGroup>
+      )}
 
       {/* Group 3: Database */}
       <MonitorSectionGroup
@@ -162,6 +181,6 @@ export function MonitorPageContainer({
           topError={metrics.top_error_endpoints}
         />
       </MonitorSectionGroup>
-    </div>
+    </>
   )
 }

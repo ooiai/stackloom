@@ -1,5 +1,6 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { useCallback, useMemo, useState } from "react"
 
 import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
@@ -233,9 +234,7 @@ function UserAssignRolesDialogContent({
       {/* Body */}
       <div className="max-h-[60vh] overflow-y-auto px-6 pb-2">
         {isLoading ? (
-          <div className="flex items-center justify-center py-10">
-            <Spinner className="size-5 text-muted-foreground" />
-          </div>
+          <ListSkeleton />
         ) : visibleRoleCount === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             {t("users.assignRoles.empty")}

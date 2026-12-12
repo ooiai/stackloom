@@ -1,1 +1,7 @@
 @import "@ooiai/stackloom-ui/styles/globals.css";
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="skeleton"] {
+    animation: none;
+  }
+}

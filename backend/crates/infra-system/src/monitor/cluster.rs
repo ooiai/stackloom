@@ -259,6 +259,9 @@ impl RedisClusterMonitor {
             cluster: self.config.as_ref().map(|c| c.cluster.clone()),
             nodes: vec![],
             total: 0,
+            online_count: 0,
+            offline_count: 0,
+            conflict_count: 0,
             capacity_reached: false,
             selected: None,
             sample: None,
@@ -268,8 +271,9 @@ impl RedisClusterMonitor {
     }
 }
 
-fn refresh_status(nodes: &mut [ClusterNode], now_ms: u64) {
+fn refresh_status(nodes: &mut [ClusterNode], now_ms: u64) -> (usize, usize) {
     let mut counts = HashMap::new();
+    let mut online_count = 0;
     for node in nodes.iter_mut() {
         node.online =
             now_ms >= node.last_seen_ms && now_ms - node.last_seen_ms < MONITOR_OFFLINE_MS;
@@ -281,9 +285,11 @@ fn refresh_status(nodes: &mut [ClusterNode], now_ms: u64) {
             ),
         };
         if node.online {
+            online_count += 1;
             *counts.entry(logical).or_insert(0) += 1;
         }
     }
+    let mut conflict_count = 0;
     for node in nodes {
         let logical = match node.identity.scope {
             CollectionScope::Host => format!("host:{}", node.identity.node_id),
@@ -293,7 +299,9 @@ fn refresh_status(nodes: &mut [ClusterNode], now_ms: u64) {
             ),
         };
         node.conflict = node.online && counts.get(&logical).is_some_and(|n| *n > 1);
+        conflict_count += usize::from(node.conflict);
     }
+    (online_count, conflict_count)
 }
 
 #[async_trait]
@@ -320,7 +328,7 @@ impl ClusterMonitorService for RedisClusterMonitor {
             let now_ms = directory
                 .now_ms
                 .saturating_add(directory.fetched.elapsed().as_millis() as u64);
-            refresh_status(&mut directory.nodes, now_ms);
+            let counts = refresh_status(&mut directory.nodes, now_ms);
             let selected = query
                 .selected_id
                 .as_ref()
@@ -330,14 +338,17 @@ impl ClusterMonitorService for RedisClusterMonitor {
                 Some(node) => self.sample(node).await?,
                 None => None,
             };
-            Ok::<_, AppError>((directory.nodes, now_ms, selected, sample))
+            Ok::<_, AppError>((directory.nodes, now_ms, counts, selected, sample))
         })
         .await;
         // The frontend distinguishes unavailable storage from an empty, healthy directory.
-        if let Ok(Ok((nodes, now_ms, selected, sample))) = read {
+        if let Ok(Ok((nodes, now_ms, (online_count, conflict_count), selected, sample))) = read {
             result.available = true;
             result.observed_at_ms = now_ms;
             result.total = nodes.len();
+            result.online_count = online_count;
+            result.offline_count = result.total - online_count;
+            result.conflict_count = conflict_count;
             result.capacity_reached = nodes.len() >= MONITOR_MAX_MEMBERS;
             result.nodes = nodes
                 .into_iter()

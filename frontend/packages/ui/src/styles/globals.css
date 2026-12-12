@@ -45,6 +45,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-interactive: var(--interactive);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -86,6 +87,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.148 0.004 228.8);
   --primary: oklch(0.457 0.24 277.023);
+  --interactive: var(--primary);
   --primary-foreground: oklch(0.962 0.018 272.314);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
@@ -130,6 +132,7 @@
   --popover: oklch(0.218 0.008 223.9);
   --popover-foreground: oklch(0.987 0.002 197.1);
   --primary: oklch(0.398 0.195 277.366);
+  --interactive: color-mix(in oklab, var(--primary) 38%, var(--foreground));
   --primary-foreground: oklch(0.962 0.018 272.314);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
@@ -175,5 +178,14 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+@layer utilities {
+  @media (hover: hover) {
+    [data-slot="data-grid-table-body"]
+      > tr[data-row-id]:not([data-state="selected"], [data-row-status], [data-dragging]):hover {
+      @apply bg-interactive/6 dark:bg-interactive/10;
+    }
   }
 }

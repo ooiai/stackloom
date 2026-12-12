@@ -1,5 +1,6 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta-item"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { RoleStatusBadge } from "@/features/role-management/ui/role-status-badge"
@@ -29,7 +30,7 @@ interface RolesDetailPanelProps {
   breadcrumb: RoleTreeNode[]
   childItems: RoleData[]
   table: DataGridTableInstance<RoleData>
-  isFetching: boolean
+  isGridLoading: boolean
   onSelectNode: (id: string | null) => void
   onOpenEdit: (role: RoleData) => void
   onOpenAddChild: (parentId: string) => void
@@ -41,13 +42,14 @@ export function RolesDetailPanel({
   breadcrumb,
   childItems,
   table,
-  isFetching,
+  isGridLoading,
   onSelectNode,
   onOpenEdit,
   onOpenAddChild,
 }: RolesDetailPanelProps) {
   const { t } = useI18n()
 
+  if (!selectedNode && isGridLoading) return <ListSkeleton />
   if (!selectedNode) {
     return (
       <div className="flex min-h-140 items-center justify-center rounded-lg border border-dashed border-border/70 bg-background">
@@ -161,9 +163,8 @@ export function RolesDetailPanel({
       <DataGrid
         table={table}
         recordCount={childItems.length}
-        isLoading={isFetching}
-        loadingMode="spinner"
-        loadingMessage={t("common.loading.default")}
+        isLoading={isGridLoading}
+        loadingMode="skeleton"
         emptyMessage={
           <EntityEmptyState
             title={t("roles.detail.emptyChildrenTitle")}
@@ -172,13 +173,13 @@ export function RolesDetailPanel({
         }
         tableLayout={{ columnsMovable: false }}
       >
-        <div className="w-full space-y-2.5">
+        <div className="w-full space-y-2.5" aria-busy={isGridLoading}>
           <div className="px-1">
             <h4 className="text-sm font-semibold text-foreground">
               {t("roles.detail.directChildrenTitle")}
             </h4>
           </div>
-          <DataGridContainer className="[&_svg.animate-spin]:text-primary">
+          <DataGridContainer>
             <ScrollArea>
               <DataGridTable />
               <ScrollBar orientation="horizontal" />

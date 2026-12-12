@@ -336,6 +336,7 @@ export function useUsersController() {
       filters,
       users: usersQuery.data?.items ?? [],
       total: usersQuery.data?.total ?? 0,
+      isGridLoading: usersQuery.isLoading || usersQuery.isPlaceholderData,
       isFetching: usersQuery.isFetching,
       pagination,
       onPaginationChange: setPagination,

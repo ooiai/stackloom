@@ -1,5 +1,6 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { useMemo, useState } from "react"
 
 import { Badge } from "@ooiai/stackloom-ui/components/reui/badge"
@@ -12,6 +13,7 @@ import { SearchIcon, UsersIcon } from "lucide-react"
 import type { NotificationUserOption } from "@/features/notifications/lib/notification.helpers"
 
 interface NotificationsUserPickerProps {
+  loading: boolean
   users: NotificationUserOption[]
   selectedIds: string[]
   disabled?: boolean
@@ -20,6 +22,7 @@ interface NotificationsUserPickerProps {
 }
 
 export function NotificationsUserPicker({
+  loading,
   users,
   selectedIds,
   disabled = false,
@@ -62,7 +65,9 @@ export function NotificationsUserPicker({
         </div>
 
         <div className="max-h-48 overflow-y-auto rounded-lg border border-border/70 bg-background">
-          {filteredUsers.length === 0 ? (
+          {loading ? (
+            <ListSkeleton />
+          ) : filteredUsers.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
               <UsersIcon className="size-5 text-muted-foreground/60" />
               <div className="space-y-1">

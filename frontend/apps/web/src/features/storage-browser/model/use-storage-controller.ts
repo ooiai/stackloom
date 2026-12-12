@@ -260,6 +260,8 @@ export function useStorageController() {
       items,
       totalOnPage: items.length,
       pageIndex,
+      isGridLoading: metaQuery.isLoading || pageQuery.isLoading ||
+        (Boolean(effectiveProvider) && pageQuery.isPlaceholderData),
       isFetching: pageQuery.isFetching || signMutation.isPending,
       isMetaLoading: metaQuery.isLoading,
       hasNextPage: Boolean(pageQuery.data?.next_token),

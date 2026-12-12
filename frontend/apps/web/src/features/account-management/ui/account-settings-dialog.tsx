@@ -1,4 +1,5 @@
 "use client"
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { ACCOUNT_PROFILE_QUERY_KEY, accountProfileQueryOptions } from "@/entities/account"
 
 import {
@@ -589,9 +590,11 @@ function AccountSettingsDialogContent({
         </div>
 
         {isProfileBusy ? (
-          <div className="flex items-center gap-2 px-6 pb-6 text-sm text-muted-foreground">
-            <Loader2Icon className="size-4 animate-spin" />
-            {t("account.settings.loading")}
+          <div role="status" aria-label={t("common.loading.default")} className="space-y-5 px-6 pb-6">
+            <Skeleton className="mx-auto size-20 rounded-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="ml-auto h-9 w-24" />
           </div>
         ) : profile ? (
           <AccountSettingsDialogForm

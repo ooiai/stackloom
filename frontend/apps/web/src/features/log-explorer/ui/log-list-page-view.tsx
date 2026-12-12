@@ -1,5 +1,6 @@
 "use client"
 
+import { gridColumnDefaults } from "@/shared/ui/loading-skeletons"
 import { useMemo, useState } from "react"
 
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
@@ -9,6 +10,7 @@ import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } 
 import { DataGridPagination } from "@ooiai/stackloom-ui/components/reui/data-grid-pagination"
 import { DataGridTable } from "@ooiai/stackloom-ui/components/reui/data-grid-table"
 import { ScrollArea, ScrollBar } from "@ooiai/stackloom-ui/components/reui/scroll-area"
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { useI18n } from "@/shared/i18n/provider"
 import {
@@ -36,6 +38,7 @@ interface LogListPageViewProps<TData extends { id: string }> {
   columns: ColumnDef<DataGridFeatures, TData>[]
   items: TData[]
   total: number
+  isGridLoading: boolean
   isFetching: boolean
   pagination: PaginationState
   onPaginationChange: (pagination: PaginationState) => void
@@ -53,6 +56,7 @@ export function LogListPageView<TData extends { id: string }>({
   columns,
   items,
   total,
+  isGridLoading,
   isFetching,
   pagination,
   onPaginationChange,
@@ -71,6 +75,7 @@ export function LogListPageView<TData extends { id: string }>({
 
   const table = useTable({
     features: dataGridFeatures,
+    defaultColumn: gridColumnDefaults,
     columns,
     data: items,
     pageCount,
@@ -112,7 +117,13 @@ export function LogListPageView<TData extends { id: string }>({
         }
       >
         <div className="grid gap-3 md:grid-cols-3">
-          {metrics.map((metric) => (
+          {metrics.map((metric) => isGridLoading ? (
+            <div key={metric.label} className="rounded-2xl border border-border/70 p-4">
+              <p className="text-sm text-muted-foreground">{metric.label}</p>
+              <Skeleton className="mt-1 h-8 w-20" />
+              {metric.hint && <Skeleton className="mt-3 h-5 w-2/3" />}
+            </div>
+          ) : (
             <MetricCard key={metric.label} {...metric} />
           ))}
         </div>
@@ -123,9 +134,8 @@ export function LogListPageView<TData extends { id: string }>({
       <DataGrid
         table={table}
         recordCount={total}
-        isLoading={isFetching}
-        loadingMode="spinner"
-        loadingMessage={t("common.loading.default")}
+        isLoading={isGridLoading}
+        loadingMode="skeleton"
         emptyMessage={
           <EntityEmptyState title={emptyTitle} description={emptyDescription} />
         }
@@ -133,8 +143,8 @@ export function LogListPageView<TData extends { id: string }>({
           columnsMovable: false,
         }}
       >
-        <div className="w-full space-y-2.5">
-          <DataGridContainer className="[&_svg.animate-spin]:text-primary">
+        <div className="w-full space-y-2.5" aria-busy={isGridLoading}>
+          <DataGridContainer>
             <ScrollArea>
               <DataGridTable />
               <ScrollBar orientation="horizontal" />

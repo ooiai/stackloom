@@ -4,6 +4,7 @@ import type {
 } from "../../src/features/system-monitoring/api/monitor.contracts"
 
 const EMPTY_SNAPSHOT: SystemSnapshot = {
+  source_id: "run-node-a",
   cpu_usage: 0,
   cpu_count: 0,
   cpu_usage_cores: 0,

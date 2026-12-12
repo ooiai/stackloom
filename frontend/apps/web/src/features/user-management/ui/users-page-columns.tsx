@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { EntityNameCell } from "@ooiai/stackloom-ui/components/topui/entity-name-cell"
 import { UserStatusBadge } from "@/features/user-management/ui/user-status-badge"
 import { DataGridColumnHeader } from "@ooiai/stackloom-ui/components/reui/data-grid-column-header"
@@ -44,6 +45,17 @@ export function createUserColumns({
     {
       accessorKey: "username",
       id: "username",
+      meta: {
+        skeleton: (
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-8 rounded-full" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+          </div>
+        ),
+      },
       header: ({ column }) => (
         <DataGridColumnHeader
           className="font-medium"
@@ -113,6 +125,7 @@ export function createUserColumns({
     {
       accessorKey: "status",
       id: "status",
+      meta: { skeleton: <Skeleton className="h-5 w-12 rounded-full" /> },
       header: ({ column }) => (
         <DataGridColumnHeader
           className="font-medium"

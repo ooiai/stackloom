@@ -4,7 +4,7 @@ import { useRetentionStats } from "../model/stats-queries"
 import { StatsQueryError } from "./stats-query-error"
 import type { RetentionCohort } from "@/features/business-analytics/api/stats.contracts"
 import { useI18n } from "@/shared/i18n/provider"
-import { SpinnerOverlay } from "@ooiai/stackloom-ui/components/topui/spinner-overlay"
+import { StatsSkeleton } from "./stats-skeleton"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 
 interface Props {
@@ -69,7 +69,7 @@ export function StatsRetentionContainer({ days }: Props) {
   const query = useRetentionStats(days)
   const { data } = query
 
-  if (query.isPending) return <SpinnerOverlay visible delay={300} />
+  if (query.isPending) return <StatsSkeleton view="retention" />
   if (!data && query.isError) return <StatsQueryError onRetry={() => { void query.refetch() }} />
   if (!data || data.cohorts.length === 0) {
     return (

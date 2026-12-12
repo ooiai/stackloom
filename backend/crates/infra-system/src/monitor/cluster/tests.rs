@@ -39,14 +39,14 @@ fn monitor_heartbeat_and_duplicate_identity_are_separate() {
             conflict: false,
         })
         .collect();
-    refresh_status(&mut nodes, now);
+    assert_eq!(refresh_status(&mut nodes, now), (2, 2));
     assert!(nodes.iter().all(|n| n.online && n.conflict));
     nodes[0].last_seen_ms = now - MONITOR_OFFLINE_MS;
-    refresh_status(&mut nodes, now);
+    assert_eq!(refresh_status(&mut nodes, now), (1, 0));
     assert!(!nodes[0].online);
     assert!(nodes[1].online && !nodes[1].conflict);
     nodes[1].last_seen_ms = now + 1; // A backwards Redis clock must not make future samples fresh.
-    refresh_status(&mut nodes, now);
+    assert_eq!(refresh_status(&mut nodes, now), (0, 0));
     assert!(!nodes[1].online);
 }
 
@@ -131,7 +131,21 @@ async fn monitor_redis_lifecycle_isolation_capacity_and_failure() {
     store.publish(&sample).await.unwrap(); // A delayed old reporter cannot overwrite the new run.
     *store.directory.lock().await = None;
     let second_id = member_id(&next.identity);
-    let conflict = store.read(query(Some(second_id.clone()))).await.unwrap();
+    let second_page = || ClusterQuery {
+        selected_id: Some(second_id.clone()),
+        offset: 1,
+        limit: 1,
+    };
+    let conflict = store.read(second_page()).await.unwrap();
+    assert_eq!(conflict.nodes.len(), 1);
+    assert_eq!(
+        (
+            conflict.online_count,
+            conflict.offline_count,
+            conflict.conflict_count
+        ),
+        (2, 0, 2)
+    );
     assert_eq!(conflict.sample.unwrap().snapshot.cpu_usage, 77.0);
     assert!(conflict.selected.unwrap().conflict && !conflict.sample_fresh);
 
@@ -164,7 +178,17 @@ async fn monitor_redis_lifecycle_isolation_capacity_and_failure() {
         .await
         .unwrap();
     *store.directory.lock().await = None;
-    let recovered = store.read(query(Some(second_id.clone()))).await.unwrap();
+    let recovered = store.read(second_page()).await.unwrap();
+    assert_eq!(recovered.nodes.len(), 1);
+    assert!(recovered.nodes[0].online);
+    assert_eq!(
+        (
+            recovered.online_count,
+            recovered.offline_count,
+            recovered.conflict_count
+        ),
+        (1, 1, 0)
+    );
     assert!(recovered.sample_fresh && !recovered.selected.unwrap().conflict);
     assert_eq!(recovered.total, 2); // Offline identity is retained after snapshot expiry.
 

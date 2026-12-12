@@ -15,13 +15,15 @@ export function MonitorOverviewStrip({ metrics }: MonitorOverviewStripProps) {
 
   const totalRequests = metrics.hourly_stats.reduce((sum, item) => sum + item.total, 0)
   const totalErrors = metrics.hourly_stats.reduce((sum, item) => sum + item.errors, 0)
-  const avgLatency = metrics.hourly_stats.length
+  const avgLatency = totalRequests > 0
     ? Math.round(
-        metrics.hourly_stats.reduce((sum, item) => sum + item.avg_latency_ms, 0) /
-          metrics.hourly_stats.length
+        metrics.hourly_stats.reduce((sum, item) => sum + item.avg_latency_ms * item.total, 0) /
+          totalRequests
       )
     : 0
-  const processCpu = Math.round(metrics.snapshot.process_cpu_percent)
+  const processCpu = metrics.snapshot.sampled_at_ms === 0
+    ? null
+    : Math.round(metrics.snapshot.process_cpu_percent)
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -57,11 +59,11 @@ export function MonitorOverviewStrip({ metrics }: MonitorOverviewStripProps) {
       />
       <MetricCard
         label={t("monitor.overview_runtime")}
-        value={`${processCpu}%`}
+        value={processCpu === null ? "—" : `${processCpu}%`}
         subValue={t("monitor.process_cpu")}
         hint={t("monitor.overview_runtime_hint")}
         footer={`${t("monitor.db_cache_hit_rate")}: ${Math.round(metrics.database_stats.cache_hit_rate * 10) / 10}%`}
-        tone={processCpu >= 80 ? "warning" : "success"}
+        tone={processCpu === null ? "default" : processCpu >= 80 ? "warning" : "success"}
         size="hero"
         icon={<GaugeIcon className="size-4" />}
       />

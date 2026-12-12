@@ -18,7 +18,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@ooiai/stackloom-ui/components/ui/chart"
-import { SpinnerOverlay } from "@ooiai/stackloom-ui/components/topui/spinner-overlay"
+import { StatsSkeleton } from "./stats-skeleton"
 
 interface Props {
   days: number
@@ -29,7 +29,7 @@ export function StatsGrowthContainer({ days }: Props) {
   const query = useGrowthStats(days)
   const { data } = query
 
-  if (query.isPending) return <SpinnerOverlay visible delay={300} />
+  if (query.isPending) return <StatsSkeleton view="growth" />
   if (!data && query.isError) return <StatsQueryError onRetry={() => { void query.refetch() }} />
   if (!data) return null
 

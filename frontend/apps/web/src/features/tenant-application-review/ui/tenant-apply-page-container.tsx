@@ -1,5 +1,6 @@
 "use client"
 
+import { gridColumnDefaults } from "@/shared/ui/loading-skeletons"
 import { useMemo, useState } from "react"
 
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
@@ -20,6 +21,7 @@ interface TenantApplyPageViewProps {
   filters: Filter<TenantApplyFilterValue>[]
   items: TenantApplyData[]
   total: number
+  isGridLoading: boolean
   isFetching: boolean
   pagination: { pageIndex: number; pageSize: number }
   onPaginationChange: (pagination: {
@@ -38,6 +40,7 @@ export function TenantApplyPageView({
   filters,
   items,
   total,
+  isGridLoading,
   isFetching,
   pagination,
   onPaginationChange,
@@ -61,6 +64,7 @@ export function TenantApplyPageView({
 
   const table = useTable({
     features: dataGridFeatures,
+    defaultColumn: gridColumnDefaults,
     columns,
     data: items,
     pageCount: Math.max(1, Math.ceil(total / pagination.pageSize)),
@@ -91,9 +95,8 @@ export function TenantApplyPageView({
       <DataGrid
         table={table}
         recordCount={total}
-        isLoading={isFetching}
-        loadingMode="spinner"
-        loadingMessage={t("common.loading.default")}
+        isLoading={isGridLoading}
+        loadingMode="skeleton"
         emptyMessage={
           <EntityEmptyState
             title={t("tenant-apply.empty.title")}
@@ -104,8 +107,8 @@ export function TenantApplyPageView({
           columnsMovable: false,
         }}
       >
-        <div className="w-full space-y-2.5">
-          <DataGridContainer className="[&_svg.animate-spin]:text-primary">
+        <div className="w-full space-y-2.5" aria-busy={isGridLoading}>
+          <DataGridContainer>
             <ScrollArea>
               <DataGridTable />
               <ScrollBar orientation="horizontal" />

@@ -19,6 +19,7 @@ interface SystemLogsPageViewProps {
   >[]
   logs: SystemLogData[]
   total: number
+  isGridLoading: boolean
   isFetching: boolean
   pagination: PaginationState
   onPaginationChange: (pagination: PaginationState) => void
@@ -36,6 +37,7 @@ export function SystemLogsPageView({
   filters,
   logs,
   total,
+  isGridLoading,
   isFetching,
   pagination,
   onPaginationChange,
@@ -101,6 +103,7 @@ export function SystemLogsPageView({
         columns={columns}
         items={logs}
         total={total}
+        isGridLoading={isGridLoading}
         isFetching={isFetching}
         pagination={pagination}
         onPaginationChange={onPaginationChange}

@@ -1,5 +1,7 @@
 "use client"
 
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { useCallback, useEffect, useRef } from "react"
 
 import type { TenantTreeNode } from "@/features/tenant-management/lib/tenant.helpers"
@@ -25,7 +27,6 @@ import {
   FolderIcon,
   FolderOpenIcon,
   PlusIcon,
-  RefreshCwIcon,
   SearchIcon,
   Trash2Icon,
 } from "lucide-react"
@@ -289,8 +290,7 @@ function TenantTreeNodeItem({
               className="flex items-center gap-2 py-2 text-xs text-muted-foreground"
               style={{ paddingLeft: `${depth * 16 + 40}px` }}
             >
-              <RefreshCwIcon className="size-3.5 animate-spin" />
-              {t("common.loading.default")}
+              <Skeleton className="h-4 w-2/3" role="status" aria-label={t("common.loading.default")} />
             </div>
           ) : null}
 
@@ -538,10 +538,7 @@ export function TenantsTreeSidebar({
       <ScrollArea ref={scrollAreaRef} className="h-140">
         <div className="space-y-0.5 p-2.5">
           {isInitialLoading ? (
-            <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-              <RefreshCwIcon className="mr-2 size-4 animate-spin" />
-              {t("common.loading.loadingTree")}
-            </div>
+            <ListSkeleton />
           ) : isSearchMode ? (
             searchResults.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">

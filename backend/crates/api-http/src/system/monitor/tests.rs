@@ -36,6 +36,9 @@ impl ClusterMonitorService for Monitor {
             cluster: None,
             nodes: vec![],
             total: 0,
+            online_count: 0,
+            offline_count: 0,
+            conflict_count: 0,
             capacity_reached: false,
             selected: None,
             sample: None,
@@ -120,6 +123,9 @@ async fn cluster_monitor_role_permission_and_revocation() {
     let data: serde_json::Value =
         serde_json::from_slice(&to_bytes(response.into_body(), 4096).await.unwrap()).unwrap();
     assert_eq!(data["configured"], false);
+    for field in ["online_count", "offline_count", "conflict_count"] {
+        assert_eq!(data[field], 0);
+    }
     assert_eq!(data["snapshot"], serde_json::Value::Null);
     assert!(
         app.clone()

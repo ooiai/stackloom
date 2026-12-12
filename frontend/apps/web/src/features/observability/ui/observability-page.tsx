@@ -20,7 +20,7 @@ import {
   TableCell,
 } from "@ooiai/stackloom-ui/components/ui/table"
 import { ManagementPageHeader } from "@ooiai/stackloom-ui/components/topui/management-page-header"
-import { SpinnerOverlay } from "@ooiai/stackloom-ui/components/topui/spinner-overlay"
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { useI18n } from "@/shared/i18n/provider"
 import type { MonitoringTool } from "../api/observability.api"
 import { useObservability } from "../model/use-observability"
@@ -62,10 +62,6 @@ export function ObservabilityPage({ tool }: { tool: MonitoringTool }) {
             : "unavailable"
   return (
     <div className="relative flex flex-col gap-6">
-      <SpinnerOverlay
-        visible={accessLoading || (allowed && query.isPending)}
-        delay={300}
-      />
       <ManagementPageHeader
         title={title}
         description={t(`observability.${tool}Description`)}
@@ -86,9 +82,11 @@ export function ObservabilityPage({ tool }: { tool: MonitoringTool }) {
           <CardDescription>{t("observability.separateLogin")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <p role="status">
-            {t(`observability.${accessLoading ? "loading" : state}`)}
-          </p>
+          {accessLoading || state === "loading" ? (
+            <Skeleton role="status" aria-label={t("observability.loading")} className="h-6 w-36" />
+          ) : (
+            <p role="status">{t(`observability.${state}`)}</p>
+          )}
         </CardContent>
         {publicUrl && (
           <CardFooter className="flex flex-wrap gap-2">

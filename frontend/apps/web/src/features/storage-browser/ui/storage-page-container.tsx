@@ -1,5 +1,6 @@
 "use client"
 
+import { gridColumnDefaults } from "@/shared/ui/loading-skeletons"
 import { useMemo } from "react"
 
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
@@ -29,6 +30,7 @@ interface StoragePageContainerProps {
   items: StorageRowData[]
   totalOnPage: number
   pageIndex: number
+  isGridLoading: boolean
   isFetching: boolean
   isMetaLoading: boolean
   hasNextPage: boolean
@@ -55,6 +57,7 @@ export function StoragePageContainer({
   items,
   totalOnPage,
   pageIndex,
+  isGridLoading,
   isFetching,
   isMetaLoading,
   hasNextPage,
@@ -92,6 +95,7 @@ export function StoragePageContainer({
 
   const table = useTable({
     features: dataGridFeatures,
+    defaultColumn: gridColumnDefaults,
     manualPagination: true,
     columns,
     data: items,
@@ -122,9 +126,8 @@ export function StoragePageContainer({
       <DataGrid
         table={table}
         recordCount={totalOnPage}
-        isLoading={isFetching}
-        loadingMode="spinner"
-        loadingMessage={t("common.loading.default")}
+        isLoading={isGridLoading}
+        loadingMode="skeleton"
         emptyMessage={
           <EntityEmptyState
             title={t("storage.page.emptyTitle")}
@@ -135,8 +138,8 @@ export function StoragePageContainer({
           columnsMovable: false,
         }}
       >
-        <div className="w-full space-y-2.5">
-          <DataGridContainer className="[&_svg.animate-spin]:text-primary">
+        <div className="w-full space-y-2.5" aria-busy={isGridLoading}>
+          <DataGridContainer>
             <ScrollArea>
               <DataGridTable />
               <ScrollBar orientation="horizontal" />

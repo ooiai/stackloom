@@ -1,5 +1,6 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { navigateTo } from "@/shared/routing/navigation-runtime"
 import { useState } from "react"
 import { useRouter } from "@/shared/routing/navigation"
@@ -58,7 +59,7 @@ export function NotificationInboxPanel({
               onClick={data.onRefresh}
               disabled={data.isFetching}
             >
-              {data.isFetching ? <Spinner className="size-4" /> : null}
+              {data.isFetching && !data.isLoading ? <Spinner className="size-4" /> : null}
               {t("common.actions.refresh")}
             </Button>
             <Button
@@ -74,7 +75,9 @@ export function NotificationInboxPanel({
       </div>
 
       <div className="max-h-96 overflow-y-auto">
-        {data.notifications.length === 0 ? (
+        {data.isLoading ? (
+          <ListSkeleton />
+        ) : data.notifications.length === 0 ? (
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">
             {t("notifications.bell.empty")}
           </div>

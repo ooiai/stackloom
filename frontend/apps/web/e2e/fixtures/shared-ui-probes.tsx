@@ -158,6 +158,8 @@ export async function mountDialogProbe(name: string) {
         dialog = (
           <NotificationsSendDialog
             {...common}
+            usersLoading={false}
+            templatesLoading={false}
             userOptions={[]}
             templateOptions={[]}
             isBusy={busy}
@@ -182,6 +184,8 @@ export async function mountDialogProbe(name: string) {
             {...common}
             mode="create"
             item={null}
+            usersLoading={false}
+            templatesLoading={false}
             userOptions={[]}
             templateOptions={[]}
             isBusy={busy}
@@ -194,6 +198,7 @@ export async function mountDialogProbe(name: string) {
         return (
           <div data-testid="picker">
             <NotificationsUserPicker
+              loading={false}
               users={[{ id: "1", label: "Recipient One" }]}
               selectedIds={selected}
               disabled={busy}

@@ -50,7 +50,7 @@ export function useMembersController() {
   return {
     members,
     total: membersQuery.data?.total ?? 0,
-    isFetching: membersQuery.isFetching,
+    isLoading: membersQuery.isLoading || membersQuery.isPlaceholderData,
     keyword,
     setKeyword,
     pagination,

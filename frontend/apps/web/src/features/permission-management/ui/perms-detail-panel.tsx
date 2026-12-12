@@ -1,5 +1,6 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta-item"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { PermStatusBadge } from "@/features/permission-management/ui/perm-status-badge"
@@ -29,7 +30,7 @@ interface PermsDetailPanelProps {
   breadcrumb: PermTreeNode[]
   childItems: PermData[]
   table: DataGridTableInstance<PermData>
-  isFetching: boolean
+  isGridLoading: boolean
   onSelectNode: (id: string | null) => void
   onOpenEdit: (perm: PermData) => void
   onOpenAddChild: (parentId: string) => void
@@ -41,13 +42,14 @@ export function PermsDetailPanel({
   breadcrumb,
   childItems,
   table,
-  isFetching,
+  isGridLoading,
   onSelectNode,
   onOpenEdit,
   onOpenAddChild,
 }: PermsDetailPanelProps) {
   const { t } = useI18n()
 
+  if (!selectedNode && isGridLoading) return <ListSkeleton />
   if (!selectedNode) {
     return (
       <div className="flex min-h-140 items-center justify-center rounded-lg border border-dashed border-border/70 bg-background">
@@ -166,9 +168,8 @@ export function PermsDetailPanel({
       <DataGrid
         table={table}
         recordCount={childItems.length}
-        isLoading={isFetching}
-        loadingMode="spinner"
-        loadingMessage={t("common.loading.default")}
+        isLoading={isGridLoading}
+        loadingMode="skeleton"
         emptyMessage={
           <EntityEmptyState
             title={t("perms.detail.emptyChildrenTitle")}
@@ -177,13 +178,13 @@ export function PermsDetailPanel({
         }
         tableLayout={{ columnsMovable: false }}
       >
-        <div className="w-full space-y-2.5">
+        <div className="w-full space-y-2.5" aria-busy={isGridLoading}>
           <div className="px-1">
             <h4 className="text-sm font-semibold text-foreground">
               {t("perms.detail.directChildrenTitle")}
             </h4>
           </div>
-          <DataGridContainer className="[&_svg.animate-spin]:text-primary">
+          <DataGridContainer>
             <ScrollArea>
               <DataGridTable />
               <ScrollBar orientation="horizontal" />

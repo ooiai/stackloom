@@ -126,6 +126,7 @@ export function useSystemLogsController() {
       filters,
       logs: logsQuery.data?.items ?? [],
       total: logsQuery.data?.total ?? 0,
+      isGridLoading: logsQuery.isLoading || logsQuery.isPlaceholderData,
       isFetching: logsQuery.isFetching,
       pagination,
       onPaginationChange: setPagination,

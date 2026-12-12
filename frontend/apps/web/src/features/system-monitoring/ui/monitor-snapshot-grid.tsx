@@ -127,7 +127,7 @@ export function MonitorSnapshotGrid({
         footer={t("monitor.runtime_summary")}
       />
 
-      {hasPowerData && (
+      {gpuStats && hasPowerData && (
         <MetricCard
           label={t("monitor.total_compute_power")}
           value={`${totalComputeWatts.toFixed(0)} W`}

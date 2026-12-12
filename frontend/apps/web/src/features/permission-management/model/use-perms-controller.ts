@@ -94,7 +94,6 @@ export function usePermsController() {
         parent_id: selectedNodeId,
       }),
     enabled: selectedNodeId !== null,
-    placeholderData: keepPreviousData,
   })
 
   const children = useMemo(
@@ -368,6 +367,7 @@ export function usePermsController() {
       breadcrumb,
       children,
       expandedIds: new Set(manualExpandedIds),
+      isGridLoading: treeQuery.isLoading || childrenQuery.isLoading,
       isFetching: treeQuery.isFetching || childrenQuery.isFetching,
       isInitialLoading: treeQuery.isLoading,
       onTreeSearchChange: setTreeSearch,

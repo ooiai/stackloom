@@ -1,5 +1,6 @@
 "use client"
 
+import { gridColumnDefaults } from "@/shared/ui/loading-skeletons"
 import { useMemo } from "react"
 
 import { createPermColumns } from "@/features/permission-management/ui/perms-page-columns"
@@ -27,6 +28,7 @@ interface PermsPageViewProps {
   breadcrumb: PermTreeNode[]
   children: PermData[]
   expandedIds: Set<string>
+  isGridLoading: boolean
   isFetching: boolean
   isInitialLoading: boolean
   onTreeSearchChange: (value: string) => void
@@ -49,6 +51,7 @@ export function PermsPageView({
   breadcrumb,
   children,
   expandedIds,
+  isGridLoading,
   isFetching,
   isInitialLoading,
   onTreeSearchChange,
@@ -79,6 +82,7 @@ export function PermsPageView({
 
   const table = useTable({
     features: dataGridFeatures,
+    defaultColumn: gridColumnDefaults,
     manualPagination: true,
     columns,
     data: children,
@@ -117,7 +121,7 @@ export function PermsPageView({
           breadcrumb={breadcrumb}
           childItems={children}
           table={table}
-          isFetching={isFetching}
+          isGridLoading={isGridLoading}
           onSelectNode={onSelectNode}
           onOpenEdit={onOpenEdit}
           onOpenAddChild={onOpenAddChild}

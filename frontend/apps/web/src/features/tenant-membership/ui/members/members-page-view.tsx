@@ -84,7 +84,7 @@ function StatusBadge({ status, t }: StatusBadgeProps) {
 interface MembersPageViewProps {
   members: TenantMemberData[]
   total: number
-  isFetching: boolean
+  isLoading: boolean
   keyword: string
   setKeyword: (value: string) => void
   isAdmin: boolean
@@ -94,7 +94,7 @@ interface MembersPageViewProps {
 export function MembersPageView({
   members,
   total,
-  isFetching,
+  isLoading,
   keyword,
   setKeyword,
   isAdmin,
@@ -171,7 +171,7 @@ export function MembersPageView({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isFetching && members.length === 0 ? (
+            {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i} className="*:py-3 *:first:ps-6 *:last:pe-6">
                   <TableCell>

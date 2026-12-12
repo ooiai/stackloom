@@ -222,6 +222,11 @@ export function useNotificationsController() {
       dispatches: dispatchesQuery.data?.items ?? [],
       templates: templatesQuery.data?.items ?? [],
       rules: rulesQuery.data?.items ?? [],
+      loading: {
+        dispatches: dispatchesQuery.isLoading,
+        templates: templatesQuery.isLoading,
+        rules: rulesQuery.isLoading,
+      },
       isRefreshing,
       onPanelChange: handlePanelChange,
       onRefresh: () => {
@@ -262,6 +267,8 @@ export function useNotificationsController() {
       open: sendOpen,
       userOptions,
       templateOptions,
+      usersLoading: usersQuery.isLoading,
+      templatesLoading: templatesQuery.isLoading,
       isBusy: sendMutation.isPending,
       onOpenChange: setSendOpen,
       onSubmit: (values: Parameters<typeof buildSendNotificationParam>[0]) =>
@@ -293,6 +300,8 @@ export function useNotificationsController() {
       ...ruleDialog,
       userOptions,
       templateOptions,
+      usersLoading: usersQuery.isLoading,
+      templatesLoading: templatesQuery.isLoading,
       isBusy: createRuleMutation.isPending || updateRuleMutation.isPending,
       onOpenChange: (open: boolean) => {
         if (!open) {

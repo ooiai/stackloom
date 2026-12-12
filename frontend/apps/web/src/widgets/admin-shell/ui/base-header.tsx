@@ -46,6 +46,9 @@ function isItemActive(item: MenuTreeNodeData, pathname: string): boolean {
   return item.children.some((child) => isItemActive(child, pathname))
 }
 
+const navInteraction =
+  "hover:bg-interactive/10 hover:text-interactive focus-visible:bg-interactive/10 focus-visible:text-interactive dark:hover:bg-interactive/15 dark:focus-visible:bg-interactive/15"
+
 function ListItem({
   title,
   children,
@@ -63,12 +66,15 @@ function ListItem({
         href={href}
         onClick={onClick}
         aria-label={typeof title === "string" ? title : undefined}
-        className="group -mx-2 block rounded-md px-2 py-2 transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+        className={cn(
+          "group -mx-2 block rounded-md px-2 py-2 text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-interactive focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
+          navInteraction
+        )}
       >
         <div className="flex items-start gap-3">
           <div
             hidden={!icon}
-            className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground ring-1 ring-border/50 transition-transform duration-200 group-hover:scale-105"
+            className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground ring-1 ring-border/50 transition duration-200 group-hover:scale-105 group-hover:bg-interactive/10 group-hover:text-interactive group-focus-visible:bg-interactive/10 group-focus-visible:text-interactive"
           >
             <Icon
               name={icon || "LayoutGrid"}
@@ -78,10 +84,8 @@ function ListItem({
           </div>
 
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium text-foreground">
-              {title}
-            </div>
-            <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
+            <div className="truncate text-sm font-medium">{title}</div>
+            <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground transition-colors group-hover:text-foreground/70 group-focus-visible:text-foreground/70">
               {children}
             </p>
           </div>
@@ -161,9 +165,8 @@ function AdminNavBar({
                 href={item.path ?? "#"}
                 className={cn(
                   "inline-flex h-9 items-center rounded-md px-3 text-sm font-medium transition",
-                  active
-                    ? "bg-accent text-foreground"
-                    : "text-foreground/80 hover:bg-accent/70 hover:text-foreground"
+                  navInteraction,
+                  active ? "bg-accent text-foreground" : "text-foreground/80"
                 )}
               >
                 {item.name}
@@ -186,9 +189,8 @@ function AdminNavBar({
                     size="sm"
                     className={cn(
                       "h-9 rounded-md px-3 text-sm font-medium",
-                      active
-                        ? "bg-accent text-foreground hover:bg-accent"
-                        : "text-foreground/80 hover:bg-accent/70 hover:text-foreground"
+                      navInteraction,
+                      active ? "bg-accent text-foreground" : "text-foreground/80"
                     )}
                   />
                 }

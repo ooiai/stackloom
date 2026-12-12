@@ -21,7 +21,6 @@ import type { useJoinController } from "@/features/tenant-membership/model/use-j
 type JoinPageViewProps = ReturnType<typeof useJoinController>
 
 export function JoinPageView({
-  inviteCode,
   isValidating,
   isInvalidCode,
   tenantInfo,
@@ -39,18 +38,6 @@ export function JoinPageView({
   return (
     <div className="flex min-h-svh items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        {/* Loading state */}
-        {isValidating && inviteCode && (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-4 py-10">
-              <Spinner className="size-8 text-primary" />
-              <p className="text-sm text-muted-foreground">
-                {t("join.page.loading")}
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Invalid / missing code */}
         {!isValidating && isInvalidCode && (
           <Card>
@@ -221,9 +208,8 @@ export function JoinPageView({
             </Card>
           )}
 
-        {/* Skeleton while validating (no code edge case) */}
-        {isValidating && !inviteCode && (
-          <Card>
+        {isValidating && (
+          <Card role="status" aria-label={t("join.page.loading")}>
             <CardContent className="flex flex-col gap-4 py-10">
               <Skeleton className="mx-auto size-20 rounded-2xl" />
               <Skeleton className="mx-auto h-6 w-40" />

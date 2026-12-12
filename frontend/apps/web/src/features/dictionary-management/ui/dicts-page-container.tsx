@@ -1,5 +1,6 @@
 "use client"
 
+import { gridColumnDefaults } from "@/shared/ui/loading-skeletons"
 import { useMemo } from "react"
 
 import { createDictColumns } from "@/features/dictionary-management/ui/dicts-page-columns"
@@ -27,6 +28,7 @@ interface DictsPageViewProps {
   breadcrumb: DictTreeNode[]
   children: DictData[]
   expandedIds: Set<string>
+  isGridLoading: boolean
   isFetching: boolean
   isInitialLoading: boolean
   onTreeSearchChange: (value: string) => void
@@ -48,6 +50,7 @@ export function DictsPageView({
   breadcrumb,
   children,
   expandedIds,
+  isGridLoading,
   isFetching,
   isInitialLoading,
   onTreeSearchChange,
@@ -76,6 +79,7 @@ export function DictsPageView({
 
   const table = useTable({
     features: dataGridFeatures,
+    defaultColumn: gridColumnDefaults,
     manualPagination: true,
     columns,
     data: children,
@@ -114,7 +118,7 @@ export function DictsPageView({
           breadcrumb={breadcrumb}
           childItems={children}
           table={table}
-          isFetching={isFetching}
+          isGridLoading={isGridLoading}
           onSelectNode={onSelectNode}
           onOpenEdit={onOpenEdit}
           onOpenAddChild={onOpenAddChild}

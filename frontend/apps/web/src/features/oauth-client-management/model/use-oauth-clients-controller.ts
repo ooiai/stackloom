@@ -259,6 +259,7 @@ export function useOAuthClientsController() {
       keyword,
       clients: clientsQuery.data?.items ?? [],
       total: clientsQuery.data?.total ?? 0,
+      isGridLoading: clientsQuery.isLoading || clientsQuery.isPlaceholderData,
       isFetching: clientsQuery.isFetching,
       pagination,
       onPaginationChange: setPagination,

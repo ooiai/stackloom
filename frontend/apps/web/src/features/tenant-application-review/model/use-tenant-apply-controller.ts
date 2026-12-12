@@ -217,6 +217,7 @@ export function useTenantApplyController() {
       filters,
       items: applyQuery.data?.items ?? [],
       total: applyQuery.data?.total ?? 0,
+      isGridLoading: applyQuery.isLoading || applyQuery.isPlaceholderData,
       isFetching: applyQuery.isFetching,
       pagination,
       onPaginationChange: setPagination,

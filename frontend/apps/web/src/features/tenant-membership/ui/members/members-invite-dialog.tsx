@@ -13,7 +13,7 @@ import {
 
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { Input } from "@ooiai/stackloom-ui/components/ui/input"
-import { Spinner } from "@ooiai/stackloom-ui/components/ui/spinner"
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { useCopyToClipboard } from "@/shared/lib/clipboard/use-copy-to-clipboard"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 import { useI18n } from "@/shared/i18n/provider"
@@ -81,10 +81,7 @@ export function MembersInviteDialog({
                 {t("members.invite.linkLabel")}
               </label>
               {isFetching ? (
-                <div className="flex h-9 items-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm text-muted-foreground">
-                  <Spinner className="size-3.5" />
-                  <span>{t("members.invite.loading")}</span>
-                </div>
+                <Skeleton className="h-9 w-full" role="status" aria-label={t("members.invite.loading")} />
               ) : (
                 <div className="relative mt-1.5">
                   <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">

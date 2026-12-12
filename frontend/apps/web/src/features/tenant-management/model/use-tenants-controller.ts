@@ -138,14 +138,12 @@ export function useTenantsController() {
     queryKey: ["base", "tenants", "get", selectedNodeId],
     queryFn: () => tenantApi.get({ id: selectedNodeId! }),
     enabled: selectedNodeId !== null,
-    placeholderData: keepPreviousData,
   })
 
   const breadcrumbQuery = useQuery({
     queryKey: ["base", "tenants", "ancestors", selectedNodeId],
     queryFn: () => tenantApi.ancestors({ id: selectedNodeId! }),
     enabled: selectedNodeId !== null,
-    placeholderData: keepPreviousData,
   })
 
   const detailChildrenQuery = useQuery({
@@ -155,7 +153,6 @@ export function useTenantsController() {
         parent_id: selectedNodeId,
       }),
     enabled: selectedNodeId !== null,
-    placeholderData: keepPreviousData,
   })
 
   const expandedParentIds = useMemo(
@@ -559,6 +556,10 @@ export function useTenantsController() {
       expandedIds,
       childStateByParent,
       isSearchMode,
+      isGridLoading:
+        (isSearchMode ? searchQuery.isLoading : rootQuery.isLoading) ||
+        selectedNodeQuery.isLoading ||
+        detailChildrenQuery.isLoading,
       isFetching:
         rootQuery.isFetching ||
         searchQuery.isFetching ||

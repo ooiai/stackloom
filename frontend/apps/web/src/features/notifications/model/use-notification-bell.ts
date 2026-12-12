@@ -13,6 +13,7 @@ export interface NotificationBellData {
   notifications: Awaited<
     ReturnType<typeof notificationInboxApi.page>
   >["items"]
+  isLoading: boolean
   isFetching: boolean
   onRefresh: () => void
   onMarkRead: (id: string) => Promise<void>
@@ -107,6 +108,7 @@ export function useNotificationBellData(): NotificationBellData {
   return {
     unreadCount: unreadCountQuery.data?.count ?? 0,
     notifications,
+    isLoading: inboxQuery.isLoading,
     isFetching:
       unreadCountQuery.isFetching ||
       inboxQuery.isFetching ||

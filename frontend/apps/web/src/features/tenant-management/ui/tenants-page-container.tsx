@@ -1,5 +1,6 @@
 "use client"
 
+import { gridColumnDefaults } from "@/shared/ui/loading-skeletons"
 import { useMemo } from "react"
 
 import { createTenantColumns } from "@/features/tenant-management/ui/tenants-page-columns"
@@ -40,6 +41,7 @@ interface TenantsPageViewProps {
     }
   >
   isSearchMode: boolean
+  isGridLoading: boolean
   isFetching: boolean
   isInitialLoading: boolean
   rootPageIndex: number
@@ -72,6 +74,7 @@ export function TenantsPageView({
   expandedIds,
   childStateByParent,
   isSearchMode,
+  isGridLoading,
   isFetching,
   isInitialLoading,
   rootPageIndex,
@@ -106,6 +109,7 @@ export function TenantsPageView({
 
   const table = useTable({
     features: dataGridFeatures,
+    defaultColumn: gridColumnDefaults,
     manualPagination: true,
     columns,
     data: children,
@@ -155,7 +159,7 @@ export function TenantsPageView({
           breadcrumb={breadcrumb}
           childItems={children}
           table={table}
-          isFetching={isFetching}
+          isGridLoading={isGridLoading}
           onSelectNode={onSelectNode}
           onOpenEdit={onOpenEdit}
           onOpenAddChild={onOpenAddChild}

@@ -90,7 +90,6 @@ export function useDictsController() {
         parent_id: selectedNodeId,
       }),
     enabled: selectedNodeId !== null,
-    placeholderData: keepPreviousData,
   })
 
   const children = useMemo(
@@ -328,6 +327,7 @@ export function useDictsController() {
       breadcrumb,
       children,
       expandedIds,
+      isGridLoading: treeQuery.isLoading || childrenQuery.isLoading,
       isFetching: treeQuery.isFetching || childrenQuery.isFetching,
       isInitialLoading: treeQuery.isLoading,
       onTreeSearchChange: setTreeSearch,

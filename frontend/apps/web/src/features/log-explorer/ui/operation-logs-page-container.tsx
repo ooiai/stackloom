@@ -19,6 +19,7 @@ interface OperationLogsPageViewProps {
   >[]
   logs: OperationLogData[]
   total: number
+  isGridLoading: boolean
   isFetching: boolean
   pagination: PaginationState
   onPaginationChange: (pagination: PaginationState) => void
@@ -36,6 +37,7 @@ export function OperationLogsPageView({
   filters,
   logs,
   total,
+  isGridLoading,
   isFetching,
   pagination,
   onPaginationChange,
@@ -95,6 +97,7 @@ export function OperationLogsPageView({
         columns={columns}
         items={logs}
         total={total}
+        isGridLoading={isGridLoading}
         isFetching={isFetching}
         pagination={pagination}
         onPaginationChange={onPaginationChange}

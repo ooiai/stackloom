@@ -1,5 +1,6 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import type { DictTreeNode } from "@/features/dictionary-management/lib/dictionary.helpers"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import {
@@ -23,7 +24,6 @@ import {
   FolderIcon,
   FolderOpenIcon,
   PlusIcon,
-  RefreshCwIcon,
   SearchIcon,
   TagIcon,
   Trash2Icon,
@@ -274,10 +274,7 @@ export function DictsTreeSidebar({
       <ScrollArea className="h-140">
         <div className="space-y-0.5 p-2.5">
           {isInitialLoading ? (
-            <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-              <RefreshCwIcon className="mr-2 size-4 animate-spin" />
-              {t("common.loading.loadingTree")}
-            </div>
+            <ListSkeleton />
           ) : tree.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
               <BookMarkedIcon className="size-8 text-muted-foreground/50" />

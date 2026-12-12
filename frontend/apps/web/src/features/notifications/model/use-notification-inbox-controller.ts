@@ -84,6 +84,7 @@ export function useNotificationInboxController() {
     unreadCount: unreadCountQuery.data?.count ?? 0,
     archived,
     unreadOnly,
+    isLoading: notificationsQuery.isLoading || notificationsQuery.isPlaceholderData,
     isFetching:
       unreadCountQuery.isFetching ||
       notificationsQuery.isFetching ||

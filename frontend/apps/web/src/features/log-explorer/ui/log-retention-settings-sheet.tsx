@@ -1,5 +1,6 @@
 "use client"
 
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { CheckIcon } from "lucide-react"
 import { useI18n } from "@/shared/i18n/provider"
 import { useLogRetention } from "../model/use-log-retention"
@@ -58,8 +59,10 @@ function RetentionEditor({ logType, onOpenChange }: Omit<LogRetentionSettingsShe
             <label className="mb-4 block text-sm font-medium">
               {t("logs.retention_period")}
             </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {RETENTION_OPTIONS.map((option) => (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-busy={isLoading && !policy}>
+              {RETENTION_OPTIONS.map((option) => isLoading && !policy ? (
+                <Skeleton key={option.label} className="h-14 rounded-xl" />
+              ) : (
                 <Button
                   key={option.label}
                   type="button"
@@ -133,7 +136,7 @@ function RetentionEditor({ logType, onOpenChange }: Omit<LogRetentionSettingsShe
             disabled={isLoading || !policy}
             className="flex-1"
           >
-            {isLoading ? t("logs.saving") : t("logs.save")}
+            {isLoading && policy ? t("logs.saving") : t("logs.save")}
           </Button>
         </div>
     </>

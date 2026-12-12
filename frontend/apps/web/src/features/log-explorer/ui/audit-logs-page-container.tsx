@@ -19,6 +19,7 @@ interface AuditLogsPageViewProps {
   >[]
   logs: AuditLogData[]
   total: number
+  isGridLoading: boolean
   isFetching: boolean
   pagination: PaginationState
   onPaginationChange: (pagination: PaginationState) => void
@@ -36,6 +37,7 @@ export function AuditLogsPageView({
   filters,
   logs,
   total,
+  isGridLoading,
   isFetching,
   pagination,
   onPaginationChange,
@@ -98,6 +100,7 @@ export function AuditLogsPageView({
         columns={columns}
         items={logs}
         total={total}
+        isGridLoading={isGridLoading}
         isFetching={isFetching}
         pagination={pagination}
         onPaginationChange={onPaginationChange}

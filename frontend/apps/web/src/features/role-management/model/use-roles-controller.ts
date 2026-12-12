@@ -97,7 +97,6 @@ export function useRolesController() {
         is_builtin: showNonBuiltin ? undefined : true,
       }),
     enabled: selectedNodeId !== null,
-    placeholderData: keepPreviousData,
   })
 
   const children = useMemo(
@@ -427,6 +426,7 @@ export function useRolesController() {
       breadcrumb,
       children,
       expandedIds: new Set(manualExpandedIds),
+      isGridLoading: treeQuery.isLoading || childrenQuery.isLoading,
       isFetching: treeQuery.isFetching || childrenQuery.isFetching,
       isInitialLoading: treeQuery.isLoading,
       showNonBuiltin,

@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
+import { Skeleton } from "@ooiai/stackloom-ui/components/ui/skeleton"
 import { ManagementPageHeader } from "@ooiai/stackloom-ui/components/topui/management-page-header"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
 import { Badge } from "@ooiai/stackloom-ui/components/reui/badge"
@@ -54,6 +56,7 @@ interface NotificationsPageContainerProps {
   dispatches: NotificationDispatchData[]
   templates: NotificationTemplateData[]
   rules: NotificationRuleData[]
+  loading: Record<NotificationsPanel, boolean>
   isRefreshing: boolean
   onPanelChange: (panel: NotificationsPanel) => void
   onRefresh: () => void
@@ -80,6 +83,7 @@ export function NotificationsPageContainer({
   dispatches,
   templates,
   rules,
+  loading,
   isRefreshing,
   onPanelChange,
   onRefresh,
@@ -160,15 +164,19 @@ export function NotificationsPageContainer({
                 >
                   <Icon className="size-4" />
                   <span>{t(`notifications.panels.${item.value}`)}</span>
-                  <Badge
-                    variant={
-                      activePanel === item.value ? "primary-light" : "outline"
-                    }
-                    size="sm"
-                    radius="full"
-                  >
-                    {countMap[item.countKey]}
-                  </Badge>
+                  {loading[item.value] ? (
+                    <Skeleton className="size-5 rounded-full" />
+                  ) : (
+                    <Badge
+                      variant={
+                        activePanel === item.value ? "primary-light" : "outline"
+                      }
+                      size="sm"
+                      radius="full"
+                    >
+                      {countMap[item.countKey]}
+                    </Badge>
+                  )}
                 </TabsTrigger>
               )
             })}
@@ -185,7 +193,9 @@ export function NotificationsPageContainer({
           </div>
 
           <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
-            {dispatches.length === 0 ? (
+            {loading.dispatches ? (
+              <ListSkeleton />
+            ) : dispatches.length === 0 ? (
               <EntityEmptyState
                 compact
                 title={t("notifications.empty.dispatchesTitle")}
@@ -257,7 +267,9 @@ export function NotificationsPageContainer({
           </div>
 
           <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
-            {templates.length === 0 ? (
+            {loading.templates ? (
+              <ListSkeleton />
+            ) : templates.length === 0 ? (
               <EntityEmptyState
                 compact
                 title={t("notifications.empty.templatesTitle")}
@@ -337,7 +349,9 @@ export function NotificationsPageContainer({
           </div>
 
           <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
-            {rules.length === 0 ? (
+            {loading.rules ? (
+              <ListSkeleton />
+            ) : rules.length === 0 ? (
               <EntityEmptyState
                 compact
                 title={t("notifications.empty.rulesTitle")}

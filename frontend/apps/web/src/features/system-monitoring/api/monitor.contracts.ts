@@ -181,6 +181,9 @@ export interface ClusterMetrics {
   cluster: string | null
   nodes: ClusterNode[]
   total: number
+  online_count?: number
+  offline_count?: number
+  conflict_count?: number
   capacity_reached: boolean
   selected: ClusterNode | null
   snapshot: SystemSnapshot | null

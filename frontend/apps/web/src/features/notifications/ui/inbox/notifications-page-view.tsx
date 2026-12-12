@@ -25,7 +25,7 @@ interface NotificationsPageViewProps {
   unreadCount: number
   archived: boolean
   unreadOnly: boolean
-  isFetching: boolean
+  isLoading: boolean
   setArchived: (value: boolean) => void
   setUnreadOnly: (value: boolean) => void
   setPage: (page: number) => void
@@ -122,7 +122,7 @@ export function NotificationsPageView({
   unreadCount,
   archived,
   unreadOnly,
-  isFetching,
+  isLoading,
   setArchived,
   setUnreadOnly,
   setPage,
@@ -198,7 +198,7 @@ export function NotificationsPageView({
             <CardDescription>{t("notifications.inboxPage.listDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {isFetching && items.length === 0 ? (
+            {isLoading ? (
               Array.from({ length: 4 }).map((_, index) => (
                 <div
                   key={index}

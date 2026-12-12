@@ -1,5 +1,6 @@
 "use client"
 
+import { gridColumnDefaults } from "@/shared/ui/loading-skeletons"
 import { useMemo } from "react"
 
 import { createRoleColumns } from "@/features/role-management/ui/roles-page-columns"
@@ -29,6 +30,7 @@ interface RolesPageViewProps {
   breadcrumb: RoleTreeNode[]
   children: RoleData[]
   expandedIds: Set<string>
+  isGridLoading: boolean
   isFetching: boolean
   isInitialLoading: boolean
   showNonBuiltin: boolean
@@ -54,6 +56,7 @@ export function RolesPageView({
   breadcrumb,
   children,
   expandedIds,
+  isGridLoading,
   isFetching,
   isInitialLoading,
   showNonBuiltin,
@@ -98,6 +101,7 @@ export function RolesPageView({
 
   const table = useTable({
     features: dataGridFeatures,
+    defaultColumn: gridColumnDefaults,
     manualPagination: true,
     columns,
     data: children,
@@ -140,7 +144,7 @@ export function RolesPageView({
           breadcrumb={breadcrumb}
           childItems={children}
           table={table}
-          isFetching={isFetching}
+          isGridLoading={isGridLoading}
           onSelectNode={onSelectNode}
           onOpenEdit={onOpenEdit}
           onOpenAddChild={onOpenAddChild}

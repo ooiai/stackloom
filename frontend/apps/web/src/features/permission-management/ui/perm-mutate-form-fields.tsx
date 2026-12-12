@@ -1,5 +1,6 @@
 "use client"
 
+import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { useMemo, useState } from "react"
 
 import {
@@ -329,9 +330,7 @@ function ParentPermissionPicker({
         <ScrollArea className="h-72 border-t border-border/60">
           <div className="p-2">
             {isParentTreeLoading && parentTree.length === 0 ? (
-              <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-                {t("common.loading.default")}
-              </div>
+              <ListSkeleton />
             ) : parentTree.length === 0 ? (
               <div className="px-2 py-6 text-center text-sm text-muted-foreground">
                 {t("perms.form.parent.empty")}
