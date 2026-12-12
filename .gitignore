@@ -70,3 +70,8 @@ output/**
 backend/config.yml
 spec
 spec/**
+.agent/
+.agents/skills/
+.aws/
+.superpowers/sdd/
+skills/
