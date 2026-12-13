@@ -98,7 +98,7 @@ export type PaginateAuditLog = PaginateResp<AuditLogData>
 export type PaginateOperationLog = PaginateResp<OperationLogData>
 
 export interface LogRetentionPolicy {
-  logType: string
-  retentionDays: number | null  // null = 保留所有日志，数值 = 保留天数
-  lastCleanupAt?: string        // ISO 8601 格式
+  log_type: string
+  retention_days: number | null  // null = 保留所有日志，数值 = 保留天数
+  last_cleanup_at?: string       // ISO 8601 格式
 }

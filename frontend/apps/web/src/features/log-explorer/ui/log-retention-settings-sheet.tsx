@@ -101,13 +101,13 @@ function RetentionEditor({ logType, onOpenChange }: Omit<LogRetentionSettingsShe
             </div>
           </div>
 
-          {policy?.lastCleanupAt && (
+          {policy?.last_cleanup_at && (
             <div className="rounded-lg bg-muted/50 p-3">
               <div className="text-xs text-muted-foreground">
                 {t("logs.last_cleanup")}
               </div>
               <div className="mt-1 text-sm font-medium">
-                {new Date(policy.lastCleanupAt).toLocaleString()}
+                {new Date(policy.last_cleanup_at).toLocaleString()}
               </div>
             </div>
           )}

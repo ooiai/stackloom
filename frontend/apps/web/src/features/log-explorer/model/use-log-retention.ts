@@ -23,7 +23,7 @@ export function useLogRetention(
     undefined,
   )
   const selectedDays =
-    draft === undefined ? (query.data?.retentionDays ?? null) : draft
+    draft === undefined ? (query.data?.retention_days ?? null) : draft
   const mutation = useMutation({
     mutationFn: (days: number | null) =>
       logRetentionApi.updatePolicy(logType, days),

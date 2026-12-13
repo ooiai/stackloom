@@ -171,7 +171,7 @@
   },
   "retention_settings": "Log Retention Settings",
   "retention_period": "Retention Period",
-  "retention_period_description": "Select how long to keep logs. Logs older than the retention period will be automatically deleted at 5 AM daily.",
+  "retention_period_description": "Logs are kept for 7 days by default. Every day at 04:00 Beijing time (UTC+8), logs older than the selected period are automatically deleted.",
   "keep_all": "Keep all logs",
   "one_week": "1 week",
   "one_month": "1 month",

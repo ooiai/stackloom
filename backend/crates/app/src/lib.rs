@@ -10,6 +10,7 @@ use domain_base::RoleService;
 
 use neocrates::{
     axum::{self, Router, http::HeaderValue, middleware, routing::get},
+    chrono::{DateTime, Timelike, Utc},
     hyper::{
         Method, StatusCode,
         header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE, HeaderName},
@@ -86,6 +87,18 @@ fn build_cors_layer<'a>(origins: impl IntoIterator<Item = &'a str>) -> CorsLayer
         ])
 }
 
+// Beijing time (UTC+8): start at 04:00, only within 02:00–06:00.
+const LOG_CLEANUP_WINDOW_UTC: std::ops::Range<u32> = 18..22;
+
+fn next_log_cleanup(now: DateTime<Utc>) -> DateTime<Utc> {
+    let today = now.date_naive().and_hms_opt(20, 0, 0).unwrap().and_utc();
+    if today > now {
+        today
+    } else {
+        today + neocrates::chrono::Duration::days(1)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use neocrates::{
@@ -98,7 +111,28 @@ mod tests {
         tower::ServiceExt,
     };
 
-    use super::build_cors_layer;
+    use super::{DateTime, LOG_CLEANUP_WINDOW_UTC, Utc, build_cors_layer, next_log_cleanup};
+
+    #[test]
+    fn log_cleanup_runs_daily_at_four_in_beijing() {
+        let at_four: DateTime<Utc> = "2027-01-01T04:00:00+08:00".parse().unwrap();
+        let tomorrow: DateTime<Utc> = "2027-01-02T04:00:00+08:00".parse().unwrap();
+        for (now, expected) in [
+            ("2026-12-31T23:00:00+08:00", at_four),
+            ("2027-01-01T03:59:59.999+08:00", at_four),
+            ("2027-01-01T04:00:00+08:00", tomorrow),
+            ("2027-01-01T06:00:00+08:00", tomorrow),
+        ] {
+            assert_eq!(next_log_cleanup(now.parse().unwrap()), expected);
+        }
+        for hour in 0..24 {
+            let beijing_hour = (hour + 8) % 24;
+            assert_eq!(
+                LOG_CLEANUP_WINDOW_UTC.contains(&hour),
+                (2..6).contains(&beijing_hour)
+            );
+        }
+    }
 
     #[neocrates::tokio::test]
     async fn cors_allows_auth_client_headers() {
@@ -548,55 +582,24 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         None => router,
     };
 
-    // Schedule the LogCleanupJob to run daily at 5 AM UTC
-    // For now, we'll use a simple scheduled task that runs every 24 hours
-    tracing::info!("Monolith scheduling log cleanup job (daily at 5 AM UTC)...");
-    let log_retention_service_clone = log_retention_service.clone();
-
+    tracing::info!("Monolith scheduling daily log cleanup at 04:00 Beijing time (UTC+8)");
     tokio::spawn(async move {
-        use neocrates::chrono::Timelike;
-        use std::time::Duration;
-
         loop {
-            // Check if current time is around 5 AM UTC
-            let now = neocrates::chrono::Utc::now();
+            let now = Utc::now();
+            let delay = (next_log_cleanup(now) - now).to_std().unwrap();
+            tokio::time::sleep(delay).await;
 
-            // Calculate next run time (5 AM UTC)
-            let mut next_run = now
-                .with_hour(5)
-                .unwrap()
-                .with_minute(0)
-                .unwrap()
-                .with_second(0)
-                .unwrap();
-
-            // If we're past 5 AM today, schedule for tomorrow
-            if next_run <= now {
-                next_run = (next_run + neocrates::chrono::Duration::days(1))
-                    .with_hour(5)
-                    .unwrap()
-                    .with_minute(0)
-                    .unwrap()
-                    .with_second(0)
-                    .unwrap();
+            // A suspended process can wake up after the maintenance window.
+            if !LOG_CLEANUP_WINDOW_UTC.contains(&Utc::now().hour()) {
+                continue;
             }
 
-            // Calculate sleep duration
-            let sleep_duration = next_run.signed_duration_since(now);
-            if sleep_duration.num_seconds() > 0 {
-                tokio::time::sleep(Duration::from_secs(sleep_duration.num_seconds() as u64)).await;
-            }
-
-            // Execute cleanup job
             tracing::info!("Executing scheduled log cleanup job...");
-            if let Err(e) = log_retention_service_clone.cleanup_all_logs().await {
+            if let Err(e) = log_retention_service.cleanup_all_logs().await {
                 tracing::error!("Log cleanup job failed: {:?}", e);
             } else {
                 tracing::info!("Log cleanup job completed successfully");
             }
-
-            // Sleep for 1 minute to avoid immediate re-execution
-            tokio::time::sleep(Duration::from_secs(60)).await;
         }
     });
 
