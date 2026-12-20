@@ -21,3 +21,7 @@ frontend/apps/web/.next
 frontend/node_modules
 frontend/apps/web/dist
 frontend/apps/web/.vite
+
+backend/config*.yml*
+backend/config*.yaml*
+backend/.meridian

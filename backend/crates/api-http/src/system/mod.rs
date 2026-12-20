@@ -25,7 +25,7 @@ pub struct SysHttpState {
     pub redis_pool: Arc<RedisPool>,
     pub cfg: Arc<EnvConfig>,
     pub sms_config: Arc<SmsConfig>,
-    pub email_config: Arc<EmailConfig>,
+    pub email_config: neocrates::tokio::sync::watch::Receiver<Arc<EmailConfig>>,
     pub system_log_service: Arc<dyn SystemLogService>,
     pub monitor_service: Arc<dyn MonitorService>,
     pub cluster_monitor_service: Arc<dyn domain_system::monitor::cluster::ClusterMonitorService>,

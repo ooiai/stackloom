@@ -84,3 +84,26 @@ describe("Vite allowed host list", () => {
     })
   }
 })
+
+it("routes local API and SSE to Axum without rewriting the remote gateway", async () => {
+  const old = process.env
+  try {
+    process.env = { ...old, STACKLOOM_LOCAL_API: "1", STACKLOOM_LOCAL_PORT: "6620", VITE_STACKLOOM_BASE_URL: "" }
+    const load = () => loadConfigFromFile(
+      { command: "serve", mode: "development" },
+      path.join(process.cwd(), "vite.config.ts"), process.cwd()
+    )
+    const proxy = (await load()).config.server.proxy["/apiv1"]
+    assert.equal(proxy.target, "http://127.0.0.1:6620")
+    assert.equal(proxy.headers["x-real-ip"], "127.0.0.1")
+    assert.equal(proxy.rewrite("/apiv1/sys/stream?clientId=web"), "/sys/stream?clientId=web")
+    process.env.STACKLOOM_LOCAL_PORT = "36620"
+    assert.equal((await load()).config.server.proxy["/apiv1"].target, "http://127.0.0.1:36620")
+    process.env.STACKLOOM_LOCAL_PORT = "0"
+    await assert.rejects(load, /Invalid STACKLOOM_LOCAL_PORT/)
+    process.env.STACKLOOM_LOCAL_API = "0"
+    assert.equal((await load()).config.server.proxy["/apiv1"].rewrite, undefined)
+  } finally {
+    process.env = old
+  }
+})

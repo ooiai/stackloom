@@ -11,16 +11,12 @@ impl SqlxInit {
         let pool: Arc<SqlxPool> = Arc::new(
             SqlxPool::new(&config.url, config.max_size as u32)
                 .await
-                .expect(&format!(
-                    "...Init Failed to create Sqlx pool url:{}...",
-                    config.url
-                )),
+                .unwrap_or_else(|_| panic!("Failed to create SQLx pool")),
         );
-        let _ = match pool.health_check().await {
-            Ok(_) => Ok(()),
-            Err(e) => Err(format!("...Main Sqlx Pool Health Check Failed: {}...", e)),
-        };
-        tracing::info!("Sqlx pool initialized successfully url:{}", config.url);
+        pool.health_check()
+            .await
+            .unwrap_or_else(|_| panic!("SQLx pool health check failed"));
+        tracing::info!("SQLx pool initialized successfully");
         pool
     }
 }

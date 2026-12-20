@@ -45,7 +45,7 @@ define kill_process_on_port
 	fi
 endef
 
-.PHONY: help git-run git-commit clean add install web h5 server kill restart check \
+.PHONY: help git-run git-commit clean add install web h5 server kill restart check meridian-bind \
 	nbm be-module new-backend-module new_backend_module \
 	migrate-check migrate-add migrate-run migrate-revert migrate-info \
 	docker-build docker-build-web docker-build-h5 docker-build-backend \
@@ -65,6 +65,7 @@ help:
 	@echo "  web                                    Start Web development server on port 8606"
 	@echo "  h5                                     Start H5 development server on port 8607"
 	@echo "  server                                 Start backend server"
+	@echo "  meridian-bind                          Import local backend/config.yml into Meridian once"
 	@echo "  kill                                   Stop process listening on backend port $(SERVER_PORT)"
 	@echo "  restart                                Restart backend server in the foreground"
 	@echo "  check                                  Run cargo check in backend"
@@ -150,6 +151,11 @@ h5:
 	$(call kill_process_on_port,$(H5_PORT))
 	@echo "===> H5 frontend start dev server."
 	$(CD) $(FRONTEND_PATH) && $(PNPM) dev:h5
+
+# Local development only. Never pass the center's admin environment to monolith.
+meridian-bind:
+	cd backend && $(CARGO) build --locked -p monolith
+	cd backend && python3 scripts/meridian_bind.py
 
 # Backend run server
 # Usage: make server

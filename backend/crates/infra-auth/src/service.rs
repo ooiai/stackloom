@@ -79,7 +79,7 @@ where
     role_repository: Arc<Rr>,
     redis_pool: Arc<RedisPool>,
     sms_config: Arc<SmsConfig>,
-    email_config: Arc<EmailConfig>,
+    email_config: neocrates::tokio::sync::watch::Receiver<Arc<EmailConfig>>,
     prefix: String,
     auth_clients: AuthClientRegistry,
     expires_at: u64,
@@ -95,7 +95,7 @@ impl AuthServiceImpl<SqlxAuthRepository, SqlxRoleRepository> {
         pool: Arc<SqlxPool>,
         redis_pool: Arc<RedisPool>,
         sms_config: Arc<SmsConfig>,
-        email_config: Arc<EmailConfig>,
+        email_config: neocrates::tokio::sync::watch::Receiver<Arc<EmailConfig>>,
         prefix: String,
         auth_clients: AuthClientRegistry,
         expires_at: u64,
@@ -142,7 +142,7 @@ where
         role_repository: Arc<Rr>,
         redis_pool: Arc<RedisPool>,
         sms_config: Arc<SmsConfig>,
-    email_config: Arc<EmailConfig>,
+    email_config: neocrates::tokio::sync::watch::Receiver<Arc<EmailConfig>>,
     prefix: String,
     auth_clients: AuthClientRegistry,
     expires_at: u64,
@@ -816,8 +816,9 @@ where
                 .await?;
             }
             RecoveryChannel::Email => {
+                let email = self.email_config.borrow().clone();
                 EmailService::send_captcha(
-                    &self.email_config,
+                    &email,
                     &self.redis_pool,
                     &normalized_contact,
                     code_prefix.as_str(),
@@ -954,8 +955,9 @@ where
             }
             RecoveryChannel::Email => {
                 if let Some(email) = user.email.as_ref() {
+                    let config = self.email_config.borrow().clone();
                     EmailService::send_captcha(
-                        &self.email_config,
+                        &config,
                         &self.redis_pool,
                         email,
                         code_prefix.as_str(),

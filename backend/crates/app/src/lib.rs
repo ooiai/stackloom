@@ -46,7 +46,7 @@ pub mod cluster_monitor;
 
 mod diesel_init;
 mod diesel_migrations;
-mod email_init;
+pub mod email_init;
 mod observability;
 mod redis_init;
 mod sms_init;
@@ -229,6 +229,16 @@ mod tests {
 /// * `cfg` - An Arc pointer to the environment configuration
 ///
 pub async fn start_server(cfg: Arc<EnvConfig>) {
+    start_with_config(cfg, |_| {}).await
+}
+
+pub async fn start_with_config(
+    cfg: Arc<EnvConfig>,
+    on_ready: impl FnOnce(tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>),
+) {
+    let listener = TcpListener::bind(format!("{}:{}", cfg.server.host, cfg.server.port))
+        .await
+        .expect("TcpListener unable to bind port");
     let monitoring_client =
         infra_system::observability::client::MonitoringClient::new(cfg.observability.clone())
             .expect("Invalid observability configuration");
@@ -271,7 +281,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
     // SMS Config initialization
     let sms_config = SmsInit::init(cfg.clone());
     // Email Config initialization
-    let email_config = EmailInit::init(cfg.clone());
+    let (email_sender, email_config) = tokio::sync::watch::channel(EmailInit::init(cfg.clone()));
     let system_log_service = Arc::new(SystemLogServiceImpl::new(base_pool.clone()));
     let audit_log_service = Arc::new(AuditLogServiceImpl::new(base_pool.clone()));
     let operation_log_service = Arc::new(OperationLogServiceImpl::new(base_pool.clone()));
@@ -310,10 +320,14 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         .expect("Failed to sync notification time rule jobs");
     let notification_worker_service = notification_service.clone();
     let notification_worker_storage = notification_job_storage.clone();
-    let notification_worker_name = format!("notification-rule-fires-{}", cfg.server.port);
+    let notification_worker_name = format!(
+        "notification-rule-fires-{}-{}",
+        cfg.server.port,
+        neocrates::uuid::Uuid::new_v4()
+    );
     let notification_worker_concurrency = cfg.apalis.concurrency;
     let notification_metrics = app_metrics.clone();
-    tokio::spawn(async move {
+    let worker = tokio::spawn(async move {
         let monitor = Monitor::new().register(
             WorkerBuilder::new(notification_worker_name)
                 .concurrency(notification_worker_concurrency)
@@ -470,7 +484,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         notification_service: notification_service.clone(),
         system_log_service: system_log_service.clone(),
         sms_config: sms_config.clone(),
-        email_config,
+        email_config: email_config.clone(),
         redis_pool: redis_pool.clone(),
         cfg: cfg.clone(),
     };
@@ -531,7 +545,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         aws_sts_service: sys.aws_sts_service.clone(),
         object_storage_service: sys.object_storage_service.clone(),
         sms_config,
-        email_config: EmailInit::init(cfg.clone()),
+        email_config,
         system_log_service,
         monitor_service,
         observability_service: monitoring_client,
@@ -542,8 +556,29 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         oauth_repo: oauth_repo.clone(),
     };
 
+    let worker = Arc::new(worker);
+    let readiness_db = base_pool.clone();
+    let readiness_redis = redis_pool.clone();
+    let readiness_key = format!("{}:readiness", cfg.server.prefix);
     let router = Router::new()
         .route("/ping", get(ping))
+        .route(
+            "/ready",
+            get(move || async move {
+                let healthy = tokio::time::timeout(std::time::Duration::from_secs(3), async {
+                    !worker.is_finished()
+                        && readiness_db.health_check().await.is_ok()
+                        && readiness_redis.exists(&readiness_key).await.is_ok()
+                })
+                .await
+                .unwrap_or(false);
+                if healthy {
+                    StatusCode::OK
+                } else {
+                    StatusCode::SERVICE_UNAVAILABLE
+                }
+            }),
+        )
         .nest(
             "/auth",
             auth_router(auth_http_state, middleware_config.clone()),
@@ -603,9 +638,7 @@ pub async fn start_server(cfg: Arc<EnvConfig>) {
         }
     });
 
-    let listener = TcpListener::bind(format!("{}:{}", cfg.server.host, cfg.server.port))
-        .await
-        .expect("TcpListener unable to bind port");
+    on_ready(email_sender);
     tracing::info!(
         "Monolith start server success at host:{} port:{}...",
         cfg.server.host,

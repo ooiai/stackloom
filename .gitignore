@@ -68,6 +68,7 @@ output/**
 .playwright-cli/**
 **/**.pdf
 backend/config.yml
+backend/.meridian/
 spec
 spec/**
 .agent/

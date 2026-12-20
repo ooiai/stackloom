@@ -163,11 +163,21 @@ mod tests {
     fn auth_client_config_values_are_generated_and_decode_to_approved_literals() {
         let expected = approved_clients();
 
-        assert_approved_config(
-            "config.yml.prod",
-            include_str!("../../../../config.yml.prod"),
-            &expected,
-        );
+        let fixture = serde_yaml::to_string(&serde_json::json!({
+            "auth-clients": expected.iter().map(|(client, _)| serde_json::json!({
+                "client_id":client.client_id,"scope":client.scope,"basic_tag":client.basic_tag,
+                "basic_auth":client.basic_auth,"basic_refresh_token":client.basic_refresh_token,
+                "allowed_origins":client.allowed_origins
+            })).collect::<Vec<_>>()
+        }))
+        .unwrap();
+        assert_approved_config("fixture", &fixture, &expected);
+        let production = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config.yml.prod");
+        match fs::read_to_string(production) {
+            Ok(source) => assert_approved_config("config.yml.prod", &source, &expected),
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => panic!("failed to read config.yml.prod: {error}"),
+        }
 
         let local_config = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config.yml");
         match fs::read_to_string(&local_config) {

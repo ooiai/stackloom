@@ -6,9 +6,17 @@ import { defineConfig, loadEnv } from "vite"
 
 const appRoot = fileURLToPath(new URL(".", import.meta.url))
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, appRoot, "")
 
+  const local = command === "serve" && env.STACKLOOM_LOCAL_API === "1"
+  const localPort = Number(env.STACKLOOM_LOCAL_PORT ?? 6620)
+  if (local && (!Number.isInteger(localPort) || localPort < 1 || localPort > 65535)) {
+    throw new Error("Invalid STACKLOOM_LOCAL_PORT")
+  }
+  if (local && env.VITE_STACKLOOM_BASE_URL) {
+    throw new Error("Local mode requires an empty VITE_STACKLOOM_BASE_URL")
+  }
   return {
     envDir: appRoot,
     resolve: {
@@ -23,8 +31,14 @@ export default defineConfig(({ mode }) => {
         .filter(Boolean),
       proxy: {
         "/apiv1": {
-          target: env.STACKLOOM_START_API_PROXY ?? "http://h5dev.ooiai.com",
+          target: local ? `http://127.0.0.1:${localPort}` : env.STACKLOOM_START_API_PROXY ?? "http://h5dev.ooiai.com",
           changeOrigin: true,
+          ...(local
+            ? {
+                headers: { "x-real-ip": "127.0.0.1" },
+                rewrite: (path: string) => path.replace(/^\/apiv1(?=\/)/, ""),
+              }
+            : {}),
         },
       },
     },

@@ -40,8 +40,9 @@ pub async fn send_email_captcha(
     )
     .await?;
 
+    let config = state.email_config.borrow().clone();
     EmailService::send_captcha(
-        &state.email_config,
+        &config,
         &state.redis_pool,
         req.email.as_str(),
         format!("{}{}", prefix, CACHE_PASSWORD_RESET_EMAIL_CODE).as_str(),

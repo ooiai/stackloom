@@ -32,7 +32,7 @@ pub struct AuthHttpState {
     pub notification_service: Arc<dyn NotificationService>,
     pub system_log_service: Arc<dyn SystemLogService>,
     pub sms_config: Arc<SmsConfig>,
-    pub email_config: Arc<EmailConfig>,
+    pub email_config: neocrates::tokio::sync::watch::Receiver<Arc<EmailConfig>>,
     pub redis_pool: Arc<RedisPool>,
     pub cfg: Arc<EnvConfig>,
 }

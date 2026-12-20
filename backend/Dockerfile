@@ -42,7 +42,6 @@ RUN apt-get update && \
 ENV ENV=prod
 
 COPY --from=builder /tmp/monolith /app/monolith
-COPY --chown=10001:10001 backend/config.yml.prod /app/config.prod.yml
 
 USER 10001:10001
 
