@@ -236,6 +236,20 @@ pub async fn start_with_config(
     cfg: Arc<EnvConfig>,
     on_ready: impl FnOnce(tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>),
 ) {
+    start_with_config_watch(cfg, move |sender| {
+        on_ready(sender);
+        None
+    })
+    .await
+}
+
+/// Keep service readiness independent from the optional configuration watcher.
+pub async fn start_with_config_watch(
+    cfg: Arc<EnvConfig>,
+    on_ready: impl FnOnce(
+        tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>,
+    ) -> Option<tokio::task::JoinHandle<()>>,
+) {
     let listener = TcpListener::bind(format!("{}:{}", cfg.server.host, cfg.server.port))
         .await
         .expect("TcpListener unable to bind port");
@@ -638,7 +652,21 @@ pub async fn start_with_config(
         }
     });
 
-    on_ready(email_sender);
+    let router = if let Some(task) = on_ready(email_sender) {
+        let watcher = Arc::new(task);
+        router.route(
+            "/ready/config-watch",
+            get(move || async move {
+                if watcher.is_finished() {
+                    StatusCode::SERVICE_UNAVAILABLE
+                } else {
+                    StatusCode::OK
+                }
+            }),
+        )
+    } else {
+        router
+    };
     tracing::info!(
         "Monolith start server success at host:{} port:{}...",
         cfg.server.host,

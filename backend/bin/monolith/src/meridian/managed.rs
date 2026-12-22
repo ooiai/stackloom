@@ -2,11 +2,44 @@
 // sees typed fields, write-only values and activation policies.
 use super::*;
 
-const SCHEMA: &str = include_str!("schema.json");
+static SCHEMA: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("schema.json")).expect("invalid embedded Meridian schema")
+});
 const LISTS: [&str; 3] = ["auth-clients", "ignore-urls", "pms-ignore-urls"];
 
+/// Dynamic fields belong to their consumer. Only map fields owned by this build.
+pub(super) fn known_fields(sets: &Value) -> Result<Value> {
+    let schema = &*SCHEMA;
+    let mut known = json!({});
+    for (group, definition) in schema.as_object().context("schema")? {
+        for (name, rule) in definition["fields"].as_object().context("fields")? {
+            let Some(value) = sets[group].get(name) else {
+                ensure!(
+                    rule["optional"] == true,
+                    "missing required configuration field"
+                );
+                continue;
+            };
+            let valid = if value.is_null() {
+                rule["nullable"] == true
+            } else {
+                match rule["kind"].as_str() {
+                    Some("boolean") => value.is_boolean(),
+                    Some("integer") => value.is_i64(),
+                    Some("string") => value.is_string(),
+                    Some("array") => value.is_array(),
+                    _ => false,
+                }
+            };
+            ensure!(valid, "invalid configuration field type");
+            known[group][name] = value.clone();
+        }
+    }
+    Ok(known)
+}
+
 pub(super) fn bundle(input: Value, deployment: Value, pin: String) -> Result<Value> {
-    let schema: Value = serde_json::from_str(SCHEMA)?;
+    let schema = &*SCHEMA;
     let mut sets = json!({"binding":{"anchor":pin}});
     for (group, rule) in schema.as_object().context("schema")? {
         if group == "binding" {
@@ -89,28 +122,58 @@ pub(super) fn assemble(sets: &Value, overrides: &Value) -> Result<Value> {
     }
     for k in HOT {
         let value = &out["email"][k];
-        ensure!(
-            value.is_null()
-                || value.as_str().is_some_and(|v| v.len() <= 128
-                    && !v.chars().any(char::is_control)
-                    && !v.contains(['<', '>'])),
-            "invalid mail header"
-        );
+        validate_header(value)?;
     }
     Ok(out)
 }
 
-pub(super) fn restart_required(old: &Value, new: &Value) -> bool {
-    let mut next = new.clone();
+/// All owned fields except mail headers must match startup, even after a pending restart.
+pub(super) fn restart_fields(mut fields: Value) -> Value {
     for key in HOT {
-        next["messaging"][key] = old["messaging"][key].clone();
+        fields["messaging"][key] = Value::Null;
     }
-    old != &next
+    fields
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dynamic_fields_do_not_override_known_settings() {
+        let schema = &*SCHEMA;
+        let mut values = json!({});
+        for (group, def) in schema.as_object().unwrap() {
+            for (name, rule) in def["fields"].as_object().unwrap() {
+                values[group][name] = match rule["kind"].as_str().unwrap() {
+                    "integer" => json!(1),
+                    "boolean" => json!(true),
+                    "array" => json!([]),
+                    _ => json!("value"),
+                }
+            }
+        }
+        let expected = values.clone();
+        values["email"]["subject_prefix"] = json!("ignored");
+        values["custom"] = json!({"flag":true});
+        assert_eq!(known_fields(&values).unwrap(), expected);
+        values["messaging"]["subject_prefix"] = json!(42);
+        assert!(known_fields(&values).is_err());
+        values["messaging"]
+            .as_object_mut()
+            .unwrap()
+            .remove("subject_prefix");
+        assert!(known_fields(&values).is_err());
+    }
+
+    #[test]
+    fn both_headers_validate_before_updating_mail() {
+        for key in HOT {
+            let mut sets = json!({"messaging":{"from_name":"ok","subject_prefix":"ok"}});
+            sets["messaging"][key] = json!("bad\r\nheader");
+            assert!(assemble(&sets, &json!({})).is_err());
+        }
+    }
 
     #[test]
     fn disabled_monitoring_ignores_stale_slot_settings() {
@@ -153,8 +216,9 @@ mod tests {
         assert!(assemble(&sets, &json!({"redis":{"url":"other"}})).is_err());
         let mut next = sets.clone();
         next["messaging"]["subject_prefix"] = json!("two");
-        assert!(!restart_required(&sets, &next));
+        let initial = restart_fields(sets);
+        assert_eq!(initial, restart_fields(next.clone()));
         next["apalis"]["concurrency"] = json!(3);
-        assert!(restart_required(&sets, &next));
+        assert_ne!(initial, restart_fields(next));
     }
 }

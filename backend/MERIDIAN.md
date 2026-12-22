@@ -10,11 +10,13 @@
 
 启动会执行数据库迁移、Worker 和定时任务。先核对所有下游资源。团队共享配置会影响同集群其他开发者，个人测试优先使用隔离环境。正式环境与测试环境分开部署。热更新只影响后续邮件，已经开始的发送仍使用之前的快照。
 
+每个新版本先校验，再将需要重启的字段与启动快照比较。有重启项变更时，整版等待重启，邮件字段也不提前生效。否则只在 `messaging.from_name` 或 `messaging.subject_prefix` 与当前生效值不同时更新邮件快照。重复值和本构建未消费的动态字段只确认版本。回滚和清空字段遵循相同规则。
+
 ## 本机开发配置首次迁移
 
 本地两个仓库相邻，Meridian 已按 README 初始化。仅导入受信开发机配置。先确认数据库、Redis、Apalis、云存储和通知凭据都属于开发环境。禁止把生产配置导入本地中心。首次绑定需要 Meridian 运维权限，业务实例日常运行不需要。
 
-1. 在 Meridian 根目录执行 `make docker`，已启动时复用。修改控制台或服务代码后执行 `make docker-build`。首次绑定还需要在该目录执行 `cargo build --locked` 构建本机 CLI。不要重复运行初始化脚本。
+1. 在 Meridian 根目录执行 `make docker`，已启动时复用。修改控制台或服务代码后执行 `make docker`。首次绑定还需要在该目录执行 `cargo build --locked` 构建本机 CLI。不要重复运行初始化脚本。
 2. 在 StackLoom 根目录执行一次 `make meridian-bind`。入口要求 `backend/config.yml` 开启开发调试，数据库、Redis 和 Apalis 连接均在回环地址。它通过相邻仓库的 `.lab/env` 和 `deploy/bind.py` 建立 `stackloom / development / monolith / default`，保留原监听地址与端口。临时导入包仅供本次操作使用。命令用机器身份读回全部配置集，比对实例参数、资源摘要、契约和作用域，不输出配置值。
 3. 核对验证成功后，将原 YAML 转入受限备份目录，文件权限 0600。停止旧服务，再在 StackLoom 根目录执行 `make server` 或进入 `backend/` 执行 `cargo run --locked -p monolith`。不要同时启动两个相同身份的进程。导入命令本身不会停止旧服务或移动原文件。若导入中断，先核对控制台项目和已签发的身份，避免重复创建。
 4. 检查 `curl -fsS http://127.0.0.1:6620/ready`，在 [Meridian 控制台](http://meridian.localhost:8608) 选择目标集群的“运行实例”。确认 `local-1` 状态为 `active`，`observed` 和 `applied` 均等于发布版本。快速重启时旧心跳可能在 30 秒内显示身份冲突，90 秒内过期。持续冲突需排查重复使用身份的进程。
@@ -22,7 +24,7 @@
 ## 日常启动与凭据
 
 - 从 `backend/` 启动时，未显式指定配置来源且存在 `.meridian/` 目录，就读取 `.meridian/local-1.json` 和对应的独立凭据。档案缺失、凭据无效或冷启动拉取失败都会退出。绑定后无需重复导入。显式部署时同时传入 `STACKLOOM_CONFIG_SOURCE=meridian` 和 `STACKLOOM_CLIENT_BOOTSTRAP=/绝对路径/实例.json`。
-- 本机首次凭据有效期 720 小时。到期前从控制台“机器凭据”检查时间，按 Meridian 的 `docs/operations.md` 用 `credential rotate` 轮换，原子替换凭据，验证心跳后撤销旧身份密钥。过期后用 `credential issue` 重新签发。不要把机器凭据、根密钥或口令放进 Git、镜像、日志或前端环境变量。
+- 本机首次凭据有效期 720 小时。到期前从控制台“接入凭据”检查时间，点击“自动轮换”。monolith 在下一次心跳接收任务，生成新密钥，验证读取后更新凭据文件和公开 ID。中心确认新凭据心跳后撤销旧凭据。要求实例在线、身份唯一，Unix 运行账号可写私有凭据目录和 0600 的凭据文件。旧版 SDK 或只读挂载请先升级或按 Meridian 的 `docs/operations.md` 手动轮换。过期后用 `credential issue` 重新签发。不要把机器凭据、根密钥或口令放进 Git、镜像、日志或前端环境变量。
 - `.meridian/template.json` 仅保存部署参数与资源摘要。新增副本使用 Meridian 的 `deploy/bind.py`，传入该模板、单独目录、`--existing <集群ID>`、`--instance extra`、`--port 6623` 和 `--login developer`。不要复制已有凭据。新增本机副本默认监听回环地址，`--preserve-server` 只用于单机原端口交接。
 - 回退时先停止受管实例，确认备份仍适用于当前数据库和队列，恢复 `backend/config.yml` 后在 `backend/` 执行 `STACKLOOM_CONFIG_SOURCE=file cargo run --locked -p monolith`。显式回退不会自动改写中心发布记录。
 - Docker 业务副本按 Meridian 运维手册配置可达的 HTTPS 机器网关，用 `deploy/compose_slots.py` 生成独立挂载。原 `backend/compose.yml` 保留文件模式。本机绑定目录已从 Git 和 Docker 上下文排除。
@@ -46,10 +48,11 @@
 已有 v1 只能由受信部署端升级。用新版 `monolith meridian-upgrade <profile> <新建私有文件>` 读取当前发布和实例参数，完成还原比对。通过 Meridian 运维 CLI 登记同一集群的 v2 schema，向兼容实例下发含两版 supported 和显式 overrides 的档案，登记 inventory 并检查在线报告。以导出包 base 为预期发布 ID，预览并发布 sets，排空后激活。读回核对完毕及时清理临时文件。生产构建清单须保持有效。
 
 - `GET /ping` 只探测 HTTP。`GET /ready` 检查业务 SQL 池、会话 Redis 和通知 Worker 任务是否存活。中心失联时继续使用已验证内存配置。冷启动 30 秒预算内取不到有效配置即退出，不自动回退。检查控制台实际生效版本和业务调用，不能只看就绪接口。
+- Meridian 模式单独提供 `GET /ready/config-watch`。返回 200 表示监听任务仍在运行，503 表示任务已退出。请结合控制台心跳和已应用版本判断同步进度。项目冻结期间有效机器凭据收到 HTTP 423，运行中的实例保留上次配置并重试，解冻后自动拉取。凭据失效或被撤销时监听会退出，业务就绪检查保持独立。
 
 ## Rust SDK 版本
 
-`backend/Cargo.toml` 用别名 `meridian-client` 精确指定 crates.io 的 [meridian-config-client](https://crates.io/crates/meridian-config-client)，由它锁定同版本的 [meridian-config-protocol](https://crates.io/crates/meridian-config-protocol)。monolith 继承工作区依赖，代码继续使用 `meridian_client`。构建无需 Meridian 源码。离线构建前先在联网环境执行 `cargo fetch --locked`。
+使用 crates.io 的 [meridian-config-client 0.1.5](https://crates.io/crates/meridian-config-client/0.1.5) 和 [meridian-config-protocol 0.1.5](https://crates.io/crates/meridian-config-protocol/0.1.5)。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。本机构建和 Docker 构建均无需 Meridian 源码。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
 
 升级时先确认两个目标版本已发布，在 `backend/` 修改工作区版本约束，执行 `cargo update -p meridian-config-client --precise <版本>`。检查 `Cargo.lock` 中两个包的 registry 来源、版本和校验和。运行 `cargo tree --locked -p monolith -i meridian-config-protocol`、`cargo test --locked -p monolith` 和 `cargo build --locked -p monolith`。用隔离档案验证启动、热更新和邮件行为。回退时同时恢复工作区版本和锁文件。SDK 版本与业务配置契约、配置发布序号分别管理。
 
