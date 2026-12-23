@@ -83,9 +83,15 @@ pub readiness_timeout_secs: Option<u64>,
 3. 新集群通过导入取得生成规则。现有集群的历史结构不会随编译改变。普通可编辑字段可在配置管理中新增并发布，受管或敏感字段沿用受信结构升级流程。核对旧结构差异后再更新兼容性测试的摘要。
 4. 在 backend 目录运行 `cargo test --locked -p monolith`。部署新程序后验证实际业务行为和 `/ready/config-watch`。旧构建会忽略未消费字段，版本同步成功不代表业务已经读取新值。
 
+### 声明与回调
+
+普通字段只需在 Rust 配置结构体上声明，业务代码按需读取。SDK 从 `EnvConfig::meridian_fields()` 生成映射，默认将顶层分组名的下划线换成连字符。历史根字段用 `#[meridian(root_group = "access")]`，邮件头用 `#[meridian(hot, group = "messaging", format = "header", max = 128)]` 保持原有分组。
+
+实例档案只可覆盖显式标记 `restart, overridable` 的字段。`restart, instance_id` 还会在自动注册时使用实例标识。跨字段业务校验放在 `EnvConfig::from_meridian`。邮件配置的 `#[meridian(hot_type = MailHeaders)]` 生成只含热更新字段的类型。新增热更新行为时，在 `meridian/mod.rs` 的回调中更新对应业务组件。`legacy.rs` 保留 YAML 导入、v1 读取和升级，普通 v2 字段无需在此重复登记。
+
 ## Rust SDK 版本
 
-StackLoom 锁定 crates.io 上的 `meridian-config-client`、`meridian-config-protocol` 和 `meridian-config-client-derive` 0.1.9。SDK 根据派生字段执行通用映射、规则校验和重启字段比较。StackLoom 保留历史分组名称、实例覆盖范围、业务约束和邮件更新。支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。凭据轮换导致旧长轮询被拒绝时，SDK 通过机器接口 `/internal/v1/config/version` 立即核对版本。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
+StackLoom 锁定 crates.io 上的 `meridian-config-client`、`meridian-config-protocol` 和 `meridian-config-client-derive` 0.1.10。SDK 负责档案加载、字段映射、规则校验和变更监听。支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。凭据轮换导致旧长轮询被拒绝时，SDK 通过机器接口 `/internal/v1/config/version` 立即核对版本。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
 
 升级时先确认三个目标版本已发布，在 `backend/` 修改工作区版本约束，执行 `cargo update -p meridian-config-client --precise <版本>`。检查 `Cargo.lock` 中三个包的 registry 来源、版本和校验和。运行 `cargo tree --locked -p monolith -i meridian-config-protocol`、`cargo test --locked -p monolith` 和 `cargo build --locked -p monolith`。用隔离档案验证启动、热更新和邮件行为。回退时同时恢复工作区版本和锁文件。SDK 版本与业务配置契约、配置发布序号分别管理。
 

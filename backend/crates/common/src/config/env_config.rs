@@ -5,6 +5,7 @@ use super::auth_client::AuthClientRegistry;
 
 /// Application environment configuration aggregated from multiple sections.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
+#[meridian(root_group = "access")]
 pub struct EnvConfig {
     #[serde(default)]
     #[meridian(section)]
@@ -81,6 +82,38 @@ pub struct EnvConfig {
     pub pms_ignore_urls: Vec<String>,
 }
 
+impl EnvConfig {
+    /// Extra constraints on configuration received from the center.
+    pub fn from_meridian(mut v: serde_json::Value) -> neocrates::anyhow::Result<Self> {
+        use neocrates::anyhow::{self, ensure};
+        if v.get("rust-log").is_none() {
+            v["rust-log"] = serde_json::json!({});
+        }
+        let cfg: EnvConfig =
+            serde_json::from_value(v).map_err(|_| anyhow::anyhow!("invalid EnvConfig"))?;
+        let clients = cfg.auth_clients.clients();
+        let mut ids = std::collections::HashSet::new();
+        ensure!(
+            !clients.is_empty()
+                && clients
+                    .iter()
+                    .all(|c| !c.client_id.is_empty() && ids.insert(&c.client_id)),
+            "invalid auth client identity"
+        );
+        ensure!(
+            cfg.base_database.max_size > 0
+                && cfg.apalis.concurrency > 0
+                && !cfg.server.prefix.is_empty(),
+            "invalid service configuration"
+        );
+        ensure!(
+            cfg.cluster_monitor.as_ref().is_none_or(|m| m.validate()),
+            "invalid cluster identifiers"
+        );
+        Ok(cfg)
+    }
+}
+
 impl From<AwsCosConfig> for AwsConfig {
     fn from(cfg: AwsCosConfig) -> Self {
         // Convert the project-specific COS configuration into the shared AWS-style
@@ -124,10 +157,10 @@ pub struct ServerConfig {
     #[meridian(managed)]
     pub debug: bool,
     /// Host address the server binds to.
-    #[meridian(restart, min = 1)]
+    #[meridian(restart, overridable, min = 1)]
     pub host: String,
     /// Port the server listens on.
-    #[meridian(restart, min = 1, max = 65535)]
+    #[meridian(restart, overridable, min = 1, max = 65535)]
     pub port: u16,
 }
 
@@ -332,6 +365,7 @@ pub struct SmsConfig {
 
 /// Email SMTP configuration.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
+#[meridian(hot_type = MailHeaders)]
 pub struct EmailConfig {
     /// Enables debug mode. When true, email is not actually sent.
     #[meridian(managed)]
@@ -352,10 +386,10 @@ pub struct EmailConfig {
     #[meridian(managed, format = "header", min = 1)]
     pub from_email: String,
     /// Optional sender display name.
-    #[meridian(hot, format = "header", max = 128)]
+    #[meridian(hot, group = "messaging", format = "header", max = 128)]
     pub from_name: Option<String>,
     /// Optional subject prefix.
-    #[meridian(hot, format = "header", max = 128)]
+    #[meridian(hot, group = "messaging", format = "header", max = 128)]
     pub subject_prefix: Option<String>,
 }
 

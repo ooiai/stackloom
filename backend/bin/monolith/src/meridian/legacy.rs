@@ -1,8 +1,13 @@
 //! YAML import, v1 compatibility and explicit v1 → v2 upgrade.
-use super::*;
-use managed::HOT;
+use super::CONFIG;
+use common::config::env_config::EnvConfig;
+use meridian_client::{MeridianClient, config::validate_rule, managed::Profile};
+use neocrates::anyhow::{self, Context, Result, ensure};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::path::Path;
 
+const HOT: [&str; 2] = ["from_name", "subject_prefix"];
 const SMS_RESTART: [&str; 2] = ["sms_sign", "sms_template"];
 fn sms_fields(sms: &Value) -> Option<[&'static str; 2]> {
     match sms["provider"].as_str()? {
@@ -62,7 +67,7 @@ fn split(mut cfg: Value) -> Result<(Value, Value)> {
     );
     let storage = transfer(&mut cfg, &["aws-cos"]);
     // Include new application sections in the imported resource binding.
-    // decode() checks their paths against the Rust types.
+    // The SDK checks their paths against the derived schema.
     connections
         .as_object_mut()
         .unwrap()
@@ -102,7 +107,11 @@ fn assemble(sets: &Value, deployment: &Value) -> Result<Value> {
     }
     for k in HOT {
         let value = &sets["messaging"][k];
-        validate_header(k, value)?;
+        validate_rule(
+            &CONFIG.schema()["messaging"]["fields"][k],
+            value,
+            &sets["messaging"],
+        )?;
         out["email"][k] = value.clone();
     }
     if let Some(fields) = sms_fields(&out["sms"]) {
@@ -137,8 +146,13 @@ pub fn import(path: &Path) -> Result<Value> {
     let (sets, deployment) = split(input.clone())?;
     let output = assemble(&sets, &deployment)?;
     ensure!(output == input, "roundtrip");
-    decode(output)?;
-    managed::bundle(input, deployment, resources(&sets))
+    EnvConfig::from_meridian(output)?;
+    CONFIG.bundle(
+        input,
+        deployment,
+        resources(&sets),
+        EnvConfig::from_meridian,
+    )
 }
 // v1 resource hashes and round trips must include only the original owned paths.
 fn legacy_fields(sets: &Value) -> Result<Value> {
@@ -172,7 +186,7 @@ fn legacy_fields(sets: &Value) -> Result<Value> {
 // Upgrade only the authenticated, currently active snapshot. An old YAML backup
 // must never supersede a change made after initial import.
 pub async fn upgrade(path: &Path) -> Result<Value> {
-    let p = load(path)?;
+    let p = Profile::read(path)?;
     let mut client = MeridianClient::new(p.client, env!("CARGO_PKG_VERSION").into())?;
     let snap = client.start().await?;
     ensure!(
@@ -180,7 +194,12 @@ pub async fn upgrade(path: &Path) -> Result<Value> {
         "deployment target mismatch"
     );
     let input = assemble(&snap.sets, &p.deployment)?;
-    let mut doc = managed::bundle(input, p.deployment, p.resources_sha256)?;
+    let mut doc = CONFIG.bundle(
+        input,
+        p.deployment,
+        p.resources_sha256,
+        EnvConfig::from_meridian,
+    )?;
     doc["base"] = json!(snap.release_id);
     Ok(doc)
 }
@@ -195,6 +214,11 @@ pub(super) fn configuration(
         "deployment target mismatch"
     );
     let input = assemble(&sets, &p.deployment)?;
+    validate_rule(
+        &CONFIG.schema()["sms"]["fields"]["provider"],
+        &input["sms"]["provider"],
+        &input["sms"],
+    )?;
     // v1 compares the entire legacy tree except live mail settings.
     for key in HOT {
         sets["messaging"][key] = Value::Null;

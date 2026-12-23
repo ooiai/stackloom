@@ -20,7 +20,7 @@ pub struct ClusterMonitorConfig {
     )]
     pub node_id: String,
     #[meridian(
-        restart, nullable, format = "identifier",
+        restart, instance_id, nullable, format = "identifier",
         requires = ["cluster", "environment", "node_id", "instance_id"]
     )]
     pub instance_id: String,
