@@ -243,12 +243,17 @@ pub async fn start_with_config(
     .await
 }
 
+pub struct ConfigWatch {
+    pub task: tokio::task::JoinHandle<()>,
+    pub healthy: Box<dyn Fn() -> bool + Send + Sync>,
+}
+
 /// Keep service readiness independent from the optional configuration watcher.
 pub async fn start_with_config_watch(
     cfg: Arc<EnvConfig>,
     on_ready: impl FnOnce(
         tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>,
-    ) -> Option<tokio::task::JoinHandle<()>>,
+    ) -> Option<ConfigWatch>,
 ) {
     let listener = TcpListener::bind(format!("{}:{}", cfg.server.host, cfg.server.port))
         .await
@@ -657,7 +662,7 @@ pub async fn start_with_config_watch(
         router.route(
             "/ready/config-watch",
             get(move || async move {
-                if watcher.is_finished() {
+                if watcher.task.is_finished() || !(watcher.healthy)() {
                     StatusCode::SERVICE_UNAVAILABLE
                 } else {
                     StatusCode::OK

@@ -38,6 +38,24 @@ pub(super) fn known_fields(sets: &Value) -> Result<Value> {
     Ok(known)
 }
 
+/// Startup has already validated these values. Compare by reference so that
+/// a mail-only change never copies or decodes databases, auth clients or storage.
+pub(super) fn mail_only(initial: &Value, next: &Value) -> bool {
+    SCHEMA.as_object().unwrap().iter().all(|(group, rule)| {
+        let old = &initial[group];
+        let new = &next[group];
+        rule["fields"].as_object().unwrap().keys().all(|name| {
+            (group == "messaging" && HOT.contains(&name.as_str())) || old.get(name) == new.get(name)
+        })
+    })
+}
+
+pub(super) fn mail_header(sets: &Value, name: &str) -> Result<Option<String>> {
+    let value = sets["messaging"].get(name).context("missing mail header")?;
+    validate_header(value)?;
+    Ok(value.as_str().map(str::to_owned))
+}
+
 pub(super) fn bundle(input: Value, deployment: Value, pin: String) -> Result<Value> {
     let schema = &*SCHEMA;
     let mut sets = json!({"binding":{"anchor":pin}});
@@ -164,6 +182,45 @@ mod tests {
             .unwrap()
             .remove("subject_prefix");
         assert!(known_fields(&values).is_err());
+    }
+
+    #[test]
+    fn mail_only_changes_require_identical_startup_resources_and_valid_headers() {
+        let initial = json!({
+            "binding":{"anchor":"first"},
+            "access":{"auth-clients":[{"scope":"one"}]},
+            "apalis":{"concurrency":2},
+            "messaging":{"subject_prefix":null,"from_name":null}
+        });
+        let mut next = initial.clone();
+        next["messaging"]["subject_prefix"] = json!("New");
+        next["custom"] = json!({"extra":true});
+        assert!(mail_only(&initial, &next));
+        assert_eq!(
+            mail_header(&next, "subject_prefix").unwrap().as_deref(),
+            Some("New")
+        );
+        assert!(mail_header(&next, "from_name").unwrap().is_none());
+        for (group, field) in [
+            ("binding", "anchor"),
+            ("access", "auth-clients"),
+            ("apalis", "concurrency"),
+        ] {
+            let mut changed = next.clone();
+            changed[group][field] = Value::Null;
+            assert!(!mail_only(&initial, &changed));
+            changed[group].as_object_mut().unwrap().remove(field);
+            assert!(!mail_only(&initial, &changed));
+        }
+        for value in [json!(42), json!("bad\r\nheader"), json!("x".repeat(129))] {
+            next["messaging"]["from_name"] = value;
+            assert!(mail_header(&next, "from_name").is_err());
+        }
+        next["messaging"]
+            .as_object_mut()
+            .unwrap()
+            .remove("from_name");
+        assert!(mail_header(&next, "from_name").is_err());
     }
 
     #[test]

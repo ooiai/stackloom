@@ -57,7 +57,21 @@ pub async fn start(path: &Path) -> Result<()> {
     let cfg = Arc::new(cfg);
     neocrates::logger::init(cfg.log.clone());
     app::start_with_config_watch(cfg, move |mail| {
-        Some(tokio::spawn(client.watch(move |next| {
+        let health = client.health();
+        let task = tokio::spawn(client.watch(move |next| {
+            if next.contract == first.contract
+                && next.contract.version == "2"
+                && managed::mail_only(&initial, &next.sets)
+            {
+                let (Ok(name), Ok(prefix)) = (
+                    managed::mail_header(&next.sets, "from_name"),
+                    managed::mail_header(&next.sets, "subject_prefix"),
+                ) else {
+                    return Apply::Invalid;
+                };
+                update_mail(&mail, name, prefix);
+                return Apply::Active;
+            }
             let Ok((config, known)) = configuration(&p, next) else {
                 return Apply::Invalid;
             };
@@ -66,7 +80,11 @@ pub async fn start(path: &Path) -> Result<()> {
             }
             update_mail(&mail, config.email.from_name, config.email.subject_prefix);
             Apply::Active
-        })))
+        }));
+        Some(app::ConfigWatch {
+            task,
+            healthy: Box::new(move || health.snapshot().healthy),
+        })
     })
     .await;
     Ok(())
