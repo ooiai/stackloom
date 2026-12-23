@@ -3733,9 +3733,9 @@ dependencies = [
 
 [[package]]
 name = "meridian-config-client"
-version = "0.1.7"
+version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc84f1b2de95d6715611464354ec0dc0d1d0ac9a5c0a84fbde4a359660af03ba"
+checksum = "4e49dd53287dfc0fad694da975c5825ad685194eb8ce4c2e0da6d92898d9012a"
 dependencies = [
  "anyhow",
  "hex",
@@ -3751,9 +3751,9 @@ dependencies = [
 
 [[package]]
 name = "meridian-config-protocol"
-version = "0.1.7"
+version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d043d2eec0c4ad6c350957d9cfeb4fa047523e0cfd58e3f595866bca4524c70"
+checksum = "31c08114f0d67502327594b087ee05f852c3199c1f6d540123ca8ef2bd1d1d60"
 dependencies = [
  "serde",
  "serde_json",

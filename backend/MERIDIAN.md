@@ -21,6 +21,25 @@
 3. 核对验证成功后，将原 YAML 转入受限备份目录，文件权限 0600。停止旧服务，再在 StackLoom 根目录执行 `make server` 或进入 `backend/` 执行 `cargo run --locked -p monolith`。不要同时启动两个相同身份的进程。导入命令本身不会停止旧服务或移动原文件。若导入中断，先核对控制台项目和已签发的身份，避免重复创建。
 4. 检查 `curl -fsS http://127.0.0.1:6620/ready`，在 [Meridian 控制台](http://meridian.localhost:8608) 选择目标集群的“运行实例”。确认 `local-1` 状态为 `active`，`observed` 和 `applied` 均等于发布版本。快速重启时旧心跳可能在 30 秒内显示身份冲突，90 秒内过期。持续冲突需排查重复使用身份的进程。
 
+## 多副本自动注册
+
+保留 YAML 和独立 client 档案。新方式使用已有 v2 集群。首次业务配置仍由受信端导入并发布，后续部署同一集群的多台机器无需逐台签发。
+
+1. 在「接入凭据 → 自动注册」填入机器 HTTPS 入口，下载共享的 meridian.json。签发与新增实例数相同的名额，通过部署系统挂载短期 meridian.secret。令牌可用于获取业务配置，必须单独保密。仅首次启动需要它。
+2. 所有服务器用同一镜像和档案。设置 STACKLOOM_CONFIG_SOURCE=meridian 和 STACKLOOM_CLIENT_BOOTSTRAP=/run/meridian/profile.json。每台机器都给运行用户分配独立可持久化的 0700 状态目录，不能共用网络卷或克隆已启动的镜像状态。使用下列 Compose 配置替换文件模式的配置挂载。先准备好宿主机路径和权限，确保业务监听地址在容器内可达。
+
+```yaml
+environment:
+  STACKLOOM_CONFIG_SOURCE: meridian
+  STACKLOOM_CLIENT_BOOTSTRAP: /run/meridian/profile.json
+volumes:
+  - ./meridian.json:/run/meridian/profile.json:ro
+  - ./meridian.secret:/run/secrets/meridian.secret:ro
+  - ./instance-state:/var/lib/meridian:rw
+```
+
+3. SDK 生成独立身份并直接接入机器 API。应用从首次通过作用域和协议校验的快照固定 binding.anchor，后续启动与更新均验证该值。确认各实例的 /ready、/ready/config-watch 返回 200，并核对运行实例的版本。首次注册完成后可移除令牌挂载并撤销剩余名额。重启复用本机身份。凭据自动轮换沿用原有流程，定期续期需在控制台单独开启。
+
 ## 日常启动与凭据
 
 - 从 `backend/` 启动时，未显式指定配置来源且存在 `.meridian/` 目录，就读取 `.meridian/local-1.json` 和对应的独立凭据。档案缺失、凭据无效或冷启动拉取失败都会退出。绑定后无需重复导入。显式部署时同时传入 `STACKLOOM_CONFIG_SOURCE=meridian` 和 `STACKLOOM_CLIENT_BOOTSTRAP=/绝对路径/实例.json`。
@@ -52,7 +71,7 @@
 
 ## Rust SDK 版本
 
-使用 crates.io 的 [meridian-config-client 0.1.7](https://crates.io/crates/meridian-config-client/0.1.7) 和 [meridian-config-protocol 0.1.7](https://crates.io/crates/meridian-config-protocol/0.1.7)。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。本机构建和 Docker 构建均无需 Meridian 源码。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
+StackLoom 固定使用 crates.io 正式版 `meridian-config-client` 和 `meridian-config-protocol` 0.1.8，支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
 
 升级时先确认两个目标版本已发布，在 `backend/` 修改工作区版本约束，执行 `cargo update -p meridian-config-client --precise <版本>`。检查 `Cargo.lock` 中两个包的 registry 来源、版本和校验和。运行 `cargo tree --locked -p monolith -i meridian-config-protocol`、`cargo test --locked -p monolith` 和 `cargo build --locked -p monolith`。用隔离档案验证启动、热更新和邮件行为。回退时同时恢复工作区版本和锁文件。SDK 版本与业务配置契约、配置发布序号分别管理。
 

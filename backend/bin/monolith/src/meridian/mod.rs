@@ -4,7 +4,7 @@ mod validation;
 
 use common::config::env_config::EnvConfig;
 pub use legacy::{import, upgrade};
-use meridian_client::{Apply, Bootstrap, MeridianClient};
+use meridian_client::{Apply, Bootstrap, Enrollment, MeridianClient};
 use neocrates::anyhow::{self, Context, Result, ensure};
 use neocrates::email::email_service::EmailConfig;
 use serde::Deserialize;
@@ -48,11 +48,77 @@ fn configuration(p: &Profile, snapshot: &meridian_client::Snapshot) -> Result<(E
     Ok((decode(raw)?, managed::restart_fields(sets)))
 }
 
-pub async fn start(path: &Path) -> Result<()> {
-    let p = load(path)?;
-    let mut client = MeridianClient::new(p.client.clone(), env!("CARGO_PKG_VERSION").into())?
-        .with_automatic_rotation();
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SharedProfile {
+    enrollment: Enrollment,
+    #[serde(default)]
+    overrides: Option<Value>,
+}
+
+// The enrollment profile pins the deployment, scope and application protocol.
+// Bind the resource anchor from the first authenticated snapshot across restarts.
+fn pin_anchor(dir: &Path, anchor: &str) -> Result<()> {
+    ensure!(
+        anchor.len() == 64 && anchor.bytes().all(|b| b.is_ascii_hexdigit()),
+        "invalid resource anchor"
+    );
+    let path = dir.join("binding");
+    if !path.try_exists()? {
+        let temp = dir.join("binding.tmp");
+        std::fs::write(&temp, anchor)?;
+        std::fs::rename(temp, &path)?;
+    }
+    ensure!(
+        std::fs::read_to_string(path)? == anchor,
+        "deployment target mismatch"
+    );
+    Ok(())
+}
+
+async fn connect(path: &Path) -> Result<(Profile, MeridianClient, meridian_client::Snapshot)> {
+    let build = env!("CARGO_PKG_VERSION").to_owned();
+    let doc: Value = serde_json::from_slice(&std::fs::read(path)?)
+        .map_err(|_| anyhow::anyhow!("invalid profile"))?;
+    if doc.get("enrollment").is_none() {
+        let p: Profile =
+            serde_json::from_value(doc).map_err(|_| anyhow::anyhow!("invalid profile"))?;
+        let mut client = MeridianClient::new(p.client.clone(), build)?.with_automatic_rotation();
+        let first = client.start().await?;
+        return Ok((p, client, first));
+    }
+    let shared: SharedProfile =
+        serde_json::from_value(doc).map_err(|_| anyhow::anyhow!("invalid enrollment profile"))?;
+    ensure!(
+        shared.enrollment.contract.version == "2",
+        "automatic enrollment requires v2"
+    );
+    let dir = shared.enrollment.state_dir.clone();
+    let mut client = MeridianClient::enroll(shared.enrollment, build).await?;
     let first = client.start().await?;
+    let anchor = first.sets["binding"]["anchor"]
+        .as_str()
+        .context("missing resource anchor")?;
+    pin_anchor(&dir, anchor)?;
+    let mut overrides = shared.overrides.unwrap_or_else(|| json!({}));
+    ensure!(
+        overrides.is_object()
+            && (overrides.get("cluster_monitor").is_none()
+                || overrides["cluster_monitor"].is_object()),
+        "invalid overrides"
+    );
+    overrides["cluster_monitor"]["instance_id"] = json!(client.bootstrap().instance);
+    let p = Profile {
+        client: client.bootstrap().clone(),
+        deployment: json!({}),
+        resources_sha256: anchor.to_owned(),
+        overrides: Some(overrides),
+    };
+    Ok((p, client, first))
+}
+
+pub async fn start(path: &Path) -> Result<()> {
+    let (p, client, first) = connect(path).await?;
     let (cfg, initial) = configuration(&p, &first)?;
     let cfg = Arc::new(cfg);
     neocrates::logger::init(cfg.log.clone());
@@ -110,6 +176,19 @@ fn update_mail(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn registered_instance_pins_first_anchor_across_restarts() {
+        let dir = std::env::temp_dir().join(format!("stackloom-pin-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let anchor = "a".repeat(64);
+        assert!(pin_anchor(&dir, "").is_err());
+        pin_anchor(&dir, &anchor).unwrap();
+        pin_anchor(&dir, &anchor).unwrap();
+        assert!(pin_anchor(&dir, &"b".repeat(64)).is_err());
+        std::fs::remove_file(dir.join("binding")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
     #[test]
     fn mail_watch_tracks_applied_fields_and_preserves_in_flight_sends() {
         let original = Arc::new(EmailConfig {

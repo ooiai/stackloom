@@ -25,3 +25,5 @@ frontend/apps/web/.vite
 backend/config*.yml*
 backend/config*.yaml*
 backend/.meridian
+**/meridian.secret
+**/instance-state/
