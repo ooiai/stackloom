@@ -1,8 +1,8 @@
 //! YAML import, v1 compatibility and explicit v1 → v2 upgrade.
 use super::*;
+use managed::HOT;
 use sha2::{Digest, Sha256};
 
-const HOT: [&str; 2] = ["from_name", "subject_prefix"];
 const SMS_RESTART: [&str; 2] = ["sms_sign", "sms_template"];
 fn sms_fields(sms: &Value) -> Option<[&'static str; 2]> {
     match sms["provider"].as_str()? {
@@ -189,12 +189,17 @@ pub(super) fn configuration(
     p: &Profile,
     snapshot: &meridian_client::Snapshot,
 ) -> Result<(Value, Value)> {
-    let sets = legacy_fields(&snapshot.sets)?;
+    let mut sets = legacy_fields(&snapshot.sets)?;
     ensure!(
         p.resources_sha256 == resources(&sets),
         "deployment target mismatch"
     );
-    Ok((assemble(&sets, &p.deployment)?, sets))
+    let input = assemble(&sets, &p.deployment)?;
+    // v1 compares the entire legacy tree except live mail settings.
+    for key in HOT {
+        sets["messaging"][key] = Value::Null;
+    }
+    Ok((input, sets))
 }
 
 #[cfg(test)]

@@ -1,98 +1,24 @@
-//! The same field paths drive both YAML import and v2 snapshot decoding.
+//! StackLoom wire names, deployment binding and per-instance overrides.
 use super::*;
+use meridian_client::config::ConfigSchema;
 use std::sync::LazyLock;
-use validation::validate_rule;
 
-pub(super) struct Field {
-    pub(super) path: Vec<String>,
-    group: String,
-    key: String,
-    pub(super) rule: Value,
-}
+pub(super) const HOT: [&str; 2] = ["from_name", "subject_prefix"];
 
-pub(super) static FIELDS: LazyLock<Vec<Field>> = LazyLock::new(|| {
-    EnvConfig::meridian_fields()
-        .into_iter()
-        .map(|(name, mut rule)| {
-            let path: Vec<_> = name.split('.').map(String::from).collect();
-            // Keep existing wire names, including the v1 mail group.
-            let (group, key) = match path.as_slice() {
-                [key] => ("access".to_string(), key.clone()),
-                [group, key] if group == "email" && rule["mode"] == "hot" => {
-                    ("messaging".into(), key.clone())
-                }
-                [group, keys @ ..] => (group.replace('_', "-"), keys.join("__")),
-                [] => unreachable!(),
-            };
-            if let Some((prefix, _)) = key.rsplit_once("__")
-                && let Some(required) = rule.get_mut("requires").and_then(Value::as_array_mut)
-            {
-                for field in required {
-                    *field = json!(format!("{prefix}__{}", field.as_str().unwrap()));
-                }
-            }
-            Field {
-                path,
-                group,
-                key,
-                rule,
-            }
-        })
-        .collect()
+pub(super) static CONFIG: LazyLock<ConfigSchema> = LazyLock::new(|| {
+    ConfigSchema::new(
+        EnvConfig::meridian_fields(),
+        json!({"binding":{"required":true,"fields":{
+            "anchor":{"kind":"string","mode":"coordinated","min":64,"max":64}
+        }}}),
+        |section, rule| match section {
+            None => "access".into(),
+            Some("email") if rule["mode"] == "hot" => "messaging".into(),
+            Some(group) => group.replace('_', "-"),
+        },
+    )
+    .expect("invalid StackLoom field mapping")
 });
-
-pub(super) static SCHEMA: LazyLock<Value> = LazyLock::new(|| {
-    let mut schema = json!({"binding":{"required":true,"fields":{
-        "anchor":{"kind":"string","mode":"coordinated","min":64,"max":64}
-    }}});
-    for f in FIELDS.iter() {
-        let group = &mut schema[&f.group];
-        group["required"] = json!(true);
-        assert!(
-            group["fields"].get(&f.key).is_none(),
-            "duplicate Meridian field"
-        );
-        group["fields"][&f.key] = f.rule.clone();
-    }
-    schema
-});
-
-static HOT: LazyLock<Vec<&Field>> =
-    LazyLock::new(|| FIELDS.iter().filter(|f| f.rule["mode"] == "hot").collect());
-
-/// Dynamic fields belong to their consumer. Only map fields owned by this build.
-pub(super) fn known_fields(sets: &Value) -> Result<Value> {
-    let schema = &*SCHEMA;
-    let mut known = json!({});
-    for (group, definition) in schema.as_object().context("schema")? {
-        for (name, rule) in definition["fields"].as_object().context("fields")? {
-            let Some(value) = sets[group].get(name) else {
-                ensure!(
-                    rule["optional"] == true,
-                    "missing required configuration field"
-                );
-                continue;
-            };
-            validate_rule(rule, value, &sets[group])?;
-            known[group][name] = value.clone();
-        }
-    }
-    Ok(known)
-}
-
-/// Startup has already validated these values. Compare by reference so that
-/// a mail-only change never copies or decodes databases, auth clients or storage.
-pub(super) fn mail_only(initial: &Value, next: &Value) -> bool {
-    SCHEMA.as_object().unwrap().iter().all(|(group, rule)| {
-        let old = &initial[group];
-        let new = &next[group];
-        rule["fields"]
-            .as_object()
-            .unwrap()
-            .iter()
-            .all(|(name, rule)| rule["mode"] == "hot" || old.get(name) == new.get(name))
-    })
-}
 
 pub(super) fn mail_header(sets: &Value, name: &str) -> Result<Option<String>> {
     let value = sets["messaging"].get(name).context("missing mail header")?;
@@ -101,16 +27,10 @@ pub(super) fn mail_header(sets: &Value, name: &str) -> Result<Option<String>> {
 }
 
 pub(super) fn bundle(input: Value, deployment: Value, pin: String) -> Result<Value> {
-    let schema = &*SCHEMA;
-    let mut sets = json!({"binding":{"anchor":pin}});
-    for field in FIELDS.iter() {
-        let value = field.path.iter().try_fold(&input, |v, k| v.get(k));
-        if value.is_none() && field.rule["optional"] == true {
-            continue;
-        }
-        sets[&field.group][&field.key] = value.cloned().unwrap_or(Value::Null);
-    }
-    known_fields(&sets)?;
+    let schema = CONFIG.schema();
+    let mut sets = CONFIG.to_sets(&input)?;
+    sets["binding"]["anchor"] = json!(pin);
+    CONFIG.project(&sets)?;
     let roundtrip = assemble(&sets, &json!({}))?;
     ensure!(
         strip_nulls(input) == strip_nulls(roundtrip.clone()),
@@ -131,13 +51,7 @@ fn strip_nulls(mut value: Value) -> Value {
 }
 
 pub(super) fn assemble(sets: &Value, overrides: &Value) -> Result<Value> {
-    let mut out = json!({});
-    for field in FIELDS.iter() {
-        let value = &sets[&field.group][&field.key];
-        if !value.is_null() {
-            *field.path.iter().fold(&mut out, |v, k| &mut v[k]) = value.clone();
-        }
-    }
+    let mut out = CONFIG.assemble(sets);
     for (group, fields) in overrides.as_object().context("overrides")? {
         for (key, value) in fields.as_object().context("override")? {
             ensure!(
@@ -158,49 +72,75 @@ pub(super) fn assemble(sets: &Value, overrides: &Value) -> Result<Value> {
     if out.get("rust-log").is_none() {
         out["rust-log"] = json!({});
     }
-    for f in HOT.iter() {
-        let value = &out["email"][&f.key];
-        validate_header(&f.key, value)?;
+    for key in HOT {
+        validate_header(key, &out["email"][key])?;
     }
     Ok(out)
-}
-
-/// All owned fields except mail headers must match startup, even after a pending restart.
-pub(super) fn restart_fields(mut fields: Value) -> Value {
-    for f in HOT.iter() {
-        fields[&f.group][&f.key] = Value::Null;
-    }
-    fields
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use meridian_client::config::validate_rule;
 
     #[test]
     fn derived_rules_reject_invalid_or_unrecognized_inputs() {
-        assert!(validation::check_input(&json!({"email":{"from_name":"test"}})).is_ok());
-        assert!(validation::check_input(&json!({"email":{"from_nam":"test"}})).is_err());
         assert!(
-            validation::check_input(&json!({"auth-clients":[{"client_id":"test","typo":1}]}))
+            CONFIG
+                .check_input(&json!({"email":{"from_name":"test"}}))
+                .is_ok()
+        );
+        assert!(
+            CONFIG
+                .check_input(&json!({"email":{"from_nam":"test"}}))
                 .is_err()
         );
-        let concurrency = &SCHEMA["apalis"]["fields"]["concurrency"];
+        assert!(
+            CONFIG
+                .check_input(&json!({"auth-clients":[{"client_id":"test","typo":1}]}))
+                .is_err()
+        );
+        let concurrency = &CONFIG.schema()["apalis"]["fields"]["concurrency"];
         for n in [0, 1025] {
             assert!(validate_rule(concurrency, &json!(n), &json!({})).is_err());
         }
-        let sms = &SCHEMA["sms"]["fields"]["provider"];
+        let sms = &CONFIG.schema()["sms"]["fields"]["provider"];
         assert!(validate_rule(sms, &json!("tencent"), &json!({})).is_err());
         assert!(validate_rule(sms, &json!("unknown"), &json!({})).is_err());
     }
 
     #[test]
+    fn derived_paths_roundtrip_with_existing_wire_names() {
+        let input = json!({
+            "ignore-urls":["/ping"],
+            "email":{"from_name":"Example", "smtp_port":587},
+            "cluster_monitor":{"instance_id":"local"},
+            "observability":{"grafana":{"internal_url":"http://localhost:3000"}}
+        });
+        let sets = CONFIG.to_sets(&input).unwrap();
+        assert_eq!(sets["access"]["ignore-urls"], input["ignore-urls"]);
+        assert_eq!(sets["email"]["smtp_port"], 587);
+        assert!(sets["email"].get("from_name").is_none());
+        assert_eq!(sets["messaging"]["from_name"], "Example");
+        assert_eq!(sets["cluster-monitor"]["instance_id"], "local");
+        assert_eq!(
+            sets["observability"]["grafana__internal_url"],
+            "http://localhost:3000"
+        );
+        assert_eq!(CONFIG.assemble(&sets), input);
+    }
+
+    #[test]
     fn generated_contract_matches_v2() {
-        let mut handlers: Vec<_> = HOT.iter().map(|f| f.path.join(".")).collect();
+        let mut handlers: Vec<_> = EnvConfig::meridian_fields()
+            .into_iter()
+            .filter(|(_, rule)| rule["mode"] == "hot")
+            .map(|(path, _)| path)
+            .collect();
         handlers.sort();
         assert_eq!(handlers, ["email.from_name", "email.subject_prefix"]);
         use sha2::{Digest, Sha256};
-        let digest = Sha256::digest(serde_json::to_vec(&*SCHEMA).unwrap());
+        let digest = Sha256::digest(serde_json::to_vec(CONFIG.schema()).unwrap());
         assert_eq!(
             format!("{digest:x}"),
             "7158114ca88d1b0ae8f6a70cd9c1064857d1ac466eb46d9de25ae1da03bd4157"
@@ -208,7 +148,7 @@ mod tests {
     }
     #[test]
     fn dynamic_fields_do_not_override_known_settings() {
-        let schema = &*SCHEMA;
+        let schema = CONFIG.schema();
         let mut values = json!({});
         for (group, def) in schema.as_object().unwrap() {
             for (name, rule) in def["fields"].as_object().unwrap() {
@@ -227,14 +167,14 @@ mod tests {
         let expected = values.clone();
         values["email"]["subject_prefix"] = json!("ignored");
         values["custom"] = json!({"flag":true});
-        assert_eq!(known_fields(&values).unwrap(), expected);
+        assert_eq!(CONFIG.project(&values).unwrap(), expected);
         values["messaging"]["subject_prefix"] = json!(42);
-        assert!(known_fields(&values).is_err());
+        assert!(CONFIG.project(&values).is_err());
         values["messaging"]
             .as_object_mut()
             .unwrap()
             .remove("subject_prefix");
-        assert!(known_fields(&values).is_err());
+        assert!(CONFIG.project(&values).is_err());
     }
 
     #[test]
@@ -248,7 +188,7 @@ mod tests {
         let mut next = initial.clone();
         next["messaging"]["subject_prefix"] = json!("New");
         next["custom"] = json!({"extra":true});
-        assert!(mail_only(&initial, &next));
+        assert!(CONFIG.same_restart_fields(&initial, &next));
         assert_eq!(
             mail_header(&next, "subject_prefix").unwrap().as_deref(),
             Some("New")
@@ -261,9 +201,9 @@ mod tests {
         ] {
             let mut changed = next.clone();
             changed[group][field] = Value::Null;
-            assert!(!mail_only(&initial, &changed));
+            assert!(!CONFIG.same_restart_fields(&initial, &changed));
             changed[group].as_object_mut().unwrap().remove(field);
-            assert!(!mail_only(&initial, &changed));
+            assert!(!CONFIG.same_restart_fields(&initial, &changed));
         }
         for value in [json!(42), json!("bad\r\nheader"), json!("x".repeat(129))] {
             next["messaging"]["from_name"] = value;
@@ -278,8 +218,7 @@ mod tests {
 
     #[test]
     fn both_headers_validate_before_updating_mail() {
-        for f in HOT.iter() {
-            let key = &f.key;
+        for key in HOT {
             let mut sets = json!({"messaging":{"from_name":"ok","subject_prefix":"ok"}});
             sets["messaging"][key] = json!("bad\r\nheader");
             assert!(assemble(&sets, &json!({})).is_err());
@@ -327,9 +266,8 @@ mod tests {
         assert!(assemble(&sets, &json!({"redis":{"url":"other"}})).is_err());
         let mut next = sets.clone();
         next["messaging"]["subject_prefix"] = json!("two");
-        let initial = restart_fields(sets);
-        assert_eq!(initial, restart_fields(next.clone()));
+        assert!(CONFIG.same_restart_fields(&sets, &next));
         next["apalis"]["concurrency"] = json!(3);
-        assert_ne!(initial, restart_fields(next));
+        assert!(!CONFIG.same_restart_fields(&sets, &next));
     }
 }

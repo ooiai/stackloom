@@ -85,9 +85,9 @@ pub readiness_timeout_secs: Option<u64>,
 
 ## Rust SDK 版本
 
-配置派生宏 `meridian-config-client-derive` 独立锁定 crates.io 0.1.8。StackLoom 固定使用 crates.io 正式版 `meridian-config-client` 和 `meridian-config-protocol` 0.1.8，支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
+StackLoom 锁定 crates.io 上的 `meridian-config-client`、`meridian-config-protocol` 和 `meridian-config-client-derive` 0.1.9。SDK 根据派生字段执行通用映射、规则校验和重启字段比较。StackLoom 保留历史分组名称、实例覆盖范围、业务约束和邮件更新。支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。凭据轮换导致旧长轮询被拒绝时，SDK 通过机器接口 `/internal/v1/config/version` 立即核对版本。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
 
-升级时先确认两个目标版本已发布，在 `backend/` 修改工作区版本约束，执行 `cargo update -p meridian-config-client --precise <版本>`。检查 `Cargo.lock` 中两个包的 registry 来源、版本和校验和。运行 `cargo tree --locked -p monolith -i meridian-config-protocol`、`cargo test --locked -p monolith` 和 `cargo build --locked -p monolith`。用隔离档案验证启动、热更新和邮件行为。回退时同时恢复工作区版本和锁文件。SDK 版本与业务配置契约、配置发布序号分别管理。
+升级时先确认三个目标版本已发布，在 `backend/` 修改工作区版本约束，执行 `cargo update -p meridian-config-client --precise <版本>`。检查 `Cargo.lock` 中三个包的 registry 来源、版本和校验和。运行 `cargo tree --locked -p monolith -i meridian-config-protocol`、`cargo test --locked -p monolith` 和 `cargo build --locked -p monolith`。用隔离档案验证启动、热更新和邮件行为。回退时同时恢复工作区版本和锁文件。SDK 版本与业务配置契约、配置发布序号分别管理。
 
 ## Web 和 H5
 

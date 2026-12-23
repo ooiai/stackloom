@@ -31,7 +31,7 @@ fn configuration(p: &Profile, snapshot: &meridian_client::Snapshot) -> Result<(E
     let (raw, sets) = match snapshot.contract.version.as_str() {
         "1" => legacy::configuration(p, snapshot)?,
         "2" => {
-            let sets = managed::known_fields(&snapshot.sets)?;
+            let sets = managed::CONFIG.project(&snapshot.sets)?;
             ensure!(
                 sets["binding"]["anchor"].as_str() == Some(&p.resources_sha256),
                 "deployment target mismatch"
@@ -44,7 +44,7 @@ fn configuration(p: &Profile, snapshot: &meridian_client::Snapshot) -> Result<(E
         }
         _ => anyhow::bail!("unsupported contract"),
     };
-    Ok((decode(raw)?, managed::restart_fields(sets)))
+    Ok((decode(raw)?, sets))
 }
 
 #[derive(Deserialize)]
@@ -145,7 +145,7 @@ fn apply_snapshot(
 ) -> Result<Apply> {
     let (name, prefix) = if &next.contract == contract
         && contract.version == "2"
-        && managed::mail_only(initial, &next.sets)
+        && managed::CONFIG.same_restart_fields(initial, &next.sets)
     {
         (
             managed::mail_header(&next.sets, "from_name")?,
