@@ -1398,6 +1398,7 @@ dependencies = [
  "bon",
  "image",
  "lopdf",
+ "meridian-config-client-derive",
  "neocrates",
  "regex 1.12.3",
  "serde",
@@ -3747,6 +3748,17 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tokio",
+]
+
+[[package]]
+name = "meridian-config-client-derive"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be418ee79bbb39a37d26b151e35811f462ab0c689d90dd3d6745b4a37e628a24"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.117",
 ]
 
 [[package]]

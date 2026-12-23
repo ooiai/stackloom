@@ -1,11 +1,64 @@
-// v2 keeps application-specific field ownership in StackLoom. Meridian only
-// sees typed fields, write-only values and activation policies.
+//! The same field paths drive both YAML import and v2 snapshot decoding.
 use super::*;
+use std::sync::LazyLock;
+use validation::validate_rule;
 
-static SCHEMA: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
-    serde_json::from_str(include_str!("schema.json")).expect("invalid embedded Meridian schema")
+pub(super) struct Field {
+    pub(super) path: Vec<String>,
+    group: String,
+    key: String,
+    pub(super) rule: Value,
+}
+
+pub(super) static FIELDS: LazyLock<Vec<Field>> = LazyLock::new(|| {
+    EnvConfig::meridian_fields()
+        .into_iter()
+        .map(|(name, mut rule)| {
+            let path: Vec<_> = name.split('.').map(String::from).collect();
+            // Keep existing wire names, including the v1 mail group.
+            let (group, key) = match path.as_slice() {
+                [key] => ("access".to_string(), key.clone()),
+                [group, key] if group == "email" && rule["mode"] == "hot" => {
+                    ("messaging".into(), key.clone())
+                }
+                [group, keys @ ..] => (group.replace('_', "-"), keys.join("__")),
+                [] => unreachable!(),
+            };
+            if let Some((prefix, _)) = key.rsplit_once("__")
+                && let Some(required) = rule.get_mut("requires").and_then(Value::as_array_mut)
+            {
+                for field in required {
+                    *field = json!(format!("{prefix}__{}", field.as_str().unwrap()));
+                }
+            }
+            Field {
+                path,
+                group,
+                key,
+                rule,
+            }
+        })
+        .collect()
 });
-const LISTS: [&str; 3] = ["auth-clients", "ignore-urls", "pms-ignore-urls"];
+
+pub(super) static SCHEMA: LazyLock<Value> = LazyLock::new(|| {
+    let mut schema = json!({"binding":{"required":true,"fields":{
+        "anchor":{"kind":"string","mode":"coordinated","min":64,"max":64}
+    }}});
+    for f in FIELDS.iter() {
+        let group = &mut schema[&f.group];
+        group["required"] = json!(true);
+        assert!(
+            group["fields"].get(&f.key).is_none(),
+            "duplicate Meridian field"
+        );
+        group["fields"][&f.key] = f.rule.clone();
+    }
+    schema
+});
+
+static HOT: LazyLock<Vec<&Field>> =
+    LazyLock::new(|| FIELDS.iter().filter(|f| f.rule["mode"] == "hot").collect());
 
 /// Dynamic fields belong to their consumer. Only map fields owned by this build.
 pub(super) fn known_fields(sets: &Value) -> Result<Value> {
@@ -20,18 +73,7 @@ pub(super) fn known_fields(sets: &Value) -> Result<Value> {
                 );
                 continue;
             };
-            let valid = if value.is_null() {
-                rule["nullable"] == true
-            } else {
-                match rule["kind"].as_str() {
-                    Some("boolean") => value.is_boolean(),
-                    Some("integer") => value.is_i64(),
-                    Some("string") => value.is_string(),
-                    Some("array") => value.is_array(),
-                    _ => false,
-                }
-            };
-            ensure!(valid, "invalid configuration field type");
+            validate_rule(rule, value, &sets[group])?;
             known[group][name] = value.clone();
         }
     }
@@ -44,39 +86,31 @@ pub(super) fn mail_only(initial: &Value, next: &Value) -> bool {
     SCHEMA.as_object().unwrap().iter().all(|(group, rule)| {
         let old = &initial[group];
         let new = &next[group];
-        rule["fields"].as_object().unwrap().keys().all(|name| {
-            (group == "messaging" && HOT.contains(&name.as_str())) || old.get(name) == new.get(name)
-        })
+        rule["fields"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .all(|(name, rule)| rule["mode"] == "hot" || old.get(name) == new.get(name))
     })
 }
 
 pub(super) fn mail_header(sets: &Value, name: &str) -> Result<Option<String>> {
     let value = sets["messaging"].get(name).context("missing mail header")?;
-    validate_header(value)?;
+    validate_header(name, value)?;
     Ok(value.as_str().map(str::to_owned))
 }
 
 pub(super) fn bundle(input: Value, deployment: Value, pin: String) -> Result<Value> {
     let schema = &*SCHEMA;
     let mut sets = json!({"binding":{"anchor":pin}});
-    for (group, rule) in schema.as_object().context("schema")? {
-        if group == "binding" {
+    for field in FIELDS.iter() {
+        let value = field.path.iter().try_fold(&input, |v, k| v.get(k));
+        if value.is_none() && field.rule["optional"] == true {
             continue;
         }
-        for key in rule["fields"].as_object().context("fields")?.keys() {
-            let value = match group.as_str() {
-                "access" => input.get(key),
-                "messaging" => input["email"].get(key),
-                "observability" if key.contains("__") => {
-                    let (service, name) = key.split_once("__").unwrap();
-                    input[group][service].get(name)
-                }
-                "cluster-monitor" => input["cluster_monitor"].get(key),
-                _ => input[group].get(key),
-            };
-            sets[group][key] = value.cloned().unwrap_or(Value::Null);
-        }
+        sets[&field.group][&field.key] = value.cloned().unwrap_or(Value::Null);
     }
+    known_fields(&sets)?;
     let roundtrip = assemble(&sets, &json!({}))?;
     ensure!(
         strip_nulls(input) == strip_nulls(roundtrip.clone()),
@@ -98,24 +132,10 @@ fn strip_nulls(mut value: Value) -> Value {
 
 pub(super) fn assemble(sets: &Value, overrides: &Value) -> Result<Value> {
     let mut out = json!({});
-    for (group, fields) in sets.as_object().context("sets")? {
-        if group == "binding" {
-            continue;
-        }
-        for (field, v) in fields.as_object().context("fields")? {
-            if v.is_null() {
-                continue;
-            }
-            match group.as_str() {
-                "access" if LISTS.contains(&field.as_str()) => out[field] = v.clone(),
-                "messaging" if HOT.contains(&field.as_str()) => out["email"][field] = v.clone(),
-                "observability" if field.contains("__") => {
-                    let (service, key) = field.split_once("__").unwrap();
-                    out[group][service][key] = v.clone();
-                }
-                "cluster-monitor" => out["cluster_monitor"][field] = v.clone(),
-                _ => out[group][field] = v.clone(),
-            }
+    for field in FIELDS.iter() {
+        let value = &sets[&field.group][&field.key];
+        if !value.is_null() {
+            *field.path.iter().fold(&mut out, |v, k| &mut v[k]) = value.clone();
         }
     }
     for (group, fields) in overrides.as_object().context("overrides")? {
@@ -138,17 +158,17 @@ pub(super) fn assemble(sets: &Value, overrides: &Value) -> Result<Value> {
     if out.get("rust-log").is_none() {
         out["rust-log"] = json!({});
     }
-    for k in HOT {
-        let value = &out["email"][k];
-        validate_header(value)?;
+    for f in HOT.iter() {
+        let value = &out["email"][&f.key];
+        validate_header(&f.key, value)?;
     }
     Ok(out)
 }
 
 /// All owned fields except mail headers must match startup, even after a pending restart.
 pub(super) fn restart_fields(mut fields: Value) -> Value {
-    for key in HOT {
-        fields["messaging"][key] = Value::Null;
+    for f in HOT.iter() {
+        fields[&f.group][&f.key] = Value::Null;
     }
     fields
 }
@@ -157,6 +177,35 @@ pub(super) fn restart_fields(mut fields: Value) -> Value {
 mod tests {
     use super::*;
 
+    #[test]
+    fn derived_rules_reject_invalid_or_unrecognized_inputs() {
+        assert!(validation::check_input(&json!({"email":{"from_name":"test"}})).is_ok());
+        assert!(validation::check_input(&json!({"email":{"from_nam":"test"}})).is_err());
+        assert!(
+            validation::check_input(&json!({"auth-clients":[{"client_id":"test","typo":1}]}))
+                .is_err()
+        );
+        let concurrency = &SCHEMA["apalis"]["fields"]["concurrency"];
+        for n in [0, 1025] {
+            assert!(validate_rule(concurrency, &json!(n), &json!({})).is_err());
+        }
+        let sms = &SCHEMA["sms"]["fields"]["provider"];
+        assert!(validate_rule(sms, &json!("tencent"), &json!({})).is_err());
+        assert!(validate_rule(sms, &json!("unknown"), &json!({})).is_err());
+    }
+
+    #[test]
+    fn generated_contract_matches_v2() {
+        let mut handlers: Vec<_> = HOT.iter().map(|f| f.path.join(".")).collect();
+        handlers.sort();
+        assert_eq!(handlers, ["email.from_name", "email.subject_prefix"]);
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(serde_json::to_vec(&*SCHEMA).unwrap());
+        assert_eq!(
+            format!("{digest:x}"),
+            "7158114ca88d1b0ae8f6a70cd9c1064857d1ac466eb46d9de25ae1da03bd4157"
+        );
+    }
     #[test]
     fn dynamic_fields_do_not_override_known_settings() {
         let schema = &*SCHEMA;
@@ -167,10 +216,14 @@ mod tests {
                     "integer" => json!(1),
                     "boolean" => json!(true),
                     "array" => json!([]),
-                    _ => json!("value"),
+                    _ => rule["choices"]
+                        .get(0)
+                        .cloned()
+                        .unwrap_or_else(|| json!("value")),
                 }
             }
         }
+        values["binding"]["anchor"] = json!("a".repeat(64));
         let expected = values.clone();
         values["email"]["subject_prefix"] = json!("ignored");
         values["custom"] = json!({"flag":true});
@@ -225,7 +278,8 @@ mod tests {
 
     #[test]
     fn both_headers_validate_before_updating_mail() {
-        for key in HOT {
+        for f in HOT.iter() {
+            let key = &f.key;
             let mut sets = json!({"messaging":{"from_name":"ok","subject_prefix":"ok"}});
             sets["messaging"][key] = json!("bad\r\nheader");
             assert!(assemble(&sets, &json!({})).is_err());

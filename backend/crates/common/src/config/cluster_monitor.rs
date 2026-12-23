@@ -1,11 +1,28 @@
+use meridian_config_client_derive::MeridianConfig;
 use neocrates::serde::Deserialize;
 
 /// Optional, independent of Prometheus. Identifiers belong to deployment config.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, MeridianConfig)]
 pub struct ClusterMonitorConfig {
+    #[meridian(
+        restart, nullable, format = "identifier",
+        requires = ["cluster", "environment", "node_id", "instance_id"]
+    )]
     pub environment: String,
+    #[meridian(
+        restart, nullable, format = "identifier",
+        requires = ["cluster", "environment", "node_id", "instance_id"]
+    )]
     pub cluster: String,
+    #[meridian(
+        restart, nullable, format = "identifier",
+        requires = ["cluster", "environment", "node_id", "instance_id"]
+    )]
     pub node_id: String,
+    #[meridian(
+        restart, nullable, format = "identifier",
+        requires = ["cluster", "environment", "node_id", "instance_id"]
+    )]
     pub instance_id: String,
 }
 

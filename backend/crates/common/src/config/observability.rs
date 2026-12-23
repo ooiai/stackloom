@@ -1,19 +1,25 @@
+use meridian_config_client_derive::MeridianConfig;
 use neocrates::serde::Deserialize;
 use std::net::SocketAddr;
 
 /// Disabled by default. Runtime addresses are server-owned,
 /// never supplied by a browser or a tenant role editor.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize, MeridianConfig)]
 #[serde(default)]
 pub struct ObservabilityConfig {
+    #[meridian(restart, format = "socket")]
     pub metrics_bind: Option<SocketAddr>,
+    #[meridian(section)]
     pub grafana: Option<MonitoringEndpoint>,
+    #[meridian(section)]
     pub prometheus: Option<MonitoringEndpoint>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, MeridianConfig)]
 pub struct MonitoringEndpoint {
+    #[meridian(managed, nullable, format = "http", requires = ["internal_url", "public_url"])]
     pub internal_url: String,
+    #[meridian(managed, nullable, format = "http", requires = ["internal_url", "public_url"])]
     pub public_url: String,
 }
 

@@ -23,7 +23,6 @@ struct Profile {
     overrides: Option<Value>,
 }
 
-const HOT: [&str; 2] = ["from_name", "subject_prefix"];
 fn load(path: &Path) -> Result<Profile> {
     serde_json::from_slice(&std::fs::read(path)?).map_err(|_| anyhow::anyhow!("invalid profile"))
 }
@@ -125,27 +124,7 @@ pub async fn start(path: &Path) -> Result<()> {
     app::start_with_config_watch(cfg, move |mail| {
         let health = client.health();
         let task = tokio::spawn(client.watch(move |next| {
-            if next.contract == first.contract
-                && next.contract.version == "2"
-                && managed::mail_only(&initial, &next.sets)
-            {
-                let (Ok(name), Ok(prefix)) = (
-                    managed::mail_header(&next.sets, "from_name"),
-                    managed::mail_header(&next.sets, "subject_prefix"),
-                ) else {
-                    return Apply::Invalid;
-                };
-                update_mail(&mail, name, prefix);
-                return Apply::Active;
-            }
-            let Ok((config, known)) = configuration(&p, next) else {
-                return Apply::Invalid;
-            };
-            if next.contract != first.contract || known != initial {
-                return Apply::Restart;
-            }
-            update_mail(&mail, config.email.from_name, config.email.subject_prefix);
-            Apply::Active
+            apply_snapshot(&p, &first.contract, &initial, next, &mail).unwrap_or(Apply::Invalid)
         }));
         Some(app::ConfigWatch {
             task,
@@ -154,6 +133,33 @@ pub async fn start(path: &Path) -> Result<()> {
     })
     .await;
     Ok(())
+}
+
+// A pending restart blocks the entire release, including otherwise hot fields.
+fn apply_snapshot(
+    profile: &Profile,
+    contract: &meridian_client::Contract,
+    initial: &Value,
+    next: &meridian_client::Snapshot,
+    mail: &Sender<Arc<EmailConfig>>,
+) -> Result<Apply> {
+    let (name, prefix) = if &next.contract == contract
+        && contract.version == "2"
+        && managed::mail_only(initial, &next.sets)
+    {
+        (
+            managed::mail_header(&next.sets, "from_name")?,
+            managed::mail_header(&next.sets, "subject_prefix")?,
+        )
+    } else {
+        let (config, known) = configuration(profile, next)?;
+        if &next.contract != contract || known != *initial {
+            return Ok(Apply::Restart);
+        }
+        (config.email.from_name, config.email.subject_prefix)
+    };
+    update_mail(mail, name, prefix);
+    Ok(Apply::Active)
 }
 
 // Compare with the active snapshot, since a rollback can restore the startup values.

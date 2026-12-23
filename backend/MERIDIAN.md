@@ -50,7 +50,7 @@ volumes:
 
 ## 配置归属与发布
 
-[StackLoom 契约 v2](bin/monolith/src/meridian/schema.json) 由 monolith 随导入包提供。控制台的“运行配置”支持 16 个业务组。内部 binding.anchor 只用于校验绑定，不允许控制台修改。原始配置、导入包和机器快照均含敏感数据，禁止提交。
+[EnvConfig](crates/common/src/config/env_config.rs) 和嵌套结构体派生 v2 字段规则，monolith 随导入包提供。控制台的“运行配置”支持 16 个业务组。内部 binding.anchor 只用于校验绑定，不允许控制台修改。原始配置、导入包和机器快照均含敏感数据，禁止提交。
 
 | 原配置 | 控制台 | 生效方式 |
 | --- | --- | --- |
@@ -69,9 +69,23 @@ volumes:
 - `GET /ping` 只探测 HTTP。`GET /ready` 检查业务 SQL 池、会话 Redis 和通知 Worker 任务是否存活。中心失联时继续使用已验证内存配置。冷启动 30 秒预算内取不到有效配置即退出，不自动回退。检查控制台实际生效版本和业务调用，不能只看就绪接口。
 - Meridian 模式单独提供 `GET /ready/config-watch`。首次成功心跳后，监听任务存活、配置已应用且同步健康时返回 200。任务退出、项目冻结、校验失败、待重启或应用失败时返回 503。同步与上报分别跟踪，连续两次失败、同步成功距今达到 45 秒或心跳成功距今达到 30 秒也会导致 503。探针只读本地状态，不请求配置中心。该接口用于告警，不用作进程存活探针。项目冻结期间有效机器凭据收到 HTTP 423，运行中的实例保留上次配置并重试，解冻后自动拉取。凭据失效或被撤销时监听会退出，业务就绪检查保持独立。
 
+## 新增配置字段
+
+例如将现有服务的就绪超时改成可配置，先在 `ServerConfig` 增加可选字段。下例仅说明开发流程。
+
+```rust
+#[meridian(restart, optional, min = 1)]
+pub readiness_timeout_secs: Option<u64>,
+```
+
+1. 业务代码使用 `cfg.server.readiness_timeout_secs.unwrap_or(3)`，旧 YAML 和已发布的快照缺少字段时保持原行为。先测试默认值、显式值和越界输入。
+2. `Option<T>` 允许显式空值，`optional` 允许字段缺失。普通嵌套组标记 `section`，字段沿用 Serde 名称。需要协调切换用 `managed`，敏感值用 `secret`。只有已接入运行时更新逻辑的字段才可用 `hot`，同时测试变更、清空和回滚。
+3. 新集群通过导入取得生成规则。现有集群的历史结构不会随编译改变。普通可编辑字段可在配置管理中新增并发布，受管或敏感字段沿用受信结构升级流程。核对旧结构差异后再更新兼容性测试的摘要。
+4. 在 backend 目录运行 `cargo test --locked -p monolith`。部署新程序后验证实际业务行为和 `/ready/config-watch`。旧构建会忽略未消费字段，版本同步成功不代表业务已经读取新值。
+
 ## Rust SDK 版本
 
-StackLoom 固定使用 crates.io 正式版 `meridian-config-client` 和 `meridian-config-protocol` 0.1.8，支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
+配置派生宏 `meridian-config-client-derive` 独立锁定 crates.io 0.1.8。StackLoom 固定使用 crates.io 正式版 `meridian-config-client` 和 `meridian-config-protocol` 0.1.8，支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
 
 升级时先确认两个目标版本已发布，在 `backend/` 修改工作区版本约束，执行 `cargo update -p meridian-config-client --precise <版本>`。检查 `Cargo.lock` 中两个包的 registry 来源、版本和校验和。运行 `cargo tree --locked -p monolith -i meridian-config-protocol`、`cargo test --locked -p monolith` 和 `cargo build --locked -p monolith`。用隔离档案验证启动、热更新和邮件行为。回退时同时恢复工作区版本和锁文件。SDK 版本与业务配置契约、配置发布序号分别管理。
 

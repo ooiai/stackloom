@@ -2,6 +2,7 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
+const HOT: [&str; 2] = ["from_name", "subject_prefix"];
 const SMS_RESTART: [&str; 2] = ["sms_sign", "sms_template"];
 fn sms_fields(sms: &Value) -> Option<[&'static str; 2]> {
     match sms["provider"].as_str()? {
@@ -27,7 +28,7 @@ fn split(mut cfg: Value) -> Result<(Value, Value)> {
         deployment[key] = transfer(&mut cfg[key], &["max_size"]);
     }
     deployment["apalis"] = transfer(&mut cfg["apalis"], &["concurrency"]);
-    let connections = transfer(
+    let mut connections = transfer(
         &mut cfg,
         &["server", "pg-database", "base-database", "redis", "apalis"],
     );
@@ -60,10 +61,12 @@ fn split(mut cfg: Value) -> Result<(Value, Value)> {
         ],
     );
     let storage = transfer(&mut cfg, &["aws-cos"]);
-    ensure!(
-        cfg.as_object().is_some_and(|v| v.is_empty()),
-        "unknown configuration path"
-    );
+    // Include new application sections in the imported resource binding.
+    // decode() checks their paths against the Rust types.
+    connections
+        .as_object_mut()
+        .unwrap()
+        .append(cfg.as_object_mut().context("configuration")?);
     Ok((
         json!({"connections":connections,"identity":identity,"messaging":messaging,"storage":storage}),
         deployment,
@@ -99,7 +102,7 @@ fn assemble(sets: &Value, deployment: &Value) -> Result<Value> {
     }
     for k in HOT {
         let value = &sets["messaging"][k];
-        validate_header(value)?;
+        validate_header(k, value)?;
         out["email"][k] = value.clone();
     }
     if let Some(fields) = sms_fields(&out["sms"]) {
