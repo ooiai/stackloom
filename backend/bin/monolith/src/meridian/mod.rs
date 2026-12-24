@@ -1,11 +1,11 @@
 #[cfg(test)]
 mod tests;
 
-use common::config::env_config::{EnvConfig, MailHeaders};
+use app::email_init::EmailInit;
+use common::config::env_config::EnvConfig;
 use meridian_client::Meridian;
-use neocrates::{anyhow::Result, email::email_service::EmailConfig};
+use neocrates::anyhow::Result;
 use std::{path::Path, sync::Arc};
-use tokio::sync::watch::Sender;
 
 pub(super) fn config() -> &'static Meridian<EnvConfig> {
     meridian_client::application!(EnvConfig, EnvConfig::validate)
@@ -14,11 +14,8 @@ pub(super) fn config() -> &'static Meridian<EnvConfig> {
 pub async fn start(path: &Path) -> Result<()> {
     let (cfg, watch) = config().load(path).await?;
     neocrates::logger::init(cfg.log.clone());
-    app::start_with_config_watch(Arc::new(cfg), move |mail| {
-        let (task, health) = watch.spawn_section("email", move |headers| {
-            update_mail(&mail, headers);
-            Ok(())
-        });
+    app::start_with_config_watch(Arc::new(cfg), move |sender| {
+        let (task, health) = watch.spawn_section("email", EmailInit::on_change(sender));
         Some(app::ConfigWatch {
             task,
             healthy: Box::new(move || health.snapshot().healthy),
@@ -26,8 +23,4 @@ pub async fn start(path: &Path) -> Result<()> {
     })
     .await;
     Ok(())
-}
-
-fn update_mail(mail: &Sender<Arc<EmailConfig>>, headers: MailHeaders) {
-    mail.send_if_modified(|current| headers.apply(current));
 }

@@ -1,5 +1,7 @@
 use super::*;
+use common::config::env_config::MailHeaders;
 use meridian_client::config::{ConfigSchema, validate_rule};
+use neocrates::email::email_service::EmailConfig;
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
@@ -256,14 +258,13 @@ fn mail_watch_tracks_applied_fields_and_preserves_in_flight_sends() {
         subject_prefix: None,
     });
     let (tx, mut rx) = tokio::sync::watch::channel(original.clone());
+    let on_change = EmailInit::on_change(tx);
     let apply = |name: &str, prefix: Option<&str>| {
-        update_mail(
-            &tx,
-            MailHeaders {
-                from_name: Some(name.into()),
-                subject_prefix: prefix.map(str::to_owned),
-            },
-        );
+        on_change(MailHeaders {
+            from_name: Some(name.into()),
+            subject_prefix: prefix.map(str::to_owned),
+        })
+        .unwrap();
     };
     apply("A", None);
     assert!(!rx.has_changed().unwrap());
