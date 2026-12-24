@@ -9,9 +9,7 @@ use std::net::SocketAddr;
 pub struct ObservabilityConfig {
     #[meridian(restart, overridable, format = "socket")]
     pub metrics_bind: Option<SocketAddr>,
-    #[meridian(section)]
     pub grafana: Option<MonitoringEndpoint>,
-    #[meridian(section)]
     pub prometheus: Option<MonitoringEndpoint>,
 }
 

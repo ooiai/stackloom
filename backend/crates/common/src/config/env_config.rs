@@ -5,93 +5,91 @@ use super::auth_client::AuthClientRegistry;
 
 /// Application environment configuration aggregated from multiple sections.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
-#[meridian(root_group = "access")]
+#[meridian(
+    root_group = "access",
+    v1_hash = ["connections", "storage", "identity", "messaging.sms", "messaging.email"]
+)]
 pub struct EnvConfig {
     #[serde(default)]
-    #[meridian(section)]
+    #[meridian(deployment)]
     pub cluster_monitor: Option<super::cluster_monitor::ClusterMonitorConfig>,
     #[serde(default)]
-    #[meridian(section)]
+    #[meridian(deployment)]
     pub observability: super::observability::ObservabilityConfig,
     /// Flattened logger configuration.
     #[serde(flatten)]
-    #[meridian(with = log_fields)]
+    #[meridian(defaults, deployment)]
     pub log: LogConfig,
 
     /// Server configuration section.
-    #[meridian(section)]
+    #[meridian(v1_group = "connections")]
     pub server: ServerConfig,
 
     /// PostgreSQL database configuration mapped from `pg-database`.
     #[serde(rename = "pg-database")]
-    #[meridian(section)]
+    #[meridian(v1_group = "connections")]
     pub pg_database: DatabaseConfig,
 
     /// Base database configuration mapped from `base-database`.
     #[serde(rename = "base-database")]
-    #[meridian(section)]
+    #[meridian(v1_group = "connections")]
     pub base_database: DatabaseConfig,
 
     /// Redis configuration section.
-    #[meridian(section)]
+    #[meridian(v1_group = "connections")]
     pub redis: RedisConfig,
 
     /// Apalis job queue configuration section.
-    #[meridian(section)]
+    #[meridian(v1_group = "connections")]
     pub apalis: ApalisConfig,
 
     /// Object storage configuration mapped from `aws-cos`.
     #[serde(rename = "aws-cos")]
-    #[meridian(section)]
+    #[meridian(v1_group = "storage")]
     pub aws_cos: AwsCosConfig,
 
     /// SMS configuration section.
-    #[meridian(section)]
+    #[meridian(v1_group = "messaging")]
     pub sms: SmsConfig,
     /// Email configuration section.
-    #[meridian(section)]
+    #[meridian(v1_group = "messaging")]
     pub email: EmailConfig,
 
     /// Authentication configuration section.
-    #[meridian(section)]
+    #[meridian(v1_group = "identity")]
     pub auth: AuthConfig,
 
     /// Slider captcha configuration section.
     #[serde(default, rename = "captcha-slider")]
-    #[meridian(section)]
+    #[meridian(v1_group = "identity")]
     pub captcha_slider: CaptchaSliderConfig,
 
     /// OAuth provider config mapped from `oauth-providers`.
     #[serde(default, rename = "oauth-providers")]
-    #[meridian(section)]
+    #[meridian(v1_group = "identity")]
     pub oauth_providers: OAuthProvidersConfig,
 
     /// Authentication client registry mapped from `auth-clients`.
     #[serde(rename = "auth-clients")]
-    #[meridian(with = AuthClientRegistry::meridian_rule)]
+    #[meridian(records = super::auth_client::AuthClientConfig, v1_group = "identity")]
     pub auth_clients: AuthClientRegistry,
 
     /// Ignored URL list mapped from `ignore-urls`.
     #[serde(rename = "ignore-urls")]
-    #[meridian(managed)]
+    #[meridian(managed, v1_group = "identity")]
     pub ignore_urls: Vec<String>,
 
     /// PMS ignored URL list mapped from `pms-ignore-urls`.
     #[serde(rename = "pms-ignore-urls")]
-    #[meridian(managed)]
+    #[meridian(managed, v1_group = "identity")]
     pub pms_ignore_urls: Vec<String>,
 }
 
 impl EnvConfig {
     /// Extra constraints on configuration received from the center.
-    pub fn from_meridian(mut v: serde_json::Value) -> neocrates::anyhow::Result<Self> {
-        use neocrates::anyhow::{self, ensure};
-        if v.get("rust-log").is_none() {
-            v["rust-log"] = serde_json::json!({});
-        }
-        let cfg: EnvConfig =
-            serde_json::from_value(v).map_err(|_| anyhow::anyhow!("invalid EnvConfig"))?;
-        let clients = cfg.auth_clients.clients();
+    pub fn validate(&self) -> neocrates::anyhow::Result<()> {
+        use neocrates::anyhow::ensure;
+        let clients = self.auth_clients.clients();
         let mut ids = std::collections::HashSet::new();
         ensure!(
             !clients.is_empty()
@@ -101,16 +99,16 @@ impl EnvConfig {
             "invalid auth client identity"
         );
         ensure!(
-            cfg.base_database.max_size > 0
-                && cfg.apalis.concurrency > 0
-                && !cfg.server.prefix.is_empty(),
+            self.base_database.max_size > 0
+                && self.apalis.concurrency > 0
+                && !self.server.prefix.is_empty(),
             "invalid service configuration"
         );
         ensure!(
-            cfg.cluster_monitor.as_ref().is_none_or(|m| m.validate()),
+            self.cluster_monitor.as_ref().is_none_or(|m| m.validate()),
             "invalid cluster identifiers"
         );
-        Ok(cfg)
+        Ok(())
     }
 }
 
@@ -157,10 +155,10 @@ pub struct ServerConfig {
     #[meridian(managed)]
     pub debug: bool,
     /// Host address the server binds to.
-    #[meridian(restart, overridable, min = 1)]
+    #[meridian(deployment, overridable, min = 1)]
     pub host: String,
     /// Port the server listens on.
-    #[meridian(restart, overridable, min = 1, max = 65535)]
+    #[meridian(deployment, overridable, min = 1, max = 65535)]
     pub port: u16,
 }
 
@@ -171,7 +169,7 @@ pub struct DatabaseConfig {
     #[meridian(secret, format = "postgres")]
     pub url: String,
     /// Maximum number of connections in the pool.
-    #[meridian(restart, min = 1, max = 65535)]
+    #[meridian(deployment, min = 1, max = 65535)]
     pub max_size: u16,
 }
 
@@ -190,7 +188,7 @@ pub struct ApalisConfig {
     #[meridian(secret, format = "redis")]
     pub url: String,
     /// Number of concurrent workers to run.
-    #[meridian(restart, min = 1, max = 1024)]
+    #[meridian(deployment, min = 1, max = 1024)]
     pub concurrency: usize,
 }
 
@@ -336,10 +334,10 @@ pub struct SmsConfig {
     #[meridian(secret, min = 1)]
     pub aliyun_access_key_secret: Option<String>,
     /// Optional Aliyun SMS sign name.
-    #[meridian(restart, min = 1, max = 128)]
+    #[meridian(v1_key = "sms_sign", restart, min = 1, max = 128)]
     pub aliyun_sign_name: Option<String>,
     /// Optional Aliyun SMS template code.
-    #[meridian(restart, min = 1, max = 128)]
+    #[meridian(v1_key = "sms_template", restart, min = 1, max = 128)]
     pub aliyun_template_code: Option<String>,
 
     // Tencent SMS settings.
@@ -356,16 +354,16 @@ pub struct SmsConfig {
     #[meridian(managed)]
     pub tencent_region: Option<String>,
     /// Optional Tencent SMS sign name.
-    #[meridian(restart, min = 1, max = 128)]
+    #[meridian(v1_key = "sms_sign", restart, min = 1, max = 128)]
     pub tencent_sign_name: Option<String>,
     /// Optional Tencent SMS template ID.
-    #[meridian(restart, min = 1, max = 128)]
+    #[meridian(v1_key = "sms_template", restart, min = 1, max = 128)]
     pub tencent_template_id: Option<String>,
 }
 
 /// Email SMTP configuration.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
-#[meridian(hot_type = MailHeaders)]
+#[meridian(hot_type = MailHeaders, target = neocrates::email::email_service::EmailConfig)]
 pub struct EmailConfig {
     /// Enables debug mode. When true, email is not actually sent.
     #[meridian(managed)]
@@ -386,10 +384,10 @@ pub struct EmailConfig {
     #[meridian(managed, format = "header", min = 1)]
     pub from_email: String,
     /// Optional sender display name.
-    #[meridian(hot, group = "messaging", format = "header", max = 128)]
+    #[meridian(hot, v1_flat, group = "messaging", format = "header", max = 128)]
     pub from_name: Option<String>,
     /// Optional subject prefix.
-    #[meridian(hot, group = "messaging", format = "header", max = 128)]
+    #[meridian(hot, v1_flat, group = "messaging", format = "header", max = 128)]
     pub subject_prefix: Option<String>,
 }
 
@@ -453,30 +451,4 @@ pub struct CaptchaSliderConfig {
     pub enabled: bool,
     #[meridian(managed, nullable, requires = ["provider", "enabled"])]
     pub provider: String,
-}
-
-// LogSettings belongs to neocrates. Use its serialized names and materialize
-// the optional boolean so its type is available even when disabled.
-fn log_fields() -> Vec<(String, serde_json::Value)> {
-    let mut config = LogConfig::default();
-    config.log.sql_log = Some(false);
-    let data = serde_json::to_value(config).unwrap();
-    data["rust-log"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(name, value)| {
-            let kind = match value {
-                serde_json::Value::String(_) => "string",
-                serde_json::Value::Bool(_) => "boolean",
-                _ => panic!("unsupported logger field {name}"),
-            };
-            (
-                format!("rust-log.{name}"),
-                serde_json::json!({
-                    "kind":kind,"mode":"restart","nullable":true,"access":"managed"
-                }),
-            )
-        })
-        .collect()
 }

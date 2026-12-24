@@ -3,7 +3,7 @@ use neocrates::serde::Deserialize;
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq, MeridianConfig)]
 pub struct AuthClientConfig {
-    #[meridian(managed)]
+    #[meridian(managed, identity)]
     pub client_id: String,
     #[meridian(managed)]
     pub scope: String,
@@ -22,26 +22,6 @@ pub struct AuthClientConfig {
 pub struct AuthClientRegistry(Vec<AuthClientConfig>);
 
 impl AuthClientRegistry {
-    pub(super) fn meridian_rule() -> serde_json::Value {
-        let mut columns = Vec::new();
-        let mut private = Vec::new();
-        let mut lists = Vec::new();
-        for (name, rule) in AuthClientConfig::meridian_fields() {
-            if rule["access"] == "secret" {
-                private.push(name);
-            } else {
-                if rule["kind"] == "array" {
-                    lists.push(name.clone());
-                }
-                columns.push(name);
-            }
-        }
-        serde_json::json!({
-            "kind":"array", "mode":"coordinated", "format":"records", "identity":"client_id",
-            "access":"secret", "columns":columns, "private":private, "lists":lists
-        })
-    }
-
     pub fn new(clients: Vec<AuthClientConfig>) -> Self {
         Self(clients)
     }

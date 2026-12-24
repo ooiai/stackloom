@@ -1,6 +1,47 @@
 use super::*;
-use meridian_client::config::validate_rule;
+use meridian_client::config::{ConfigSchema, validate_rule};
 use serde_json::{Value, json};
+use std::sync::LazyLock;
+
+static CONFIG: LazyLock<&ConfigSchema> = LazyLock::new(|| &config().schema);
+
+#[test]
+fn client_columns_follow_the_record_declarations() {
+    let rule = &CONFIG.schema()["access"]["fields"]["auth-clients"];
+    assert_eq!(rule["identity"], "client_id");
+    assert_eq!(
+        rule["columns"],
+        json!(["client_id", "scope", "allowed_origins"])
+    );
+    assert_eq!(rule["lists"], json!(["allowed_origins"]));
+    assert_eq!(
+        rule["private"],
+        json!(["basic_tag", "basic_auth", "basic_refresh_token"])
+    );
+}
+
+#[test]
+fn initial_mail_conversion_and_live_update_use_the_same_target() {
+    let source: common::config::env_config::EmailConfig = serde_json::from_value(json!({
+        "debug":true,"smtp_host":"localhost","smtp_port":587,
+        "from_email":"test@example.test","from_name":"Example"
+    }))
+    .unwrap();
+    let mut target = Arc::new(EmailConfig::from(&source));
+    assert_eq!(target.from_name, source.from_name);
+    assert!(
+        MailHeaders {
+            from_name: None,
+            subject_prefix: Some("updated".into())
+        }
+        .apply(&mut target)
+    );
+    assert_eq!(target.smtp_host, source.smtp_host);
+    assert_eq!(target.smtp_port, source.smtp_port);
+    assert_eq!(target.from_email, source.from_email);
+    assert_eq!(target.from_name, None);
+    assert_eq!(target.subject_prefix.as_deref(), Some("updated"));
+}
 
 #[test]
 fn derived_rules_reject_invalid_or_unrecognized_inputs() {
