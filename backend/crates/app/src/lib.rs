@@ -5,7 +5,7 @@ use api_http::{
     AuthHttpState, BaseHttpState, OpenApiHttpState, SharedHttpState, SysHttpState, WebHttpState,
     auth_router, base_router, openapi_router, shared_router, system_router, web_router,
 };
-use common::config::env_config::{EnvConfig, LiveConfig};
+use common::config::env_config::EnvConfig;
 use domain_base::RoleService;
 
 use neocrates::{
@@ -222,51 +222,10 @@ mod tests {
     }
 }
 
-/// Start the HTTP server
-///
-/// # Arguments
-///
-/// * `cfg` - An Arc pointer to the environment configuration
-///
-pub async fn start_server(cfg: Arc<EnvConfig>) {
-    start_with_config(cfg, |_| {}).await
-}
-
-pub async fn start_with_config(
-    cfg: Arc<EnvConfig>,
-    on_ready: impl FnOnce(tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>),
-) {
-    start_with_config_watch(cfg, move |sender| {
-        on_ready(sender);
-        None
-    })
-    .await
-}
-
-pub struct ConfigWatch {
-    pub task: tokio::task::JoinHandle<()>,
-    pub healthy: Box<dyn Fn() -> bool + Send + Sync>,
-}
-
-/// Keep service readiness independent from the optional configuration watcher.
-pub async fn start_with_config_watch(
-    cfg: Arc<EnvConfig>,
-    on_ready: impl FnOnce(
-        tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>,
-    ) -> Option<ConfigWatch>,
-) {
-    let (_, live) = tokio::sync::watch::channel(cfg);
-    start_with_live_config(live, on_ready).await
-}
-
-/// Startup resources use one snapshot. Request handlers can extract Extension<LiveConfig>.
-pub async fn start_with_live_config(
-    live: LiveConfig,
-    on_ready: impl FnOnce(
-        tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>,
-    ) -> Option<ConfigWatch>,
-) {
-    let cfg = live.borrow().clone();
+/// Startup resources use the initial snapshot. Handlers can extract Extension<LiveConfig>.
+pub async fn start(config: EnvConfig, watch: Option<meridian_client::managed::Watch<EnvConfig>>) {
+    let cfg = Arc::new(config);
+    let (updates, live) = tokio::sync::watch::channel(cfg.clone());
     let listener = TcpListener::bind(format!("{}:{}", cfg.server.host, cfg.server.port))
         .await
         .expect("TcpListener unable to bind port");
@@ -670,12 +629,18 @@ pub async fn start_with_live_config(
         }
     });
 
-    let router = if let Some(task) = on_ready(email_sender) {
-        let watcher = Arc::new(task);
+    let router = if let Some(watch) = watch {
+        let mail = EmailInit::on_change(email_sender);
+        let (task, health) = watch.spawn_config(move |next| {
+            mail((&next.email).into())?;
+            updates.send_replace(Arc::new(next));
+            Ok(())
+        });
+        let task = Arc::new(task);
         router.route(
             "/ready/config-watch",
             get(move || async move {
-                if watcher.task.is_finished() || !(watcher.healthy)() {
+                if task.is_finished() || !health.snapshot().healthy {
                     StatusCode::SERVICE_UNAVAILABLE
                 } else {
                     StatusCode::OK

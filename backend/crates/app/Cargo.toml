@@ -7,6 +7,7 @@ edition.workspace = true
 [dependencies]
 # crates
 common.workspace = true
+meridian-client.workspace = true
 api-http.workspace = true
 domain-base.workspace = true
 domain-system.workspace = true

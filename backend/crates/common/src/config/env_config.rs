@@ -31,12 +31,12 @@ pub struct EnvConfig {
 
     /// PostgreSQL database configuration mapped from `pg-database`.
     #[serde(rename = "pg-database")]
-    #[meridian(v1_group = "connections")]
+    #[meridian(v1_group = "connections", legacy = super::database::DatabaseFields)]
     pub pg_database: DatabaseConfig,
 
     /// Base database configuration mapped from `base-database`.
     #[serde(rename = "base-database")]
-    #[meridian(v1_group = "connections")]
+    #[meridian(v1_group = "connections", legacy = super::database::DatabaseFields)]
     pub base_database: DatabaseConfig,
 
     /// Redis configuration section.
@@ -116,39 +116,6 @@ impl EnvConfig {
     }
 }
 
-impl From<AwsCosConfig> for AwsConfig {
-    fn from(cfg: AwsCosConfig) -> Self {
-        // Convert the project-specific COS configuration into the shared AWS-style
-        // configuration used by the storage service layer.
-        AwsConfig {
-            cos_type: cfg.cos_type,
-
-            aliyun_accesskey_id: cfg.aliyun_accesskey_id,
-            aliyun_accesskey_secret: cfg.aliyun_accesskey_secret,
-            aliyun_role_arn: cfg.aliyun_role_arn,
-            aliyun_expiration: cfg.aliyun_expiration,
-            aliyun_role_session_name: cfg.aliyun_role_session_name,
-            aliyun_endpoint: cfg.aliyun_endpoint,
-            aliyun_region_id: cfg.aliyun_region_id,
-            aliyun_bucket: cfg.aliyun_bucket,
-
-            rustfs_accesskey_id: cfg.rustfs_accesskey_id,
-            rustfs_accesskey_secret: cfg.rustfs_accesskey_secret,
-            rustfs_endpoint: cfg.rustfs_endpoint,
-            rustfs_region_id: cfg.rustfs_region_id,
-            rustfs_bucket: cfg.rustfs_bucket,
-            rustfs_expiration: cfg.rustfs_expiration,
-
-            minio_accesskey_id: cfg.minio_accesskey_id,
-            minio_accesskey_secret: cfg.minio_accesskey_secret,
-            minio_endpoint: cfg.minio_endpoint,
-            minio_region_id: cfg.minio_region_id,
-            minio_bucket: cfg.minio_bucket,
-            minio_expiration: cfg.minio_expiration,
-        }
-    }
-}
-
 /// HTTP server runtime configuration.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
 pub struct ServerConfig {
@@ -187,6 +154,7 @@ pub struct ApalisConfig {
 
 /// Object storage configuration supporting multiple AWS-compatible providers.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
+#[meridian(target = AwsConfig)]
 pub struct AwsCosConfig {
     /// Selected object storage provider type.
     #[meridian(
@@ -217,13 +185,13 @@ pub struct AwsCosConfig {
 
     // Aliyun provider settings.
     /// Aliyun access key ID.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub aliyun_accesskey_id: String,
     /// Aliyun access key secret.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub aliyun_accesskey_secret: String,
     /// Aliyun RAM role ARN used for temporary credentials.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub aliyun_role_arn: String,
     /// Expiration time for Aliyun temporary credentials, in seconds.
     #[meridian(managed, min = 1, max = 4294967295)]
@@ -241,15 +209,15 @@ pub struct AwsCosConfig {
     #[meridian(managed)]
     pub aliyun_bucket: String,
     /// Base URL used to access Aliyun-hosted objects.
-    #[meridian(managed, format = "endpoint")]
+    #[meridian(managed, format = "endpoint", skip_target)]
     pub aliyun_base_url: String,
 
     // RustFS provider settings.
     /// RustFS access key ID.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub rustfs_accesskey_id: String,
     /// RustFS access key secret.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub rustfs_accesskey_secret: String,
     /// RustFS service endpoint.
     #[meridian(managed, format = "endpoint")]
@@ -264,15 +232,15 @@ pub struct AwsCosConfig {
     #[meridian(managed, min = 1, max = 4294967295)]
     pub rustfs_expiration: u32,
     /// Base URL used to access RustFS-hosted objects.
-    #[meridian(managed, format = "endpoint")]
+    #[meridian(managed, format = "endpoint", skip_target)]
     pub rustfs_base_url: String,
 
     // MinIO provider settings.
     /// MinIO access key ID.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub minio_accesskey_id: String,
     /// MinIO access key secret.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub minio_accesskey_secret: String,
     /// MinIO service endpoint.
     #[meridian(managed, format = "endpoint")]
@@ -287,7 +255,7 @@ pub struct AwsCosConfig {
     #[meridian(managed, min = 1, max = 4294967295)]
     pub minio_expiration: u32,
     /// Base URL used to access MinIO-hosted objects.
-    #[meridian(managed, format = "endpoint")]
+    #[meridian(managed, format = "endpoint", skip_target)]
     pub minio_base_url: String,
 }
 
@@ -321,10 +289,10 @@ pub struct SmsConfig {
 
     // Aliyun SMS settings.
     /// Optional Aliyun access key ID.
-    #[meridian(secret, min = 1)]
+    #[meridian(secret, revealable, min = 1)]
     pub aliyun_access_key_id: Option<String>,
     /// Optional Aliyun access key secret.
-    #[meridian(secret, min = 1)]
+    #[meridian(secret, revealable, min = 1)]
     pub aliyun_access_key_secret: Option<String>,
     /// Optional Aliyun SMS sign name.
     #[meridian(v1_key = "sms_sign", restart, min = 1, max = 128)]
@@ -335,13 +303,13 @@ pub struct SmsConfig {
 
     // Tencent SMS settings.
     /// Optional Tencent secret ID.
-    #[meridian(secret, min = 1)]
+    #[meridian(secret, revealable, min = 1)]
     pub tencent_secret_id: Option<String>,
     /// Optional Tencent secret key.
-    #[meridian(secret, min = 1)]
+    #[meridian(secret, revealable, min = 1)]
     pub tencent_secret_key: Option<String>,
     /// Optional Tencent application ID.
-    #[meridian(secret, min = 1)]
+    #[meridian(secret, revealable, min = 1)]
     pub tencent_app_id: Option<String>,
     /// Optional Tencent region.
     #[meridian(managed)]
@@ -368,10 +336,10 @@ pub struct EmailConfig {
     #[meridian(managed, min = 1, max = 65535)]
     pub smtp_port: u16,
     /// Optional SMTP username.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub smtp_username: Option<String>,
     /// Optional SMTP password.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub smtp_password: Option<String>,
     /// Sender email address.
     #[meridian(managed, format = "header", min = 1)]
@@ -389,30 +357,30 @@ pub struct EmailConfig {
 #[serde(default)]
 pub struct OAuthProvidersConfig {
     /// Google OAuth2 client ID.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub google_client_id: Option<String>,
     /// Google OAuth2 client secret.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub google_client_secret: Option<String>,
     /// Google OAuth2 redirect URI (must match backend callback route).
     #[meridian(managed, format = "endpoint")]
     pub google_redirect_uri: Option<String>,
 
     /// GitHub OAuth2 client ID.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub github_client_id: Option<String>,
     /// GitHub OAuth2 client secret.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub github_client_secret: Option<String>,
     /// GitHub OAuth2 redirect URI (must match backend callback route).
     #[meridian(managed, format = "endpoint")]
     pub github_redirect_uri: Option<String>,
 
     /// WeChat OAuth2 app ID.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub wechat_app_id: Option<String>,
     /// WeChat OAuth2 app secret.
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub wechat_app_secret: Option<String>,
     /// WeChat OAuth2 redirect URI.
     #[meridian(managed, format = "endpoint")]

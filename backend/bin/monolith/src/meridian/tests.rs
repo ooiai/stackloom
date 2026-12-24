@@ -1,28 +1,31 @@
 use super::*;
+use app::email_init::EmailInit;
 use common::config::env_config::MailHeaders;
 use meridian_client::config::{ConfigSchema, validate_rule};
 use neocrates::email::email_service::EmailConfig;
 use serde_json::{Value, json};
+use std::sync::Arc;
 use std::sync::LazyLock;
 
 static CONFIG: LazyLock<&ConfigSchema> = LazyLock::new(|| &config().schema);
 
 #[test]
 fn viewing_secrets_only_changes_explicit_form_rules() {
-    let mut schema = CONFIG.schema().clone();
-    allow_secret_view(&mut schema).unwrap();
+    let schema = CONFIG.schema();
     let mut count = 0;
-    for group in schema.as_object_mut().unwrap().values_mut() {
-        for field in group["fields"].as_object_mut().unwrap().values_mut() {
+    for group in schema.as_object().unwrap().values() {
+        for field in group["fields"].as_object().unwrap().values() {
             if field["revealable"] == true {
                 assert_eq!(field["access"], "secret");
-                field.as_object_mut().unwrap().remove("revealable");
+                assert_eq!(field["mode"], "coordinated");
                 count += 1;
             }
         }
     }
     assert_eq!(count, 21);
-    assert_eq!(schema, *CONFIG.schema());
+    for group in ["redis", "apalis", "base-database", "pg-database"] {
+        assert_ne!(schema[group]["fields"]["url"]["revealable"], true);
+    }
 }
 
 #[test]
@@ -332,14 +335,18 @@ fn database_imports_always_keep_a_single_url_and_pool_size() {
         "base-database":{"host":"localhost","port":5432,"username":"local","database":"test_db","max_size":10},
         "pg-database":{"url":"postgresql://local@localhost/pg?sslmode=require","max_size":2}
     });
-    let schema = &reader().schema;
-    let old = schema.to_sets(&original).unwrap();
-    assert!(schema.assemble(&old) == original);
-    let bundle = merge_databases(json!({"schema":schema.schema(), "sets":old})).unwrap();
+    let sample: serde_yaml::Value =
+        serde_yaml::from_str(include_str!("../../../../config.yml.dev")).unwrap();
+    let mut input = serde_json::to_value(sample).unwrap();
+    for group in ["base-database", "pg-database"] {
+        input[group] = original[group].clone();
+    }
+    let bundle = config().import(input).unwrap();
     let sets = &bundle["sets"];
-    for group in DATABASES {
+    for group in ["base-database", "pg-database"] {
         let fields = &bundle["schema"][group]["fields"];
         assert_eq!(fields.as_object().unwrap().len(), 2);
+        assert!(fields["url"].get("optional").is_none());
         assert_eq!(fields["url"]["format"], "postgres_plaintext");
         assert_eq!(fields["url"]["access"], "secret");
         assert_eq!(fields["url"]["mode"], "coordinated");
@@ -349,13 +356,19 @@ fn database_imports_always_keep_a_single_url_and_pool_size() {
     }
     assert!(sets["base-database"]["url"] == "postgres://local@localhost:5432/test_db");
     assert!(sets["pg-database"] == original["pg-database"]);
-    assert!(!schema.same_restart_fields(&old, sets));
-    let restored = schema.assemble(sets);
-    assert!(
-        restored
-            == json!({
-                "base-database":sets["base-database"],
-                "pg-database":sets["pg-database"],
-            })
-    );
+    let mut old = sets.clone();
+    old["base-database"] = original["base-database"].clone();
+    assert!(CONFIG.project(&old).unwrap() == *sets);
+    old["base-database"]["url"] = sets["base-database"]["url"].clone();
+    assert!(CONFIG.project(&old).is_err());
+}
+
+#[test]
+fn secret_policies_keep_nullable_and_minimum_length_rules() {
+    let expected = &CONFIG.schema()["email"]["fields"]["smtp_username"];
+    assert_eq!(expected["revealable"], true);
+    assert_eq!(expected["nullable"], true);
+    let sms = &CONFIG.schema()["sms"]["fields"]["tencent_secret_key"];
+    assert_eq!(sms["min"], 1);
+    assert_eq!(sms["nullable"], true);
 }

@@ -7,11 +7,11 @@ pub struct AuthClientConfig {
     pub client_id: String,
     #[meridian(managed)]
     pub scope: String,
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub basic_tag: String,
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub basic_auth: String,
-    #[meridian(secret)]
+    #[meridian(secret, revealable)]
     pub basic_refresh_token: String,
     #[meridian(managed)]
     pub allowed_origins: Vec<String>,

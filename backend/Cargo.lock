@@ -261,6 +261,7 @@ dependencies = [
  "infra-base",
  "infra-system",
  "infra-web",
+ "meridian-config-client",
  "neocrates",
  "serde",
  "sqlx",
@@ -3734,9 +3735,9 @@ dependencies = [
 
 [[package]]
 name = "meridian-config-client"
-version = "0.1.13"
+version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "566308e64eb27b47f3b1f48c604257feb79188a756897bd80895b903456deea2"
+checksum = "421628da20ddd0edbaf0c61603a16bb86ba2f8ea27bb6957e1f5638de3fc3326"
 dependencies = [
  "anyhow",
  "hex",
@@ -3753,9 +3754,9 @@ dependencies = [
 
 [[package]]
 name = "meridian-config-client-derive"
-version = "0.1.13"
+version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca8908e257a10c7f95f219130b8795ac006ec216965fcde08b3ebb9c91aa1311"
+checksum = "d3258cbc443df4fbde1103c33e84a9c2bdc68b2d55de6f6958eb64c04f16bdcc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3764,9 +3765,9 @@ dependencies = [
 
 [[package]]
 name = "meridian-config-protocol"
-version = "0.1.13"
+version = "0.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a620d2a381807c6e8b78ec4cbef9a66ae6300c21dc4d294c6017d50734ea7694"
+checksum = "fae95aead916d928e93959af5ca46eefbf6c563417b7a4d2bbbadb6a2849e642"
 dependencies = [
  "serde",
  "serde_json",

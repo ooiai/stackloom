@@ -2,25 +2,29 @@ mod meridian;
 use common::config::env_config::EnvConfig;
 use meridian_client::managed::Profile;
 use neocrates::{anyhow, helper::core::loader, logger, tokio};
-use std::{env, sync::Arc};
+use std::env;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    if meridian::command(env::args_os().skip(1)).await? {
+    let meridian = meridian::config();
+    if meridian.command(env::args_os().skip(1)).await? {
         return Ok(());
     }
-    if let Some(profile) = Profile::discover(
+    let (config, watch) = if let Some(profile) = Profile::discover(
         env::var_os("STACKLOOM_CONFIG_SOURCE"),
         env::var_os("STACKLOOM_CLIENT_BOOTSTRAP"),
         ".meridian/local-1.json",
     )? {
-        return meridian::start(&profile).await;
-    }
-    let config = loader::load_config::<EnvConfig>().ok_or_else(|| {
-        anyhow::anyhow!("Failed to load configuration: config.yml not found or invalid")
-    })?;
+        let (cfg, watch) = meridian.load(&profile).await?;
+        (cfg, Some(watch))
+    } else {
+        let cfg = loader::load_config::<EnvConfig>().ok_or_else(|| {
+            anyhow::anyhow!("Failed to load configuration: config.yml not found or invalid")
+        })?;
+        (cfg, None)
+    };
     logger::init(config.log.clone());
-    app::start_server(Arc::new(config)).await;
+    app::start(config, watch).await;
     Ok(())
 }
 

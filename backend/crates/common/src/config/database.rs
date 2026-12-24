@@ -3,17 +3,23 @@ use neocrates::{
     url::{Host, Url},
     urlencoding::encode,
 };
-use serde::{Deserialize, Deserializer, de::Error};
-use serde_json::Value;
+use serde::{Deserialize, Deserializer, Serialize, de::Error};
 use std::{fmt, net::Ipv6Addr};
 
 /// Both SQLx pools consume the same validated connection string.
-#[derive(Clone, MeridianConfig)]
+#[derive(Clone, Serialize, Deserialize, MeridianConfig)]
+#[serde(remote = "Self", deny_unknown_fields)]
 pub struct DatabaseConfig {
     #[meridian(secret, format = "postgres_plaintext")]
     pub url: String,
     #[meridian(deployment, min = 1, max = 65535)]
     pub max_size: u16,
+}
+
+impl Serialize for DatabaseConfig {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        Self::serialize(self, serializer)
+    }
 }
 
 impl fmt::Debug for DatabaseConfig {
@@ -27,18 +33,16 @@ impl fmt::Debug for DatabaseConfig {
 #[derive(Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 enum DatabaseInput {
-    Url {
-        url: String,
-        max_size: u16,
-    },
+    Url(#[serde(with = "DatabaseConfig")] DatabaseConfig),
     Split {
+        max_size: u16,
         #[serde(flatten)]
         fields: DatabaseFields,
     },
 }
 
 #[derive(Deserialize, MeridianConfig)]
-struct DatabaseFields {
+pub(super) struct DatabaseFields {
     #[meridian(managed, min = 1)]
     host: String,
     #[meridian(managed, min = 1, max = 65535)]
@@ -49,23 +53,21 @@ struct DatabaseFields {
     username: String,
     #[meridian(secret)]
     password: Option<String>,
-    #[meridian(deployment, min = 1, max = 65535)]
-    max_size: u16,
 }
 
 impl<'de> Deserialize<'de> for DatabaseConfig {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let (url, max_size) = match DatabaseInput::deserialize(deserializer)? {
-            DatabaseInput::Url { url, max_size } => (url, max_size),
-            DatabaseInput::Split { fields } => (
-                fields.connection_url().map_err(D::Error::custom)?,
-                fields.max_size,
-            ),
+        let db = match DatabaseInput::deserialize(deserializer)? {
+            DatabaseInput::Url(db) => db,
+            DatabaseInput::Split { fields, max_size } => Self {
+                url: fields.connection_url().map_err(D::Error::custom)?,
+                max_size,
+            },
         };
-        if max_size == 0 || url.trim().is_empty() {
+        if db.max_size == 0 || db.url.trim().is_empty() {
             return Err(D::Error::custom("invalid database configuration"));
         }
-        Ok(Self { url, max_size })
+        Ok(db)
     }
 }
 
@@ -94,16 +96,6 @@ impl DatabaseFields {
             return Err("invalid database name");
         }
         Ok(url.into())
-    }
-}
-
-impl DatabaseConfig {
-    /// Extra input paths for snapshots created while connections were split.
-    pub fn split_fields() -> Vec<(String, Value)> {
-        DatabaseFields::meridian_fields()
-            .into_iter()
-            .filter(|(key, _)| key != "max_size")
-            .collect()
     }
 }
 

@@ -86,15 +86,17 @@ async fn example(Extension(live): Extension<LiveConfig>) -> String {
 
 ### 声明与回调
 
-普通字段只需在对应配置结构体声明，业务代码按需读取。无需修改 `bin/monolith/src/meridian/`。SDK 通过 `application!(EnvConfig, EnvConfig::validate)` 为启动、YAML 导入和旧档案升级生成同一套处理逻辑。跨字段业务校验放在 `EnvConfig::validate`。认证客户端的公开列、私密列及标识由 `AuthClientConfig` 声明。
+普通字段只需在对应配置结构体声明，业务代码按需读取。无需修改 `bin/monolith/src/meridian/`。SDK 通过 `application!(EnvConfig, EnvConfig::validate)` 为启动、YAML 导入和旧档案升级生成同一套处理逻辑。跨字段业务校验放在 `EnvConfig::validate`。认证客户端的公开列、私密列及标识由 `AuthClientConfig` 声明。敏感字段默认用 `#[meridian(secret)]`，仅明确允许管理员查看的字段使用 `#[meridian(secret, revealable)]`。记录组只有在所有私密列都显式允许时才生成可查看规则。
 
 `deployment` 标记部署参数。实例档案只可覆盖标记为 `overridable` 或 `instance_id` 的字段，后者还会在自动注册时使用实例标识。历史资源摘要的顺序、分组、扁平字段和短信别名由 `v1_hash`、`v1_group`、`v1_flat`、`v1_key` 保留。新增普通字段无需这些标记。
+
+数据库的当前字段由 `DatabaseConfig` 定义。`legacy = super::database::DatabaseFields` 仅用于识别旧输入，保留原部署绑定。连接转换由该类型的反序列化实现负责。对象存储通过 `target` 自动转换，`skip_target` 标记只供应用自身使用的字段。
 
 立刻生效的字段通过 `watch.spawn_config` 接收校验后的完整快照。邮件用 `hot_type` 与 `target` 生成转换，只有对应字段变化才通知邮件服务。一次发布包含需要重启的变更时，整批等待重启。
 
 ## Rust SDK 版本
 
-StackLoom 锁定 crates.io 上的 `meridian-config-client`、`meridian-config-protocol` 和 `meridian-config-client-derive` 0.1.13。SDK 负责档案加载、字段映射、规则校验和变更监听。支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。凭据轮换导致旧长轮询被拒绝时，SDK 通过机器接口 `/internal/v1/config/version` 立即核对版本。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
+StackLoom 锁定 crates.io 上的 `meridian-config-client`、`meridian-config-protocol` 和 `meridian-config-client-derive` 0.1.15。SDK 负责档案加载、字段映射、规则校验和变更监听。支持集群令牌自动注册。本地和 Docker 构建均无需 Meridian 源码。长轮询在配置变更时直接接收完整快照，连接旧服务端时按版本通知单独拉取。凭据轮换导致旧长轮询被拒绝时，SDK 通过机器接口 `/internal/v1/config/version` 立即核对版本。首次心跳和状态变更立即上报，周期心跳随机间隔 9～11 秒。工作区别名为 `meridian-client`。先升级配置中心，再滚动更新 monolith。已运行的旧进程须切换到新构建后才能接受自动轮换。
 
 升级时先确认三个目标版本已发布，在 `backend/` 修改工作区版本约束，执行 `cargo update -p meridian-config-client --precise <版本>`。检查 `Cargo.lock` 中三个包的 registry 来源、版本和校验和。运行 `cargo tree --locked -p monolith -i meridian-config-protocol`、`cargo test --locked -p monolith` 和 `cargo build --locked -p monolith`。用隔离档案验证启动、热更新和邮件行为。回退时同时恢复工作区版本和锁文件。SDK 版本与业务配置契约、配置发布序号分别管理。
 

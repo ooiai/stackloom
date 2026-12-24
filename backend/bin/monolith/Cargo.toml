@@ -17,6 +17,8 @@ app.workspace = true
 neocrates = { workspace = true, features = ["web", "logger"] }
 
 meridian-client.workspace = true
+
+[dev-dependencies]
 tokio = { version="1", features=["sync"] }
 serde_json.workspace = true
 serde_yaml = "0.9"
