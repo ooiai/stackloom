@@ -5,17 +5,17 @@ use neocrates::serde::Deserialize;
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
 pub struct ClusterMonitorConfig {
     #[meridian(
-        nullable, format = "identifier",
+        restart, nullable, format = "identifier",
         requires = ["cluster", "environment", "node_id", "instance_id"]
     )]
     pub environment: String,
     #[meridian(
-        nullable, format = "identifier",
+        restart, nullable, format = "identifier",
         requires = ["cluster", "environment", "node_id", "instance_id"]
     )]
     pub cluster: String,
     #[meridian(
-        nullable, format = "identifier",
+        restart, nullable, format = "identifier",
         requires = ["cluster", "environment", "node_id", "instance_id"]
     )]
     pub node_id: String,

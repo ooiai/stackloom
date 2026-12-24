@@ -3,6 +3,9 @@ use neocrates::{aws::sts_service::AwsConfig, logger::LogConfig, serde::Deseriali
 
 use super::auth_client::AuthClientRegistry;
 
+/// Latest validated settings. Clone the current Arc before doing asynchronous work.
+pub type LiveConfig = neocrates::tokio::sync::watch::Receiver<std::sync::Arc<EnvConfig>>;
+
 /// Application environment configuration aggregated from multiple sections.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
 #[meridian(

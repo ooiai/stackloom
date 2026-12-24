@@ -5,7 +5,7 @@ use api_http::{
     AuthHttpState, BaseHttpState, OpenApiHttpState, SharedHttpState, SysHttpState, WebHttpState,
     auth_router, base_router, openapi_router, shared_router, system_router, web_router,
 };
-use common::config::env_config::EnvConfig;
+use common::config::env_config::{EnvConfig, LiveConfig};
 use domain_base::RoleService;
 
 use neocrates::{
@@ -255,6 +255,18 @@ pub async fn start_with_config_watch(
         tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>,
     ) -> Option<ConfigWatch>,
 ) {
+    let (_, live) = tokio::sync::watch::channel(cfg);
+    start_with_live_config(live, on_ready).await
+}
+
+/// Startup resources use one snapshot. Request handlers can extract Extension<LiveConfig>.
+pub async fn start_with_live_config(
+    live: LiveConfig,
+    on_ready: impl FnOnce(
+        tokio::sync::watch::Sender<Arc<neocrates::email::email_service::EmailConfig>>,
+    ) -> Option<ConfigWatch>,
+) {
+    let cfg = live.borrow().clone();
     let listener = TcpListener::bind(format!("{}:{}", cfg.server.host, cfg.server.port))
         .await
         .expect("TcpListener unable to bind port");
@@ -626,6 +638,7 @@ pub async fn start_with_config_watch(
         ))
         .nest("/openapi", openapi_router(openapi_http_state))
         .fallback(handler_404)
+        .layer(axum::Extension(live))
         .layer(trace_layer)
         .layer(cors);
     let router = match app_metrics {

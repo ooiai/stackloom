@@ -93,21 +93,32 @@ fn derived_paths_roundtrip_with_existing_wire_names() {
 }
 
 #[test]
-fn generated_contract_matches_v2() {
-    let mut handlers: Vec<_> = EnvConfig::meridian_fields()
-        .into_iter()
-        .filter(|(_, rule)| rule["mode"] == "hot")
-        .map(|(path, _)| path)
-        .collect();
-    handlers.sort();
-    assert_eq!(handlers, ["email.from_name", "email.subject_prefix"]);
-    use sha2::{Digest, Sha256};
-    let digest = Sha256::digest(serde_json::to_vec(CONFIG.schema()).unwrap());
-    assert_eq!(
-        format!("{digest:x}"),
-        "7158114ca88d1b0ae8f6a70cd9c1064857d1ac466eb46d9de25ae1da03bd4157"
-    );
+fn startup_resources_stay_protected_and_mail_headers_stay_live() {
+    let schema = CONFIG.schema();
+    for (group, name) in [
+        ("server", "port"),
+        ("server", "host"),
+        ("base-database", "max_size"),
+        ("apalis", "concurrency"),
+        ("cluster-monitor", "environment"),
+        ("observability", "metrics_bind"),
+    ] {
+        let field = &schema[group]["fields"][name];
+        assert_eq!(field["mode"], "restart", "{group}.{name}");
+        assert_ne!(field["editable"], true);
+    }
+    for name in ["from_name", "subject_prefix"] {
+        let field = &schema["messaging"]["fields"][name];
+        assert_eq!(field["mode"], "hot");
+        assert_eq!(field["format"], "header");
+    }
+    for (group, name) in [("email", "smtp_password"), ("base-database", "url")] {
+        let field = &schema[group]["fields"][name];
+        assert_eq!(field["access"], "secret");
+        assert_ne!(field["editable"], true);
+    }
 }
+
 #[test]
 fn dynamic_fields_do_not_override_known_settings() {
     let schema = CONFIG.schema();
