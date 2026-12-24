@@ -51,13 +51,14 @@ volumes:
 
 | 原配置 | 控制台 | 生效方式 |
 | --- | --- | --- |
-| pg-database、base-database、redis、apalis | 同名组。连接串只写，展示去掉认证信息与查询参数的目标 | 连接切换需协调，池大小与并发需重启。当前 SQLx 业务池、迁移及日志清理用 base-database。pg-database 仅保留兼容配置 |
+| base-database、pg-database | url、max_size。授权平台管理员在当前配置表单中可查看和编辑完整 URL（含密码） | 连接切换需协调，池大小需重启。SQLx 业务池、迁移及日志清理用 base-database。pg-database 仅保留兼容配置 |
+| redis、apalis | 授权平台管理员在当前配置表单中可查看和编辑完整 URL（含密码） | 连接切换需协调，并发需重启 |
 | aws-cos | 阿里云、RustFS、MinIO 的供应商、桶、域名、区域和凭据 | 协调切换。先核对实际存储权限和已有对象 |
 | email、sms | email、sms 以及 messaging 中的 from_name、subject_prefix | 两个邮件字段热更新，短信签名与模板重启，其他字段协调切换 |
 | auth、captcha-slider、oauth-providers、auth-clients、ignore-urls、pms-ignore-urls | 前三个同名，后三个在 access。列表每行一个值。认证密钥按 client_id 保留，新增或改名需提供新密钥 | 协调切换，核对 Web、H5 的来源、会话及授权 |
 | server、rust-log、cluster_monitor、observability | cluster-monitor 对应 cluster_monitor，其他同名。监控地址使用服务名与双下划线区分子项 | 日志、监听、节点和指标端口重启。前缀、调试和监控上游协调切换 |
 
-使用具备 read、publish、import 的集群身份预览、发布受管字段，activate 用于协调切换，rollback 用于恢复同契约历史。只写项留空保留，显式清空可选字段用“设为空值”。连接变更请输入完整 URL。先核对目标可达性和权限，排空旧服务与 Worker，再激活候选并重启。中心不会自动搬迁业务数据、队列或文件。确认所有实例 active 且 observed、applied 均等于发布版本。若跳过重启，后续热更新仍会检测整份差异。
+使用具备 read、publish、import 的集群身份预览、发布受管字段，activate 用于协调切换，rollback 用于恢复同契约历史。只写项留空保留，显式清空可选字段用“设为空值”。Redis 和 Apalis 变更仍输入完整 URL。先核对目标可达性和权限，排空旧服务与 Worker，再激活候选并重启。中心不会自动搬迁业务数据、队列或文件。确认所有实例 active 且 observed、applied 均等于发布版本。若跳过重启，后续热更新仍会检测整份差异。
 
 本机保留原端口绑定时使用中心提供的 host 和 port。显式指定槽位时，实例 overrides 可覆盖监听地址、端口、监控实例标识和指标端口。旧档案 deployment 继续供 v1 和签发模板使用。v1 验证旧资源摘要，v2 验证 SDK 作用域、受信契约和初始绑定锚点，允许同集群经授权的资源变更。锚点不证明新资源的实际归属，仍需隔离下游账号和网络。
 
@@ -107,3 +108,13 @@ STACKLOOM_LOCAL_API=1 VITE_STACKLOOM_BASE_URL='' pnpm --filter @ooiai/stackloom-
 ```
 
 Web 8606、H5 8607、Meridian Console 使用独立主机 meridian.localhost:8608。不要在 VITE 变量或业务 Web/H5 中放机器凭据。生产管理端使用独立 HTTPS 主机。
+
+## PostgreSQL 连接配置
+
+`base-database` 和 `pg-database` 都使用 `url` 和 `max_size`。URL 按 PostgreSQL 连接串填写，用户名和密码中的保留字符需百分号编码。直接提供的 URL 原样保留，包括 SSL 等查询参数。文件模式和机器快照仍兼容旧分字段输入，同一组不能混用两种格式。新导入和 v1 升级统一输出完整 URL。
+
+**连接串含密码。** PostgreSQL 使用 `postgres_plaintext`，Redis 和 Apalis 使用 `redis_plaintext`。平台管理员还需目标集群的 read、import、publish 权限，才能在当前配置表单直接查看完整 URL。不要在共享屏幕、截图或日志中暴露连接串。配置源码、普通导出、预览响应和历史对比不返回完整 URL。
+
+受权管理员可在当前配置中逐项查看和编辑 aws-cos、email、oauth-providers、sms 中已声明的密钥，以及 access.auth-clients 每条记录的三个私有字段。默认遮挡，点击眼睛按当前版本和 client_id 读取，隐藏后清除读取的原值。仅查看不会提交变更。
+
+已有分字段集群切换时从当前机器快照合成连接串，核对解码后的用户名、密码、主机、端口、数据库名和池大小。仅替换这两个数据库组的连接字段，保留 binding.anchor 和其他配置。按 Meridian 运维手册“v2 受保护字段拆分与合并”完成预览、发布、排空和激活。重启后核对 observed 和 applied。不要用旧 YAML 覆盖当前发布。

@@ -8,6 +8,24 @@ use std::sync::LazyLock;
 static CONFIG: LazyLock<&ConfigSchema> = LazyLock::new(|| &config().schema);
 
 #[test]
+fn viewing_secrets_only_changes_explicit_form_rules() {
+    let mut schema = CONFIG.schema().clone();
+    allow_secret_view(&mut schema).unwrap();
+    let mut count = 0;
+    for group in schema.as_object_mut().unwrap().values_mut() {
+        for field in group["fields"].as_object_mut().unwrap().values_mut() {
+            if field["revealable"] == true {
+                assert_eq!(field["access"], "secret");
+                field.as_object_mut().unwrap().remove("revealable");
+                count += 1;
+            }
+        }
+    }
+    assert_eq!(count, 21);
+    assert_eq!(schema, *CONFIG.schema());
+}
+
+#[test]
 fn client_columns_follow_the_record_declarations() {
     let rule = &CONFIG.schema()["access"]["fields"]["auth-clients"];
     assert_eq!(rule["identity"], "client_id");
@@ -106,6 +124,12 @@ fn startup_resources_stay_protected_and_mail_headers_stay_live() {
         let field = &schema[group]["fields"][name];
         assert_eq!(field["mode"], "restart", "{group}.{name}");
         assert_ne!(field["editable"], true);
+    }
+    for group in ["redis", "apalis"] {
+        let url = &schema[group]["fields"]["url"];
+        assert_eq!(url["format"], "redis_plaintext");
+        assert_eq!(url["access"], "secret");
+        assert_eq!(url["mode"], "coordinated");
     }
     for name in ["from_name", "subject_prefix"] {
         let field = &schema["messaging"]["fields"][name];
@@ -300,4 +324,38 @@ fn mail_watch_tracks_applied_fields_and_preserves_in_flight_sends() {
     let restored = rx.borrow();
     assert_eq!(restored.from_name, original.from_name);
     assert_eq!(restored.subject_prefix, original.subject_prefix);
+}
+
+#[test]
+fn database_imports_always_keep_a_single_url_and_pool_size() {
+    let original = json!({
+        "base-database":{"host":"localhost","port":5432,"username":"local","database":"test_db","max_size":10},
+        "pg-database":{"url":"postgresql://local@localhost/pg?sslmode=require","max_size":2}
+    });
+    let schema = &reader().schema;
+    let old = schema.to_sets(&original).unwrap();
+    assert!(schema.assemble(&old) == original);
+    let bundle = merge_databases(json!({"schema":schema.schema(), "sets":old})).unwrap();
+    let sets = &bundle["sets"];
+    for group in DATABASES {
+        let fields = &bundle["schema"][group]["fields"];
+        assert_eq!(fields.as_object().unwrap().len(), 2);
+        assert_eq!(fields["url"]["format"], "postgres_plaintext");
+        assert_eq!(fields["url"]["access"], "secret");
+        assert_eq!(fields["url"]["mode"], "coordinated");
+        assert_eq!(fields["max_size"]["mode"], "restart");
+        assert_eq!(sets[group]["max_size"], original[group]["max_size"]);
+        assert_eq!(sets[group].as_object().unwrap().len(), 2);
+    }
+    assert!(sets["base-database"]["url"] == "postgres://local@localhost:5432/test_db");
+    assert!(sets["pg-database"] == original["pg-database"]);
+    assert!(!schema.same_restart_fields(&old, sets));
+    let restored = schema.assemble(sets);
+    assert!(
+        restored
+            == json!({
+                "base-database":sets["base-database"],
+                "pg-database":sets["pg-database"],
+            })
+    );
 }

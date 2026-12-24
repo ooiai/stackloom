@@ -8,12 +8,13 @@ INSERT ... ON CONFLICT DO NOTHING statements to the target migration file.
 Usage:
     python3 scripts/gen_seed_migration.py
 
-Database connection is read from backend/config.yml (base-database.url).
+Database connection is read from backend/config.yml (base-database).
 Output file: backend/migrations/basemigrate/20260507180000_seed_initial_data.sql
 """
 
-import re
 import os
+
+import yaml
 import psycopg2
 import psycopg2.extras
 
@@ -28,13 +29,23 @@ OUTPUT_FILE  = os.path.join(
     "20260507180000_seed_initial_data.sql",
 )
 
-def read_db_url(config_path: str) -> str:
-    with open(config_path) as f:
-        content = f.read()
-    m = re.search(r"base-database:\s*\n\s*url:\s*(\S+)", content)
-    if not m:
-        raise RuntimeError("Cannot find base-database.url in config.yml")
-    return m.group(1)
+def read_db_config(config_path: str) -> dict:
+    try:
+        with open(config_path) as f:
+            db = yaml.safe_load(f)["base-database"]
+    except yaml.YAMLError:
+        raise ValueError("Invalid database configuration YAML") from None
+    if "url" in db:
+        if set(db) - {"url", "max_size"}:
+            raise ValueError("Do not mix database URL and separate connection fields")
+        return {"dsn": db["url"]}
+    return {
+        "host": db["host"].strip("[]"),
+        "port": db["port"],
+        "dbname": db["database"],
+        "user": db["username"],
+        "password": db.get("password"),
+    }
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -130,10 +141,7 @@ TABLE_ORDER = [
 # ── main ─────────────────────────────────────────────────────────────────────
 
 def main():
-    db_url = read_db_url(CONFIG_FILE)
-    print(f"Connecting to: {db_url}")
-
-    conn = psycopg2.connect(db_url)
+    conn = psycopg2.connect(**read_db_config(CONFIG_FILE))
     conn.autocommit = True
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 

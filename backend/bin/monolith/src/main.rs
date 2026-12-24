@@ -6,7 +6,7 @@ use std::{env, sync::Arc};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    if meridian::config().command(env::args_os().skip(1)).await? {
+    if meridian::command(env::args_os().skip(1)).await? {
         return Ok(());
     }
     if let Some(profile) = Profile::discover(

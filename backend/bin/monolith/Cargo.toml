@@ -18,9 +18,8 @@ neocrates = { workspace = true, features = ["web", "logger"] }
 
 meridian-client.workspace = true
 tokio = { version="1", features=["sync"] }
-
-[dev-dependencies]
 serde_json.workspace = true
+serde_yaml = "0.9"
 
 [features]
 # Opt-in native trust store for isolated STARTTLS acceptance with a local CA.

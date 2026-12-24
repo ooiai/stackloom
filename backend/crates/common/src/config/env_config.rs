@@ -2,6 +2,7 @@ use meridian_config_client_derive::MeridianConfig;
 use neocrates::{aws::sts_service::AwsConfig, logger::LogConfig, serde::Deserialize};
 
 use super::auth_client::AuthClientRegistry;
+pub use super::database::DatabaseConfig;
 
 /// Latest validated settings. Clone the current Arc before doing asynchronous work.
 pub type LiveConfig = neocrates::tokio::sync::watch::Receiver<std::sync::Arc<EnvConfig>>;
@@ -165,22 +166,11 @@ pub struct ServerConfig {
     pub port: u16,
 }
 
-/// Database connection pool configuration.
-#[derive(Debug, Clone, Deserialize, MeridianConfig)]
-pub struct DatabaseConfig {
-    /// Database connection URL.
-    #[meridian(secret, format = "postgres")]
-    pub url: String,
-    /// Maximum number of connections in the pool.
-    #[meridian(deployment, min = 1, max = 65535)]
-    pub max_size: u16,
-}
-
 /// Redis connection configuration.
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
 pub struct RedisConfig {
     /// Redis connection URL.
-    #[meridian(secret, format = "redis")]
+    #[meridian(secret, format = "redis_plaintext")]
     pub url: String,
 }
 
@@ -188,7 +178,7 @@ pub struct RedisConfig {
 #[derive(Debug, Clone, Deserialize, MeridianConfig)]
 pub struct ApalisConfig {
     /// Queue backend connection URL.
-    #[meridian(secret, format = "redis")]
+    #[meridian(secret, format = "redis_plaintext")]
     pub url: String,
     /// Number of concurrent workers to run.
     #[meridian(deployment, min = 1, max = 1024)]
