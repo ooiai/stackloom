@@ -24,6 +24,7 @@ Start at the changed handler, worker, query or schema. Follow the relevant row b
 | Cluster snapshots, metrics, observability and corresponding Web surfaces | [monitoring](rules/monitoring.md) |
 | Storage DTOs, signing, uploads and app clients | [storage](../frontend/rules/storage.md) |
 | Config, pools, workers and startup | [app](rules/app.md) |
+| Meridian binding, configuration fields and values, live updates or rollout | [Meridian](rules/meridian.md) |
 | Jobs, retries, transactions and concurrency | [concurrency](rules/concurrency.md) |
 | Generate a new module from migration schema | [scaffold](rules/scaffold.md) |
 

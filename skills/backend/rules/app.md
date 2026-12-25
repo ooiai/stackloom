@@ -6,7 +6,7 @@ The app crate constructs configured pools/services, group state, notification wo
 
 ## Dependency order
 
-Trace `backend/bin/monolith/src/main.rs` through `EnvConfig` and logger initialization into `app::start_server`. Observability configuration is checked before base SQLx pool creation. Base and web migrations run before Redis and middleware configuration. Inspect the actual service and task dependencies before changing startup order. Critical initialization failures must remain visible. Existing Diesel helper files do not make Diesel the active CRUD persistence path; follow the SQLx startup calls.
+Trace `backend/bin/monolith/src/main.rs` through configuration loading and logger initialization into `app::start(config, watch)`. For configuration changes follow [Meridian](meridian.md) from field declaration through the runtime consumer. Observability configuration is checked before base SQLx pool creation. Base and web migrations run before Redis and middleware configuration. Inspect the actual service and task dependencies before changing startup order. Critical initialization failures must remain visible. Existing Diesel helper files do not make Diesel the active CRUD persistence path; follow the SQLx startup calls.
 
 Notification scheduling and delivery use Apalis storage/worker composition with configured concurrency. `tokio::spawn` also hosts long-lived runtime tasks; this differs from using detached tasks as durable per-request jobs. Follow [concurrency](concurrency.md). Keep shutdown/failure behavior explicit when modifying worker lifecycle; do not claim supervision that the code lacks.
 

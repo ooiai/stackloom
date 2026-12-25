@@ -31,11 +31,12 @@ Read the relevant StackLoom entrypoint before writing or reviewing code. Use onl
 | Task | Start here | Follow when affected |
 | --- | --- | --- |
 | Rust, HTTP, jobs, startup | [backend](skills/backend/SKILL.md) | [HTTP](skills/backend/rules/api-http.md), [auth](skills/backend/rules/auth.md), [concurrency](skills/backend/rules/concurrency.md) |
+| Meridian integration, configuration field and value changes, live updates and releases | [$meridian](skills/meridian/SKILL.md) · [field and deployment rules](skills/backend/rules/meridian.md) | For Rust changes also read [backend](skills/backend/SKILL.md). Distinguish application fields, cluster definitions and deployed values before editing. |
 | Schema, query or permission seed | [backend](skills/backend/SKILL.md) | [Database design](skills/backend/rules/database-design.md) for invariants, [SQLx](skills/backend/rules/sqlx.md) for implementation |
 | Web, H5, shared packages and delivery | [frontend](skills/frontend/SKILL.md) | [routing](skills/frontend/rules/routing.md), [H5](skills/frontend/rules/h5.md), [UI](skills/frontend/UI-SKILL.md), [runtime](skills/frontend/rules/runtime.md) |
 | API or session shared across clients | Both entrypoints | [client requests](skills/frontend/rules/stores.md), [signin](skills/frontend/rules/signin.md), [wire types](skills/frontend/rules/types.md) |
 
-`skills/` is the maintenance source. `.agents/skills/` contains discovery copies. Read one copy. **Both trees are Git-ignored in this checkout.** If links are missing in another checkout, report that gap and use the source and commands below. Paths in rule prose start at the repository root unless qualified. Markdown links are relative to their document.
+`skills/` is the Git-tracked maintenance source. `.agents/skills/` contains Git-ignored discovery copies. Read one copy. In a fresh checkout use the source links above. Paths in rule prose start at the repository root unless qualified. Markdown links are relative to their document.
 
 ## Repository conventions and reference implementations
 
@@ -95,7 +96,7 @@ These are configured defaults in this checkout. Check overrides and actual desti
 
 | Target | Configured address | Source and use |
 | --- | --- | --- |
-| Backend | Port `6620`, direct `GET /ping` | Local `backend/config.yml`. Uses configured DB, Redis and integrations. |
+| Backend | Port `6620`, direct `GET /ping` | Check Meridian binding and instance overrides or file mode before assuming the port or downstream targets. See [startup](backend/MERIDIAN.md). |
 | Web | `http://127.0.0.1:8606`, allowed host `admindev.ooiai.com` | `pnpm dev:web` from `frontend/`. Playwright uses Desktop Chrome. |
 | H5 | `http://127.0.0.1:8607`, allowed host `h5dev.ooiai.com` | `pnpm dev:h5` from `frontend/`. Mobile Chromium, touch, 390×844. |
 | Development API | `https://stackloom.digidoug.tech` | Both app-local `.env` files set `VITE_STACKLOOM_BASE_URL`. Browser `VITE_*` values are public build inputs. |
