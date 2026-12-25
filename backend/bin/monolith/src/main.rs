@@ -1,31 +1,57 @@
 mod meridian;
 use common::config::env_config::EnvConfig;
-use meridian_client::managed::Profile;
-use neocrates::{anyhow, helper::core::loader, logger, tokio};
-use std::env;
+use meridian_client::managed::{Profile, Watch};
+use neocrates::{
+    anyhow::{Context, Result},
+    helper::core::loader,
+    logger, tokio, tracing,
+};
+use std::{env, process::ExitCode};
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let meridian = meridian::config();
-    if meridian.command(env::args_os().skip(1)).await? {
-        return Ok(());
+async fn main() -> Result<ExitCode> {
+    if meridian::config().command(env::args_os().skip(1)).await? {
+        return Ok(ExitCode::SUCCESS);
     }
-    let (config, watch) = if let Some(profile) = Profile::discover(
+    let (config, watch) = match load_config().await {
+        Ok(loaded) => loaded,
+        Err(error) => {
+            logger::init(Default::default());
+            if !tracing::enabled!(tracing::Level::ERROR) {
+                return Err(error);
+            }
+            tracing::error!("{error:#}");
+            return Ok(ExitCode::FAILURE);
+        }
+    };
+    logger::init(config.log.clone());
+    if watch.is_some() {
+        tracing::info!("Connected to Meridian and validated initial configuration");
+    } else {
+        tracing::info!("Meridian connection skipped (file mode)");
+    }
+    app::start(config, watch).await;
+    Ok(ExitCode::SUCCESS)
+}
+
+async fn load_config() -> Result<(EnvConfig, Option<Watch<EnvConfig>>)> {
+    let profile = Profile::discover(
         env::var_os("STACKLOOM_CONFIG_SOURCE"),
         env::var_os("STACKLOOM_CLIENT_BOOTSTRAP"),
         ".meridian/local-1.json",
-    )? {
-        let (cfg, watch) = meridian.load(&profile).await?;
-        (cfg, Some(watch))
+    )
+    .context("Meridian startup failed to select configuration source")?;
+    if let Some(profile) = profile {
+        let (cfg, watch) = meridian::config()
+            .load(&profile)
+            .await
+            .context("Meridian startup failed to connect or load initial configuration")?;
+        Ok((cfg, Some(watch)))
     } else {
-        let cfg = loader::load_config::<EnvConfig>().ok_or_else(|| {
-            anyhow::anyhow!("Failed to load configuration: config.yml not found or invalid")
-        })?;
-        (cfg, None)
-    };
-    logger::init(config.log.clone());
-    app::start(config, watch).await;
-    Ok(())
+        let cfg = loader::load_config::<EnvConfig>()
+            .context("Meridian connection skipped (file mode): config.yml not found or invalid")?;
+        Ok((cfg, None))
+    }
 }
 
 #[cfg(test)]
