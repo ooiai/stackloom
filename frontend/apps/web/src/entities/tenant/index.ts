@@ -1,4 +1,4 @@
-export { currentTenantApi } from "./api/tenant.api"
+export { currentTenantApi, getDirectoryTenant } from "./api/tenant.api"
 export type {
   MyTenantData,
   TenantData,

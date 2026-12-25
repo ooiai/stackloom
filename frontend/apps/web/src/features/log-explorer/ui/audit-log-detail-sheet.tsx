@@ -1,5 +1,6 @@
 "use client"
 
+import { LogOperator, LogTenant } from "./log-identities"
 import { DetailSheet } from "@ooiai/stackloom-ui/components/topui/detail-sheet"
 import { formatLogValue } from "@/features/log-explorer/lib/log.helpers"
 import { formatDateTimeAt } from "@/shared/lib/date/time"
@@ -37,11 +38,11 @@ export function AuditLogDetailSheet({
         },
         {
           label: t("logs.common.fields.tenantId"),
-          value: formatLogValue(log.tenant_id),
+          value: <LogTenant id={log.tenant_id} />,
         },
         {
           label: t("logs.common.fields.operatorId"),
-          value: formatLogValue(log.operator_id),
+          value: <LogOperator id={log.operator_id} />,
         },
         {
           label: t("logs.common.fields.targetType"),

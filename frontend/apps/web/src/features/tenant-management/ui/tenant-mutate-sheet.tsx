@@ -1,6 +1,6 @@
 "use client"
 
-import { type ChangeEvent, useMemo, useRef, useState } from "react"
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { TenantMutateFormFields } from "@/features/tenant-management/ui/tenant-mutate-form-fields"
@@ -81,23 +81,13 @@ export function TenantMutateSheet({
     onSubmit,
   })
 
-  const resetFormState = () => {
-    form.reset(defaultValues)
-    setIsUploadingLogo(false)
-  }
+  useEffect(() => {
+    if (open) form.reset(defaultValues)
+  }, [defaultValues, form, open])
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) {
-      resetFormState()
-    } else {
-      setIsUploadingLogo(false)
-    }
+    if (!nextOpen) setIsUploadingLogo(false)
     onOpenChange(nextOpen)
-  }
-
-  const handleCancel = () => {
-    resetFormState()
-    onOpenChange(false)
   }
 
   const handleLogoFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -188,7 +178,7 @@ export function TenantMutateSheet({
             <TenantMutateSheetFooter
               isBusy={isBusy}
               submitLabel={header.submitLabel}
-              onCancel={handleCancel}
+              onCancel={() => handleOpenChange(false)}
             />
           </SheetFooter>
         </form>

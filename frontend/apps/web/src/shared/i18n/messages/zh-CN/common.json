@@ -48,6 +48,7 @@
   },
   "misc": {
     "none": "—",
+    "userUnavailable": "用户不可用",
     "rootDirectory": "根目录"
   }
 }

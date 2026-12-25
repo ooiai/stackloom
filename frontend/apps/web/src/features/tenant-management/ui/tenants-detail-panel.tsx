@@ -1,5 +1,6 @@
 "use client"
 
+import { useDirectoryUser } from "@/entities/account"
 import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta-item"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
@@ -47,6 +48,7 @@ export function TenantsDetailPanel({
   onOpenAddChild,
 }: TenantsDetailPanelProps) {
   const { t } = useI18n()
+  const owner = useDirectoryUser(selectedNode?.owner_user_id)
 
   if (!selectedNode && isGridLoading) return <ListSkeleton />
   if (!selectedNode) {
@@ -122,7 +124,7 @@ export function TenantsDetailPanel({
               />
               <DetailMetaItem
                 label={t("tenants.detail.owner")}
-                value={selectedNode.owner_user_id || t("common.misc.none")}
+                value={owner.label || t("common.misc.none")}
               />
               <DetailMetaItem
                 label={t("tenants.detail.expiredAt")}

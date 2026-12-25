@@ -176,7 +176,7 @@ export function StatsBehaviorContainer({ days }: Props) {
                       {idx + 1}
                     </td>
                     <td className="px-4 py-2.5 text-sm font-medium">
-                      {op.operator_name || op.operator_id}
+                      {op.operator_name.trim() || t("common.misc.userUnavailable")}
                     </td>
                     <td className="px-4 py-2.5 text-right text-sm tabular-nums">
                       {op.count}

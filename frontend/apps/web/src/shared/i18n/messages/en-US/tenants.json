@@ -74,8 +74,12 @@
       }
     },
     "owner_user_id": {
-      "label": "Owner user ID",
-      "placeholder": "Enter the owner user ID"
+      "label": "Owner",
+      "placeholder": "Select an owner",
+      "search": "Search by nickname or username",
+      "empty": "No matching users",
+      "reset": "Undo selection",
+      "failed": "Could not load users"
     },
     "expired_at": {
       "label": "Expired at",

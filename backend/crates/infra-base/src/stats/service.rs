@@ -344,16 +344,20 @@ impl StatsService for StatsServiceImpl {
 
         let top_rows = sqlx::query(
             r#"
-            SELECT
-                ol.operator_id::text AS operator_id,
-                COALESCE(ol.operator, 'unknown') AS operator_name,
-                COUNT(*) AS count
-            FROM operation_logs ol
-            WHERE ol.created_at >= NOW() - ($1::bigint || ' days')::interval
-              AND ol.operator_id IS NOT NULL
-            GROUP BY ol.operator_id, ol.operator
-            ORDER BY count DESC
-            LIMIT 10
+            SELECT ranked.operator_id::text AS operator_id,
+                   COALESCE(NULLIF(BTRIM(u.nickname), ''), u.username, '') AS operator_name,
+                   ranked.count
+            FROM (
+                SELECT operator_id, COUNT(*) AS count
+                FROM operation_logs
+                WHERE created_at >= NOW() - ($1::bigint || ' days')::interval
+                  AND operator_id IS NOT NULL
+                GROUP BY operator_id
+                ORDER BY count DESC, operator_id
+                LIMIT 10
+            ) ranked
+            LEFT JOIN users u ON u.id = ranked.operator_id AND u.deleted_at IS NULL
+            ORDER BY ranked.count DESC, ranked.operator_id
             "#,
         )
         .bind(days)

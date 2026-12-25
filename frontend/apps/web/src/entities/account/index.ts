@@ -1,3 +1,4 @@
+export { useDirectoryUser, formatDirectoryUser } from "./model/use-directory-user"
 export { accountApi } from "./api/account.api"
 export { ACCOUNT_PROFILE_QUERY_KEY, accountProfileQueryOptions } from "./model/profile-query"
 export type {

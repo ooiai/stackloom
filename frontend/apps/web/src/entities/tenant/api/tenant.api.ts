@@ -1,5 +1,9 @@
-import { post } from "@/shared/api/http/client"
-import type { MyTenantData, TenantInvitation } from "./tenant.contracts"
+import { post, type HttpRequestConfig } from "@/shared/api/http/client"
+import type { MyTenantData, TenantData, TenantInvitation } from "./tenant.contracts"
+
+export function getDirectoryTenant(params: { id: string }, options?: HttpRequestConfig): Promise<TenantData> {
+  return post("/apiv1/base/tenants/get", params, options)
+}
 
 export const currentTenantApi = {
   listMine: (): Promise<MyTenantData[]> => post("/apiv1/shared/common/my_tenants", {}),

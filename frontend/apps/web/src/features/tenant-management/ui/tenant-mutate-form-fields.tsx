@@ -9,6 +9,7 @@ import {
 } from "@/features/tenant-management/ui/tenant-mutate-sheet-sections"
 import { Textarea } from "@ooiai/stackloom-ui/components/reui/textarea"
 import { Popover, PopoverContent, PopoverTrigger } from "@ooiai/stackloom-ui/components/reui/popover"
+import { TenantOwnerPicker } from "./tenant-owner-picker"
 import { generateTenantCode } from "@/features/tenant-management/lib/generate-tenant-code"
 import { LabelField } from "@ooiai/stackloom-ui/components/topui/label-field"
 import { Calendar } from "@ooiai/stackloom-ui/components/ui/calendar"
@@ -304,12 +305,16 @@ export function TenantMutateFormFields({
               label={t("tenants.form.owner_user_id.label")}
               htmlFor={field.name}
             >
-              <Input
+              <TenantOwnerPicker
+                onReset={
+                  field.state.meta.isDefaultValue
+                    ? undefined
+                    : () => form.resetField(field.name)
+                }
                 id={field.name}
                 value={field.state.value}
                 onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                placeholder={t("tenants.form.owner_user_id.placeholder")}
+                onChange={field.handleChange}
               />
             </LabelField>
           )}

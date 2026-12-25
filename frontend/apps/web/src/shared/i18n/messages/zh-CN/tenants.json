@@ -36,7 +36,7 @@
     },
     "supplement": {
       "title": "补充信息",
-      "description": "补充说明、方案编码、负责人和时效信息"
+      "description": "补充说明、方案编码、拥有者和时效信息"
     }
   },
   "form": {
@@ -74,8 +74,12 @@
       }
     },
     "owner_user_id": {
-      "label": "拥有者用户",
-      "placeholder": "输入拥有者用户"
+      "label": "拥有者",
+      "placeholder": "选择拥有者",
+      "search": "搜索昵称或账号",
+      "empty": "没有匹配的用户",
+      "reset": "撤销选择",
+      "failed": "无法加载用户列表"
     },
     "expired_at": {
       "label": "到期时间",
@@ -119,7 +123,7 @@
     "emptyDescription": "选择左侧节点后查看详情和子级",
     "slug": "租户标识",
     "planCode": "方案编码",
-    "owner": "负责人",
+    "owner": "拥有者",
     "expiredAt": "过期时间",
     "noDescription": "暂无说明",
     "emptyChildrenTitle": "当前租户下暂无子级",
