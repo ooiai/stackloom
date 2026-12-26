@@ -1,6 +1,6 @@
 import { createAuthApi } from "@ooiai/stackloom-auth/auth-api"
 import { createAuthBasicConfig } from "@ooiai/stackloom-auth/auth-headers"
-import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import { WEB_AUTH_PROFILE } from "@/shared/config/constants"
 import {
   AuthTokenResult,
   del,
@@ -22,7 +22,7 @@ import type {
 } from "@/features/authentication/api/auth.contracts"
 
 const BASIC_AUTH_CONFIG = createAuthBasicConfig(
-  STACKLOOM_WEB_AUTH_PROFILE,
+  WEB_AUTH_PROFILE,
   "auth"
 )
 
@@ -30,7 +30,7 @@ const AUTH_SIGNUP_API_PREFIX = "/apiv1/auth/signup"
 
 const sharedAuthApi = createAuthApi(
   { get, post, put, delete: del },
-  STACKLOOM_WEB_AUTH_PROFILE
+  WEB_AUTH_PROFILE
 )
 
 export const signinApi = {

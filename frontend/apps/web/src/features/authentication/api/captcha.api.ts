@@ -1,5 +1,5 @@
 import { createAuthBasicConfig } from "@ooiai/stackloom-auth/auth-headers"
-import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import { WEB_AUTH_PROFILE } from "@/shared/config/constants"
 import { get, post } from "@/shared/api/http/client"
 
 import type {
@@ -8,7 +8,7 @@ import type {
 } from "./captcha.contracts"
 
 const CAPTCHA_AUTH_CONFIG = createAuthBasicConfig(
-  STACKLOOM_WEB_AUTH_PROFILE,
+  WEB_AUTH_PROFILE,
   "auth"
 )
 

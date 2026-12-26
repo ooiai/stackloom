@@ -1,10 +1,9 @@
-import { STACKLOOM_H5_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
 import { createSessionStore } from "@ooiai/stackloom-auth/session-store"
 
-import { createH5Runtime } from "../../../shared/api/h5-runtime.ts"
+import { createH5Runtime, h5RuntimeConfig } from "../../../shared/api/h5-runtime.ts"
 import { resolveReturnTo } from "../../../shared/routing/return-to.ts"
 
-export const h5Session = createSessionStore(STACKLOOM_H5_AUTH_PROFILE)
+export const h5Session = createSessionStore(h5RuntimeConfig.authProfile)
 let navigate: ((href: string) => Promise<void>) | undefined
 export function setH5SessionNavigator(handler: (href: string) => Promise<void>) {
   navigate = handler
@@ -33,6 +32,7 @@ const h5Runtime = createH5Runtime({
   onAuthenticationLost: redirectToSignin,
 })
 
+export const h5CaptchaApi = h5Runtime.captchaApi
 export const h5Http = h5Runtime.http
 export const h5AuthApi = h5Runtime.authApi
 export const setH5HttpErrorHandler = h5Runtime.setErrorHandler

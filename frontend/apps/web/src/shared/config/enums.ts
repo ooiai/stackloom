@@ -1,5 +1,5 @@
 import type { RegisteredRouter } from "@tanstack/react-router"
-import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import { WEB_AUTH_PROFILE } from "@/shared/config/constants"
 
 export enum STORAGE_ENUM {
   // TOKEN = "token",
@@ -15,10 +15,10 @@ export enum STORAGE_ENUM {
 }
 
 export const HTTP_REQUEST_ENUM = {
-  SCOPE: STACKLOOM_WEB_AUTH_PROFILE.scope,
-  CLIENTID: STACKLOOM_WEB_AUTH_PROFILE.clientId,
-  BASIC_TAG: STACKLOOM_WEB_AUTH_PROFILE.basicTag,
-  BASIC_AUTH: STACKLOOM_WEB_AUTH_PROFILE.basicAuth,
+  SCOPE: WEB_AUTH_PROFILE.scope,
+  CLIENTID: WEB_AUTH_PROFILE.clientId,
+  BASIC_TAG: WEB_AUTH_PROFILE.basicTag,
+  BASIC_AUTH: WEB_AUTH_PROFILE.basicAuth,
 } as const
 
 export enum API_ENUM {

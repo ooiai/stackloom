@@ -3,7 +3,7 @@ import test from "node:test"
 
 import type { HttpClient, HttpRequestConfig } from "@ooiai/stackloom-http"
 
-import { createH5CaptchaApi } from "./h5-runtime.ts"
+import { createH5CaptchaApi, h5RuntimeConfig } from "./h5-runtime.ts"
 
 const doubleBase64 = (value: string) =>
   Buffer.from(Buffer.from(value).toString("base64")).toString("base64")
@@ -28,7 +28,7 @@ test("H5 captcha calls preserve the existing auth Basic contract with H5 identit
     },
   }
 
-  await createH5CaptchaApi(http).getConfig()
+  await createH5CaptchaApi(http, h5RuntimeConfig.authProfile).getConfig()
 
   assert.deepEqual(recorded, {
     url: "/apiv1/sys/captcha/slider/config",

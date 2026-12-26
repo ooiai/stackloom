@@ -1,4 +1,4 @@
 import { createSessionStore } from "@ooiai/stackloom-auth/session-store"
-import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import { WEB_AUTH_PROFILE } from "@/shared/config/constants"
 
-export const webSession = createSessionStore(STACKLOOM_WEB_AUTH_PROFILE)
+export const webSession = createSessionStore(WEB_AUTH_PROFILE)

@@ -5,6 +5,7 @@ import type { HttpClient, HttpRequestConfig } from "@ooiai/stackloom-http"
 
 import { createAuthApi } from "./auth-api.ts"
 import {
+  createAuthClientProfile,
   STACKLOOM_H5_AUTH_PROFILE,
   STACKLOOM_WEB_AUTH_PROFILE,
 } from "./client-profile.ts"
@@ -29,6 +30,20 @@ test("exposes the approved Web and H5 client profiles", () => {
     basicRefreshToken: "stackloom_h5::refresh_token",
     storageNamespace: "stackloom:h5",
   })
+})
+
+test("one prefix generates distinct Web and H5 identities", () => {
+  for (const platform of ["web", "h5"] as const) {
+    const id = platform === "web" ? "DEMO_WEB" : "DEMO_H5"
+    assert.deepEqual(createAuthClientProfile(" Demo ", platform), {
+      scope: id,
+      clientId: id,
+      basicTag: `demo_${platform}::basic`,
+      basicAuth: `demo_${platform}::auth`,
+      basicRefreshToken: `demo_${platform}::refresh_token`,
+      storageNamespace: `demo:${platform}`,
+    })
+  }
 })
 
 test("auth requests use the profile Basic credential and client identity", async () => {

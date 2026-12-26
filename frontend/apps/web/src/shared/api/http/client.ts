@@ -1,7 +1,6 @@
 "use client"
 
 import { createAuthApi } from "@ooiai/stackloom-auth/auth-api"
-import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
 import type { AuthTokenResult } from "@ooiai/stackloom-auth"
 import { webSession } from "./session"
 import {
@@ -19,7 +18,7 @@ import {
 
 import { getDeviceFingerprint } from "./device-fingerprint"
 import { defaultHandleAxiosError } from "./errors"
-import { PUBLIC_BASE_URL, PUBLIC_SIGNATURE_KEY } from "@/shared/config/constants"
+import { PUBLIC_BASE_URL, PUBLIC_SIGNATURE_KEY, WEB_AUTH_PROFILE } from "@/shared/config/constants"
 import { redirectToSigninWithCurrentPath } from "@/shared/routing/return-to"
 
 export type {
@@ -50,7 +49,7 @@ async function requestRefreshToken(): Promise<string | null> {
 
   const refreshed = await createAuthApi(
     client,
-    STACKLOOM_WEB_AUTH_PROFILE
+    WEB_AUTH_PROFILE
   ).refreshToken(
     {
       access_token: storedToken.access_token,
@@ -67,7 +66,7 @@ async function requestRefreshToken(): Promise<string | null> {
 const client = createHttpClient({
   baseURL: PUBLIC_BASE_URL,
   signatureKey: PUBLIC_SIGNATURE_KEY,
-  profile: STACKLOOM_WEB_AUTH_PROFILE,
+  profile: WEB_AUTH_PROFILE,
   authentication: {
     getSessionVersion: webSession.getVersion,
     getAccessToken: () => tokenStore.get()?.access_token,

@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test"
-import { STACKLOOM_H5_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import { createAuthClientProfile } from "@ooiai/stackloom-auth/client-profile"
+import { loadEnv } from "vite"
+
+const { VITE_AUTH_PREFIX } = loadEnv("production", process.cwd(), "VITE_AUTH_PREFIX")
+const h5Profile = createAuthClientProfile(VITE_AUTH_PREFIX, "h5")
 
 const account = process.env.STACKLOOM_E2E_ACCOUNT
 const password = process.env.STACKLOOM_E2E_PASSWORD
@@ -126,7 +130,7 @@ for (const scenario of [
           }
           directUrl.searchParams.set(
             "clientId",
-            STACKLOOM_H5_AUTH_PROFILE.clientId,
+            h5Profile.clientId,
           )
           const denied = await fetch(directUrl, options)
           try {
@@ -176,7 +180,7 @@ for (const scenario of [
               },
               {
                 streamUrl: streamResponse.url(),
-                clientId: STACKLOOM_H5_AUTH_PROFILE.clientId,
+                clientId: h5Profile.clientId,
               },
             )
             expect(wrongClientStatus).toBe(401)

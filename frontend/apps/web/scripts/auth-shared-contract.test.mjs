@@ -4,7 +4,7 @@ import path from "node:path"
 import { after, before, describe, it } from "node:test"
 
 import { createAuthBasicConfig } from "@ooiai/stackloom-auth/auth-headers"
-import { STACKLOOM_WEB_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import { createAuthClientProfile } from "@ooiai/stackloom-auth/client-profile"
 import { hashAuthPassword } from "@ooiai/stackloom-auth/password"
 import { createServer } from "vite"
 
@@ -120,7 +120,7 @@ describe("Web authentication shared contracts", () => {
     await captchaApi.captchaApi.getSliderConfig()
 
     const expected = createAuthBasicConfig(
-      STACKLOOM_WEB_AUTH_PROFILE,
+      createAuthClientProfile(vite.config.env.VITE_AUTH_PREFIX, "web"),
       "auth",
     )
     assert.equal(globalThis.__stackloomWebAuthRequests.length, 7)

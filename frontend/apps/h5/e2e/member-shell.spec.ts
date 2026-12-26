@@ -9,6 +9,8 @@ import {
   encryptRequestData,
 } from "../../../packages/http/src/request-crypto"
 
+import { h5Profile, webProfile } from "./auth-profile"
+
 test.use({ viewport: { width: 390, height: 844 } })
 
 const PROFILE = {
@@ -51,8 +53,8 @@ async function fulfillEncrypted(route: Route, value: unknown, status = 200) {
 async function expectH5RequestIdentity(route: Route) {
   const headers = await route.request().allHeaders()
   expect(headers.authorization).toBe("Bearer h5-e2e-access")
-  expect(headers["x-client-id"]).toBe("STACKLOOM_H5")
-  expect(headers.scope).toBe("STACKLOOM_H5")
+  expect(headers["x-client-id"]).toBe(h5Profile.clientId)
+  expect(headers.scope).toBe(h5Profile.scope)
 }
 
 async function fulfillMemberEncrypted(
@@ -109,7 +111,7 @@ async function seedH5Session(page: Page) {
 
   await page.evaluate(
     ({ key, value }) => window.localStorage.setItem(key, value),
-    { key: md5Encode("stackloom:h5:token"), value: encrypted },
+    { key: md5Encode(`${h5Profile.storageNamespace}:token`), value: encrypted },
   )
 }
 
@@ -389,7 +391,7 @@ test("contains rejected member mutations without unhandled rejections", async ({
       500,
     ),
   )
-  const webStorageKey = md5Encode("stackloom:web:token")
+  const webStorageKey = md5Encode(`${webProfile.storageNamespace}:token`)
   await page.evaluate(
     ({ key }) => window.localStorage.setItem(key, "web-session-sentinel"),
     { key: webStorageKey },
@@ -404,7 +406,7 @@ test("contains rejected member mutations without unhandled rejections", async ({
       web: window.localStorage.getItem(webKey),
     }),
     {
-      h5Key: md5Encode("stackloom:h5:token"),
+      h5Key: md5Encode(`${h5Profile.storageNamespace}:token`),
       webKey: webStorageKey,
     },
   )
@@ -438,7 +440,7 @@ test("changes theme and locale through the real providers, then logs out without
     fulfillMemberEncrypted(route, null),
   )
   await seedH5Session(page)
-  const webStorageKey = md5Encode("stackloom:web:token")
+  const webStorageKey = md5Encode(`${webProfile.storageNamespace}:token`)
   await page.evaluate(
     ({ key }) => window.localStorage.setItem(key, "web-session-sentinel"),
     { key: webStorageKey },
@@ -466,7 +468,7 @@ test("changes theme and locale through the real providers, then logs out without
       web: window.localStorage.getItem(webKey),
     }),
     {
-      h5Key: md5Encode("stackloom:h5:token"),
+      h5Key: md5Encode(`${h5Profile.storageNamespace}:token`),
       webKey: webStorageKey,
     },
   )

@@ -8,6 +8,7 @@ import {
 import { md5Encode } from "@ooiai/stackloom-toolkit/persisted-state/storage-cipher"
 
 import {
+  createAuthClientProfile,
   STACKLOOM_H5_AUTH_PROFILE,
   STACKLOOM_WEB_AUTH_PROFILE,
 } from "./client-profile.ts"
@@ -102,6 +103,19 @@ test("Web and H5 never share token storage keys or values", () => {
     h5Store.set(h5Token)
     assert.deepEqual(webStore.get(), webToken)
     assert.deepEqual(h5Store.get(), h5Token)
+  })
+})
+
+test("a different prefix cannot read or clear legacy or StackLoom tokens", () => {
+  withWindow(() => {
+    const web = createBrowserTokenStore(STACKLOOM_WEB_AUTH_PROFILE)
+    web.set(webToken)
+    setStorageItem("token", JSON.stringify(webToken), webToken.refresh_expires_at)
+    const other = createBrowserTokenStore(createAuthClientProfile("demo", "web"))
+    assert.equal(other.get(), null)
+    other.clear()
+    assert.deepEqual(web.get(), webToken)
+    assert.equal(getStorageItem("token"), JSON.stringify(webToken))
   })
 })
 

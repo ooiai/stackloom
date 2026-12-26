@@ -1,5 +1,6 @@
 export {
   h5AuthApi,
+  h5CaptchaApi,
   h5Http,
   h5Session,
   hasH5Session,

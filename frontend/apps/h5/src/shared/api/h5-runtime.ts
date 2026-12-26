@@ -1,6 +1,6 @@
 import { createAuthApi } from "@ooiai/stackloom-auth/auth-api"
 import { createAuthBasicConfig } from "@ooiai/stackloom-auth/auth-headers"
-import { STACKLOOM_H5_AUTH_PROFILE } from "@ooiai/stackloom-auth/client-profile"
+import type { AuthClientProfile } from "@ooiai/stackloom-auth/client-profile"
 import type { TokenStore } from "@ooiai/stackloom-auth/token-store"
 import type { AuthTokenResult } from "@ooiai/stackloom-auth"
 import {
@@ -13,6 +13,8 @@ import {
   resolvePublicRuntimeConfig,
   type StackLoomH5PublicEnv,
 } from "../config/runtime-config.ts"
+
+export const h5RuntimeConfig = resolvePublicRuntimeConfig(import.meta.env ?? {})
 
 export interface CaptchaSliderConfig {
   enabled: boolean
@@ -34,12 +36,12 @@ export interface H5RuntimeOptions {
 
 export function createH5Runtime({
   tokenStore,
-  env = import.meta.env ?? {},
+  env,
   onAuthenticationLost,
   getSessionVersion,
   refreshTokens,
 }: H5RuntimeOptions) {
-  const config = resolvePublicRuntimeConfig(env)
+  const config = env ? resolvePublicRuntimeConfig(env) : h5RuntimeConfig
   let requestId: string | undefined
   let errorHandler: HttpErrorHandler = (error) => {
     console.error("H5 API error", {
@@ -54,7 +56,7 @@ export function createH5Runtime({
   const http = createHttpClient({
     baseURL: config.baseUrl,
     signatureKey: config.signatureKey,
-    profile: STACKLOOM_H5_AUTH_PROFILE,
+    profile: config.authProfile,
     authentication: {
       getSessionVersion,
       getAccessToken: () => tokenStore.get()?.access_token,
@@ -65,7 +67,7 @@ export function createH5Runtime({
 
         const refreshed = await createAuthApi(
           http,
-          STACKLOOM_H5_AUTH_PROFILE,
+          config.authProfile,
         ).refreshToken(
           {
             access_token: token.access_token,
@@ -92,7 +94,8 @@ export function createH5Runtime({
   })
 
   return {
-    authApi: createAuthApi(http, STACKLOOM_H5_AUTH_PROFILE),
+    captchaApi: createH5CaptchaApi(http, config.authProfile),
+    authApi: createAuthApi(http, config.authProfile),
     http,
     setErrorHandler(handler: HttpErrorHandler) {
       errorHandler = handler
@@ -100,8 +103,8 @@ export function createH5Runtime({
   }
 }
 
-export function createH5CaptchaApi(http: HttpClient) {
-  const config = createAuthBasicConfig(STACKLOOM_H5_AUTH_PROFILE, "auth")
+export function createH5CaptchaApi(http: HttpClient, profile: AuthClientProfile) {
+  const config = createAuthBasicConfig(profile, "auth")
 
   return {
     getConfig: () =>

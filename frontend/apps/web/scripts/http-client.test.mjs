@@ -95,6 +95,7 @@ describe("HTTP SSE transport", () => {
     const refreshVite = await createServer({
       appType: "custom",
       configFile: false,
+      envDir: false,
       root: process.cwd(),
       optimizeDeps: { noDiscovery: true },
       plugins: [

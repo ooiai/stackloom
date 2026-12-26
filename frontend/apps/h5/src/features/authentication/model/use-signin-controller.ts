@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from "react"
 import type { QuerySigninTenantsParam, SigninTenantOption } from "@ooiai/stackloom-auth"
 import { useMutation, useQuery } from "@tanstack/react-query"
 
-import { h5AuthApi, h5Http, h5Session, navigateH5Session } from "@/entities/session"
+import { h5AuthApi, h5CaptchaApi, h5Session, navigateH5Session } from "@/entities/session"
 import {
   buildAccountSigninPayload,
   buildSigninQueryPayload,
@@ -18,7 +18,6 @@ import {
   type SigninFormValues,
 } from "@/features/authentication/lib/signin.helpers"
 import { useI18n } from "@ooiai/stackloom-i18n"
-import { createH5CaptchaApi } from "@/shared/api/h5-runtime"
 import { resolveReturnTo } from "@/shared/routing/return-to"
 
 export function useSigninController({ returnTo }: { returnTo: string }) {
@@ -32,7 +31,6 @@ export function useSigninController({ returnTo }: { returnTo: string }) {
   const [tenants, setTenants] = useState<SigninTenantOption[]>([])
   const [tenantDialogOpen, setTenantDialogOpen] = useState(false)
   const schema = useMemo(() => createSigninFormSchema(t), [t])
-  const h5CaptchaApi = useMemo(() => createH5CaptchaApi(h5Http), [])
 
   const captchaConfig = useQuery({
     queryKey: ["system", "captcha-slider-config"],

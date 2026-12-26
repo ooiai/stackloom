@@ -7,20 +7,23 @@ export interface AuthClientProfile extends RequestClientProfile {
   storageNamespace: string
 }
 
-export const STACKLOOM_WEB_AUTH_PROFILE = {
-  scope: "STACKLOOM_WEB",
-  clientId: "STACKLOOM_WEB",
-  basicTag: "stackloom_web::basic",
-  basicAuth: "stackloom_web::auth",
-  basicRefreshToken: "stackloom_web::refresh_token",
-  storageNamespace: "stackloom:web",
-} as const satisfies AuthClientProfile
+export function createAuthClientProfile(
+  prefix: string | undefined,
+  platform: "web" | "h5"
+): AuthClientProfile {
+  const namespace = prefix?.trim().toLowerCase() || "stackloom"
+  const basic = `${namespace}_${platform}`
+  const clientId = basic.toUpperCase()
 
-export const STACKLOOM_H5_AUTH_PROFILE = {
-  scope: "STACKLOOM_H5",
-  clientId: "STACKLOOM_H5",
-  basicTag: "stackloom_h5::basic",
-  basicAuth: "stackloom_h5::auth",
-  basicRefreshToken: "stackloom_h5::refresh_token",
-  storageNamespace: "stackloom:h5",
-} as const satisfies AuthClientProfile
+  return {
+    scope: clientId,
+    clientId,
+    basicTag: `${basic}::basic`,
+    basicAuth: `${basic}::auth`,
+    basicRefreshToken: `${basic}::refresh_token`,
+    storageNamespace: `${namespace}:${platform}`,
+  }
+}
+
+export const STACKLOOM_WEB_AUTH_PROFILE = createAuthClientProfile("STACKLOOM", "web")
+export const STACKLOOM_H5_AUTH_PROFILE = createAuthClientProfile("STACKLOOM", "h5")

@@ -4,11 +4,11 @@ import {
   setStorageItem,
 } from "@ooiai/stackloom-toolkit/persisted-state"
 
-import type { AuthClientProfile } from "./client-profile.ts"
+import { STACKLOOM_WEB_AUTH_PROFILE, type AuthClientProfile } from "./client-profile.ts"
 import type { AuthTokenResult } from "./contracts.ts"
 
 const LEGACY_WEB_TOKEN_KEY = "token"
-const WEB_STORAGE_NAMESPACE = "stackloom:web"
+const WEB_STORAGE_NAMESPACE = STACKLOOM_WEB_AUTH_PROFILE.storageNamespace
 
 type TokenReadResult =
   | { status: "missing" }

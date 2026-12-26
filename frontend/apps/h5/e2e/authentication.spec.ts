@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
 
+import { h5Profile } from "./auth-profile"
+
 test.use({ viewport: { width: 390, height: 844 } })
 
 test("unauthenticated notifications navigation redirects to signin with a safe return path", async ({
@@ -39,9 +41,9 @@ test("completing the keyboard-accessible slider sends the H5 captcha request", a
   await slider.press("End")
   const request = await requestPromise
 
-  expect(request.headers()["x-client-id"]).toBe("STACKLOOM_H5")
-  expect(request.headers().scope).toBe("STACKLOOM_H5")
+  expect(request.headers()["x-client-id"]).toBe(h5Profile.clientId)
+  expect(request.headers().scope).toBe(h5Profile.scope)
   expect(request.headers().authorization).toBe(
-    `Basic ${btoa(btoa("stackloom_h5::auth"))}`,
+    `Basic ${btoa(btoa(h5Profile.basicAuth))}`,
   )
 })
