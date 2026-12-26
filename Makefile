@@ -144,15 +144,15 @@ install:
 # Usage: make web
 web:
 	$(call kill_process_on_port,$(WEB_PORT))
-	@echo "===> Web frontend start dev server."
-	$(CD) $(FRONTEND_PATH) && $(PNPM) dev:web
+	@echo "===> Web frontend start dev server on port $(WEB_PORT)."
+	$(CD) $(FRONTEND_PATH) && $(PNPM) dev:web -- --port $(WEB_PORT) --strictPort
 
 # H5 frontend start dev server
 # Usage: make h5
 h5:
 	$(call kill_process_on_port,$(H5_PORT))
-	@echo "===> H5 frontend start dev server."
-	$(CD) $(FRONTEND_PATH) && $(PNPM) dev:h5
+	@echo "===> H5 frontend start dev server on port $(H5_PORT)."
+	$(CD) $(FRONTEND_PATH) && $(PNPM) dev:h5 -- --port $(H5_PORT) --strictPort
 
 # Local development only. Never pass the center's admin environment to monolith.
 meridian-bind:
