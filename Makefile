@@ -26,6 +26,7 @@ NEOCRATES_PATH ?= ../neocrates
 WEB_COMPOSE := ./frontend/apps/web/compose.yml
 H5_COMPOSE := ./frontend/apps/h5/compose.yml
 BACKEND_COMPOSE := ./backend/compose.yml
+STACKLOOM_MERIDIAN_DIR ?= /opt/stackloom/meridian
 
 ifeq ($(MIGRATE_TARGET),base)
 MIGRATE_PATH := $(BASE_MIGRATE_PATH)
@@ -73,7 +74,8 @@ help:
 	@echo "  docker-build-web                       Build $(WEB_IMAGE)"
 	@echo "  docker-build-h5                        Build $(H5_IMAGE)"
 	@echo "  docker-build-backend                   Build $(BACKEND_IMAGE)"
-	@echo "  docker-up                              Start Backend, Web, and H5 from images"
+	@echo "  docker-up                              Start Backend (Meridian), Web, and H5 from images"
+	@echo "  docker-up-backend                      Enroll or reuse the identity in STACKLOOM_MERIDIAN_DIR"
 	@echo "  docker-down                            Stop Backend, Web, and H5 Compose projects"
 	@echo "  nbm p=base table=users [entity=user] [Entity=User] [migration=basemigrate] [api_http=true|false]"
 	@echo "                                         Generate backend module scaffold via backend/scripts/new_backend_module.sh"
@@ -201,7 +203,13 @@ docker-up-h5:
 	STACKLOOM_H5_IMAGE=$(H5_IMAGE) $(DOCKER) compose -f $(H5_COMPOSE) up -d
 
 docker-up-backend:
-	STACKLOOM_BACKEND_IMAGE=$(BACKEND_IMAGE) $(DOCKER) compose -f $(BACKEND_COMPOSE) up -d
+	@set -- -f $(BACKEND_COMPOSE); \
+	case "$(STACKLOOM_MERIDIAN_DIR)" in /*) ;; *) echo "STACKLOOM_MERIDIAN_DIR must be absolute" >&2; exit 1 ;; esac; \
+	if [ -f "$(STACKLOOM_MERIDIAN_DIR)/meridian.secret" ]; then \
+		set -- "$$@" -f ./backend/compose.enroll.yml; \
+	fi; \
+	STACKLOOM_MERIDIAN_DIR="$(STACKLOOM_MERIDIAN_DIR)" STACKLOOM_BACKEND_IMAGE=$(BACKEND_IMAGE) \
+		$(DOCKER) compose "$$@" up -d --wait --wait-timeout 150
 
 docker-down: docker-down-h5 docker-down-web docker-down-backend
 

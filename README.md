@@ -253,7 +253,7 @@ configured `h5dev.ooiai.com` OpenResty host.
 
 Each deployable application owns its Docker assets:
 
-- `backend/{Dockerfile,compose.yml}` — Rust backend monolith
+- `backend/{Dockerfile,compose.yml,compose.enroll.yml}` — Rust backend monolith
 - `frontend/apps/web/{Dockerfile,compose.yml}` — TanStack Start Web
 - `frontend/apps/h5/{Dockerfile,compose.yml}` — TanStack Start H5
 
@@ -269,16 +269,15 @@ or `BACKEND_IMAGE` when publishing to a registry.
 
 ### Backend monolith
 
-1. Edit `backend/config.yml.prod` so it points to your **external** PostgreSQL and Redis services.
-2. Make sure `stackloom/` and `neocrates/` are checked out as sibling directories, because the backend workspace depends on the local `../neocrates` path.
-3. Start the container:
+Use a published Meridian v2 cluster with a container-reachable machine HTTPS endpoint, PostgreSQL, Redis and Apalis. The build uses the sibling `../neocrates` checkout by default. Follow the [Docker enrollment guide](backend/MERIDIAN.md#docker-生产部署与自动注册) to install `meridian.json`, the short-lived `meridian.secret` and a private, persistent `instance-state/` directory for UID 10001.
 
 ```bash
+export STACKLOOM_MERIDIAN_DIR=/opt/stackloom/meridian
 make docker-build-backend
 make docker-up-backend
 ```
 
-The compose file only starts the monolith container. It does **not** create PostgreSQL or Redis for you.
+After verifying both readiness probes and the applied version, remove the enrollment token from the deployment directory and run `make docker-up-backend` again. Keep the state directory across upgrades. The host port defaults to `127.0.0.1:6620`. Native development keeps its own binding.
 
 ### Frontend
 

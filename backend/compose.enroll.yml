@@ -1,0 +1,10 @@
+# Only needed until the SDK has persisted this replica's identity.
+services:
+  backend:
+    volumes:
+      - type: bind
+        source: ${STACKLOOM_MERIDIAN_DIR:-/opt/stackloom/meridian}/meridian.secret
+        target: /run/secrets/meridian.secret
+        read_only: true
+        bind:
+          create_host_path: false

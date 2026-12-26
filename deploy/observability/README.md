@@ -29,7 +29,7 @@ Backend status access uses the existing Web session and role API permissions ass
 
 ### Topology A: backend in Compose
 
-Start the monitoring project once to create its network. Merge `backend-network.compose.yml` with `backend/compose.yml`, using absolute paths and `--project-directory backend` to preserve backend-relative config mounts. Configure backend `metrics_bind: 0.0.0.0:9464`, internal URLs `http://grafana:3000/`, `http://prometheus:9090/`, and backend scrape target `backend:9464`. Do **not** publish metrics port. `public_url` must be the operator-facing gateway/tunnel address, not container DNS.
+Start the monitoring project once to create its network. Merge `backend-network.compose.yml` with `backend/compose.yml`. Include `backend/compose.enroll.yml` during [initial Meridian enrollment](../../backend/MERIDIAN.md#docker-生产部署与自动注册). Keep the monitoring overlay on subsequent starts. Configure backend `metrics_bind: 0.0.0.0:9464`, internal URLs `http://grafana:3000/`, `http://prometheus:9090/`, and backend scrape target `backend:9464`. Do **not** publish metrics port. `public_url` must be the operator-facing gateway/tunnel address, not container DNS.
 
 ### Topology B: backend via make server
 

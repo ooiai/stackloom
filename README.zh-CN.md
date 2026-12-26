@@ -243,7 +243,7 @@ make web-dev
 
 每个可部署应用自行维护 Docker 文件：
 
-- `backend/{Dockerfile,compose.yml}` —— Rust 后端 monolith
+- `backend/{Dockerfile,compose.yml,compose.enroll.yml}` —— Rust 后端 monolith
 - `frontend/apps/web/{Dockerfile,compose.yml}` —— TanStack Start Web
 - `frontend/apps/h5/{Dockerfile,compose.yml}` —— TanStack Start H5
 
@@ -255,16 +255,15 @@ make docker-build
 
 ### 部署后端 monolith
 
-1. 先修改 `backend/config.yml.prod`，让它指向你自己的**外部** PostgreSQL 和 Redis。
-2. 需要保证 `stackloom/` 与 `neocrates/` 是同级目录，因为后端 workspace 依赖本地 `../neocrates` 路径。
-3. 启动容器：
+生产 Docker 使用 Meridian v2 自动注册。先准备已发布的生产集群、容器可达的机器 HTTPS 入口、PostgreSQL、Redis 和 Apalis。构建默认使用相邻的 `../neocrates`。按[生产部署指南](backend/MERIDIAN.md#docker-生产部署与自动注册)为 UID 10001 准备 `meridian.json`、短期 `meridian.secret` 和独立持久化的 `instance-state/`。
 
 ```bash
+export STACKLOOM_MERIDIAN_DIR=/opt/stackloom/meridian
 make docker-build-backend
 make docker-up-backend
 ```
 
-这个 compose **只会启动 monolith 容器本身**，不会帮你创建 PostgreSQL 或 Redis。
+确认两个就绪探针和实际应用版本后，移走短期令牌，再执行 `make docker-up-backend`。升级时保留状态目录。宿主机默认监听 `127.0.0.1:6620`，本机开发继续使用原绑定。
 
 ### 部署前端
 

@@ -12,30 +12,60 @@
 
 当 v2 契约与启动时相同时，按本构建的字段清单对照已校验的启动快照。除邮件标题前缀和发件人显示名外，其余已知字段全部相同时，只校验这两个邮件字段。其他情况仍执行完整配置校验，并与启动快照比较。有重启项变更时，整版等待重启，邮件字段也不提前生效。否则只在 `messaging.from_name` 或 `messaging.subject_prefix` 与当前生效值不同时更新邮件快照。重复值和本构建未消费的动态字段只确认版本。回滚和清空字段遵循相同规则。
 
+## 绑定名称与 ID
+
+`backend/.meridian/local-1.json` 中的部署、四级作用域 ID 和实例标识决定绑定。集群 ID 对应一套配置和发布历史，实例标识在集群内区分副本。改目录名或环境变量 `MERIDIAN_PROJECT` 不会切换已有绑定。
+
+同目录的 `local-1.identity` 保存签发时的项目、环境、应用和集群代码。启动时核对部署、四级 ID 和实例后才记录名称。文件缺失、格式无效或不匹配时，静态档案仍按原 ID 加载。旧档案可在已配置运维环境的 Meridian 仓库执行 `python3 deploy/binding_identity.py --login developer /绝对路径/backend/.meridian/local-1.json` 补齐名称。无需重新导入、发布或签发凭据。
+
 ## 本机开发配置首次迁移
 
-本地两个仓库相邻，Meridian 已按 README 初始化。仅导入受信开发机配置。先确认数据库、Redis、Apalis、云存储和通知凭据都属于开发环境。禁止把生产配置导入本地中心。首次绑定需要 Meridian 运维权限，业务实例日常运行不需要。
+Meridian 已按 README 初始化。默认查找相邻的 Meridian 仓库，其他位置通过 `MERIDIAN_HOME` 指定可信仓库的绝对路径。仅导入受信开发机配置。先确认数据库、Redis、Apalis、云存储和通知凭据都属于开发环境。禁止把生产配置导入本地中心。首次绑定需要 Meridian 运维权限，业务实例日常运行不需要。
 
 1. 在 Meridian 根目录执行 `make docker`，已启动时复用。修改控制台或服务代码后执行 `make docker`。首次绑定还需要在该目录执行 `cargo build --locked` 构建本机 CLI。不要重复运行初始化脚本。
-2. 在 StackLoom 根目录执行一次 `make meridian-bind`。入口要求 `backend/config.yml` 开启开发调试，数据库、Redis 和 Apalis 连接均在回环地址。它通过相邻仓库的 `.lab/env` 和 `deploy/bind.py` 建立 `stackloom / development / monolith / default`，保留原监听地址与端口。临时导入包仅供本次操作使用。命令用机器身份读回全部配置集，比对实例参数、资源摘要、契约和作用域，不输出配置值。
+2. 在项目根目录执行一次 `make meridian-bind`。入口要求 `backend/config.yml` 开启开发调试，数据库、Redis 和 Apalis 连接均在回环地址。它通过 Meridian 的 `.lab/env` 和 `deploy/bind.py` 建立 `<项目代码> / development / monolith / default`。项目代码默认取项目根目录名，也可在首次绑定时设置 `MERIDIAN_PROJECT`。脚本保留原监听地址与端口。临时导入包仅供本次操作使用。命令用机器身份读回全部配置集，比对实例参数、资源摘要、契约和作用域，不输出配置值。
 3. 核对验证成功后，将原 YAML 转入受限备份目录，文件权限 0600。停止旧服务，再在 StackLoom 根目录执行 `make server` 或进入 `backend/` 执行 `cargo run --locked -p monolith`。不要同时启动两个相同身份的进程。导入命令本身不会停止旧服务或移动原文件。若导入中断，先核对控制台项目和已签发的身份，避免重复创建。
 4. 检查 `curl -fsS http://127.0.0.1:6620/ready`，在 [Meridian 控制台](http://meridian.localhost:8608) 选择目标集群的“运行实例”。确认 `local-1` 状态为 `active`，`observed` 和 `applied` 均等于发布版本。快速重启时旧心跳可能在 30 秒内显示身份冲突，90 秒内过期。持续冲突需排查重复使用身份的进程。
 
-## 多副本自动注册
+## Docker 生产部署与自动注册
 
-保留 YAML 和独立 client 档案。新方式使用已有 v2 集群。首次业务配置仍由受信端导入并发布，后续部署同一集群的多台机器无需逐台签发。
+生产容器显式使用 Meridian。开发机的 `make server`、`backend/.meridian/` 和文件模式保持原样。不要复制开发档案、凭据或状态目录到生产，也不要在生产执行 `make meridian-bind`。
 
-1. 在「接入凭据 → 自动注册」填入机器 HTTPS 入口，下载共享的 meridian.json。签发与新增实例数相同的名额，通过部署系统挂载短期 meridian.secret。令牌可用于获取业务配置，必须单独保密。仅首次启动需要它。
-2. 所有服务器用同一镜像和档案。按默认路径挂载即可，无需设置环境变量。每台机器都给运行用户分配独立可持久化的 0700 状态目录，不能共用网络卷或克隆已启动的镜像状态。使用下列 Compose 配置替换文件模式的配置挂载。先准备好宿主机路径和权限，确保业务监听地址在容器内可达。
+### 首次部署
 
-```yaml
-volumes:
-  - ./meridian.json:/run/meridian/profile.json:ro
-  - ./meridian.secret:/run/secrets/meridian.secret:ro
-  - ./instance-state:/var/lib/meridian:rw
+1. 在生产 Meridian 准备已发布的 v2 集群，核对部署标识、项目、环境、应用、集群及生产资源。首次发布由受信运维端完成。业务 HTTP 在容器内监听 `0.0.0.0:6620`，数据库、会话 Redis、Apalis 队列和机器 HTTPS 入口均须从容器可达。网关需允许机器 API，包括 `POST /internal/v1/config/enroll` 和长轮询。
+2. 在「接入凭据 → 自动注册」填写机器 HTTPS 源地址，下载 `meridian.json`，按新增副本数签发短期 `meridian.secret`。下例使用单副本。由部署系统将两个文件放到受保护的主机目录，目录默认是 `/opt/stackloom/meridian`。更改路径时向每次 Make 调用传递相同的绝对路径 `STACKLOOM_MERIDIAN_DIR`。
+3. 宿主机提前创建 `instance-state/`。默认镜像进程为 UID/GID `10001:10001`，需能读取两个文件并独占读写该目录。以下命令在仓库根目录执行，假设下载文件已置于受保护的 `$HOME/secure`。使用现有镜像时跳过构建。
+
+```sh
+export STACKLOOM_MERIDIAN_DIR=/opt/stackloom/meridian
+sudo install -d -m 0711 "$STACKLOOM_MERIDIAN_DIR"
+sudo install -d -m 0700 -o 10001 -g 10001 "$STACKLOOM_MERIDIAN_DIR/instance-state"
+sudo install -m 0600 -o 10001 -g 10001 "$HOME/secure/meridian.json" "$HOME/secure/meridian.secret" "$STACKLOOM_MERIDIAN_DIR/"
+make docker-build-backend
+make docker-up-backend
 ```
 
-3. SDK 生成独立身份并直接接入机器 API。应用从首次通过作用域和协议校验的快照固定 binding.anchor，后续启动与更新均验证该值。确认各实例的 /ready、/ready/config-watch 返回 200，并核对运行实例的版本。首次注册完成后可移除令牌挂载并撤销剩余名额。重启复用本机身份。凭据自动轮换沿用原有流程，定期续期需在控制台单独开启。
+`make docker-up` 也使用同一后端入口。Make 在宿主机检测到令牌文件时叠加 `backend/compose.enroll.yml`。直接运行 Compose 时首次需同时指定 `-f backend/compose.yml -f backend/compose.enroll.yml`。挂载源不存在时不会自动创建。容器不会回退到 YAML。
+
+| 宿主机目录中的路径 | 容器路径 | 用途 |
+| --- | --- | --- |
+| `meridian.json` | `/run/meridian/profile.json` | 只读，指定机器入口、部署和集群作用域 |
+| `meridian.secret` | `/run/secrets/meridian.secret` | 只读短期令牌，仅首次注册需要 |
+| `instance-state/` | `/var/lib/meridian` | 独立持久化实例身份、凭据和绑定锚点，权限 0700 |
+
+### 验收与重启
+
+默认仅发布宿主机回环地址。网关转发到该地址，若本机 6620 已占用，先设置 `STACKLOOM_BACKEND_PORT` 选择空闲端口。Make 最多等待 150 秒确认健康，超时后应检查容器状态和日志。
+
+```sh
+curl -fsS "http://127.0.0.1:${STACKLOOM_BACKEND_PORT:-6620}/ready"
+curl -fsS "http://127.0.0.1:${STACKLOOM_BACKEND_PORT:-6620}/ready/config-watch"
+```
+
+确认「运行实例」中自动生成的实例为 `active`，已观测和已应用版本与目标发布一致。记录实例名，撤销令牌剩余名额，从部署目录移走短期令牌并再次执行 `make docker-up-backend`。容器重建后应复用原实例名，两个探针仍返回 200。重建后旧心跳可能在 30 秒内短暂显示身份冲突。
+
+后续更新保留档案和状态目录。每个副本使用独立状态目录，禁止克隆或共享。实例凭据过期或撤销后不会自动重新注册，按需在控制台开启自动续期。若集群、部署或机器入口与持久化身份不一致，先核对目标及原档案，不要清空状态目录重试。
 
 ## 日常启动与凭据
 
@@ -43,7 +73,7 @@ volumes:
 - 本机首次凭据有效期 720 小时。到期前从控制台“接入凭据”检查时间，点击“自动轮换”。monolith 在下一次心跳接收任务，生成新密钥，验证读取后更新凭据文件和公开 ID。中心确认新凭据心跳后撤销旧凭据。要求实例在线、身份唯一，Unix 运行账号可写私有凭据目录和 0600 的凭据文件。旧版 SDK 或只读挂载请先升级或按 Meridian 的 `docs/operations.md` 手动轮换。过期后用 `credential issue` 重新签发。不要把机器凭据、根密钥或口令放进 Git、镜像、日志或前端环境变量。
 - `.meridian/template.json` 仅保存部署参数与资源摘要。新增副本使用 Meridian 的 `deploy/bind.py`，传入该模板、单独目录、`--existing <集群ID>`、`--instance extra`、`--port 6623` 和 `--login developer`。不要复制已有凭据。新增本机副本默认监听回环地址，`--preserve-server` 只用于单机原端口交接。
 - 回退时先停止受管实例，确认备份仍适用于当前数据库和队列，恢复 `backend/config.yml` 后在 `backend/` 执行 `STACKLOOM_CONFIG_SOURCE=file cargo run --locked -p monolith`。显式回退不会自动改写中心发布记录。
-- Docker 业务副本按 Meridian 运维手册配置可达的 HTTPS 机器网关，用 `deploy/compose_slots.py` 生成独立挂载。原 `backend/compose.yml` 保留文件模式。本机绑定目录已从 Git 和 Docker 上下文排除。
+- 如需预签发独立档案，仍可按 Meridian 运维手册使用 `deploy/compose_slots.py` 生成专用 Compose。本机绑定目录已从 Git 和 Docker 上下文排除。
 
 ## 配置归属与发布
 

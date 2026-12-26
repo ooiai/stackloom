@@ -372,3 +372,33 @@ fn secret_policies_keep_nullable_and_minimum_length_rules() {
     assert_eq!(sms["min"], 1);
     assert_eq!(sms["nullable"], true);
 }
+
+#[test]
+fn binding_names_require_matching_deployment_scope_and_instance() {
+    let client: Bootstrap = serde_json::from_value(json!({
+        "deployment": "local-test", "endpoint": "http://localhost",
+        "instance": "local-1", "credential_file": "unused", "supported": [],
+        "scope": {"project":"1","environment":"2","application":"3","cluster":"4"}
+    }))
+    .unwrap();
+    let identity = json!({
+        "deployment": client.deployment, "scope": client.scope, "instance": client.instance,
+        "names": {"project":"example","environment":"dev","application":"api","cluster":"default"}
+    });
+    let read = |v: &Value| binding_names(&client, &serde_json::to_vec(v).unwrap());
+    assert_eq!(read(&identity).unwrap().project, "example");
+    assert!(binding_names(&client, b"invalid").is_none());
+    for field in [
+        "/deployment",
+        "/instance",
+        "/scope/project",
+        "/scope/environment",
+        "/scope/application",
+        "/scope/cluster",
+        "/names/project",
+    ] {
+        let mut other = identity.clone();
+        *other.pointer_mut(field).unwrap() = json!("invalid value");
+        assert!(read(&other).is_none(), "{field}");
+    }
+}

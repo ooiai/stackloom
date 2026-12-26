@@ -3860,6 +3860,7 @@ dependencies = [
  "lettre",
  "meridian-config-client",
  "neocrates",
+ "serde",
  "serde_json",
  "serde_yaml",
  "tokio",

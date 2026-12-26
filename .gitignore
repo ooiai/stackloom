@@ -75,5 +75,6 @@ spec/**
 .agents/skills/
 .aws/
 .superpowers/sdd/
+meridian.json
 meridian.secret
 instance-state/

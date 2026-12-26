@@ -6,7 +6,7 @@
 
 Merge `backend-config.example.yml` into each backend's selected runtime config. Keep the same Redis endpoint, `server.prefix`, `environment` and `cluster` across replicas. Give each server a stable `node_id` and each backend process on that server a distinct `instance_id`. Identifiers accept 1–64 ASCII letters, digits, dots, hyphens or underscores. No config means disabled; invalid identifiers disable only cluster monitoring and log a warning.
 
-Use the existing backend Compose config mount (`STACKLOOM_BACKEND_CONFIG`). No new metrics port or public endpoint is needed. Apply config changes through the normal reviewed backend rollout: restarting the business backend runs migrations and workers. Do not restart it merely to try these examples.
+For [Docker enrollment](../../backend/MERIDIAN.md#docker-生产部署与自动注册), publish the settings in the target Meridian cluster. When monitoring is enabled, the SDK supplies the enrolled instance ID. No new metrics port or public endpoint is needed. Apply config changes through the normal reviewed backend rollout: restarting the business backend runs migrations and workers. Do not restart it merely to try these examples.
 
 Each process reuses its existing collector and Redis pool. Reports start with a small jitter and run every 5 seconds after a successful report. Failure backs off up to 30 seconds. A report interrupted for 30 seconds is marked offline; snapshots expire after 60 seconds; directory entries remain up to 24 hours. The browser refreshes every 30 seconds, so visible detection includes that delay. A live reporter with an old collector sample is stale, not healthy.
 

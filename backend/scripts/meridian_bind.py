@@ -1,4 +1,4 @@
-"""One-time StackLoom import into a sibling Meridian local development center."""
+"""One-time import into a local Meridian development center."""
 
 import json
 import os
@@ -11,13 +11,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 BACKEND = Path(__file__).resolve().parents[1]
-CENTER = BACKEND.parents[1] / "meridian"
+CENTER = Path(os.environ.get("MERIDIAN_HOME", BACKEND.parents[1] / "meridian"))
+PROJECT = os.environ.get("MERIDIAN_PROJECT", BACKEND.parent.name)
 LOCAL = BACKEND / ".meridian"
 
 
 def verify(bundle):
     profile = json.loads((LOCAL / "local-1.json").read_text())
     client = profile["client"]
+    identity = json.loads((LOCAL / "local-1.identity").read_text())
     body = {k: client[k] for k in ("scope", "instance", "deployment", "supported")}
     body.update(run_id=uuid.uuid4().hex, build="import-check", status="starting")
     key = (LOCAL / "local-1.secret").read_text().strip()
@@ -39,7 +41,10 @@ def verify(bundle):
     finally:
         http.close()
     if not (
-        snapshot["scope"] == client["scope"]
+        identity["names"]["project"] == PROJECT
+        and identity["instance"] == client["instance"] == "local-1"
+        and identity["deployment"] == client["deployment"] == "local-test"
+        and identity["scope"] == snapshot["scope"] == client["scope"]
         and snapshot["deployment"] == "local-test"
         and snapshot["contract"] in client["supported"]
         and snapshot["sets"] == bundle["sets"]
@@ -59,6 +64,8 @@ def main():
         raise SystemExit(
             "Local binding already exists. Do not repeat the initial import."
         )
+    if not (CENTER / "deploy/binding_identity.py").is_file() or not (CENTER / ".lab/env").is_file():
+        raise SystemExit("Set MERIDIAN_HOME to the initialized Meridian checkout with binding identity support.")
     with tempfile.TemporaryDirectory(
         dir="/dev/shm" if Path("/dev/shm").is_dir() else None
     ) as tmp:
@@ -82,19 +89,19 @@ def main():
             raise SystemExit(
                 "This shortcut only imports local development connections."
             )
-        for port in (6621, 6622):
-            http = HTTPConnection("127.0.0.1", port, timeout=4)
-            try:
-                http.request("GET", "/ready")
-                if http.getresponse().status != 200:
-                    raise SystemExit(f"Meridian not ready on port {port}")
-            finally:
-                http.close()
+        http = HTTPConnection("127.0.0.1", 6622, timeout=4)
+        try:
+            http.request("GET", "/ready")
+            if http.getresponse().status != 200:
+                raise SystemExit("Meridian machine API not ready on port 6622")
+        finally:
+            http.close()
         subprocess.run(
             [
                 "sh",
                 "-ec",
-                '. .lab/env; test "$MERIDIAN_DEPLOYMENT" = local-test; exec "$@"',
+                '. .lab/env; test "$MERIDIAN_DEPLOYMENT" = local-test; '
+                '"$MERIDIAN_BIN" check; exec "$@"',
                 "meridian-bind",
                 sys.executable,
                 "deploy/bind.py",
@@ -103,7 +110,7 @@ def main():
                 "--login",
                 "developer",
                 "--project",
-                "stackloom",
+                PROJECT,
                 "--instance",
                 "local",
                 "--preserve-server",

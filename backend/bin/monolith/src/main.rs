@@ -24,12 +24,6 @@ async fn main() -> Result<ExitCode> {
             return Ok(ExitCode::FAILURE);
         }
     };
-    logger::init(config.log.clone());
-    if watch.is_some() {
-        tracing::info!("Connected to Meridian and validated initial configuration");
-    } else {
-        tracing::info!("Meridian connection skipped (file mode)");
-    }
     app::start(config, watch).await;
     Ok(ExitCode::SUCCESS)
 }
@@ -41,17 +35,24 @@ async fn load_config() -> Result<(EnvConfig, Option<Watch<EnvConfig>>)> {
         ".meridian/local-1.json",
     )
     .context("Meridian startup failed to select configuration source")?;
-    if let Some(profile) = profile {
+    let (cfg, watch) = if let Some(path) = &profile {
         let (cfg, watch) = meridian::config()
-            .load(&profile)
+            .load(path)
             .await
             .context("Meridian startup failed to connect or load initial configuration")?;
-        Ok((cfg, Some(watch)))
+        (cfg, Some(watch))
     } else {
         let cfg = loader::load_config::<EnvConfig>()
             .context("Meridian connection skipped (file mode): config.yml not found or invalid")?;
-        Ok((cfg, None))
+        (cfg, None)
+    };
+    logger::init(cfg.log.clone());
+    if let Some(path) = profile {
+        meridian::log_binding(&path);
+    } else {
+        tracing::info!("Meridian connection skipped (file mode)");
     }
+    Ok((cfg, watch))
 }
 
 #[cfg(test)]
