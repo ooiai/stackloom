@@ -56,6 +56,8 @@ make docker-up-backend
 
 ### 验收与重启
 
+在后端启动日志中查找 `Connected to Meridian and validated initial configuration`。核对机器入口、部署、项目、环境、应用、集群的名称与 ID，以及 SDK 分配的实例名。名称来自控制台下载时的 `meridian.json`，仅用于显示。旧档案没有名称或名称对应的部署、ID 不一致时，只记录对应 ID。需要刷新名称时，重新下载同一集群的 JSON，保留自定义路径、CA、覆盖项和原状态目录，重建容器即可，无需重新签发令牌。
+
 默认仅发布宿主机回环地址。网关转发到该地址，若本机 6620 已占用，先设置 `STACKLOOM_BACKEND_PORT` 选择空闲端口。Make 最多等待 150 秒确认健康，超时后应检查容器状态和日志。
 
 ```sh

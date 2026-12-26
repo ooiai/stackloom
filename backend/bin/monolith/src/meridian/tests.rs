@@ -385,9 +385,22 @@ fn binding_names_require_matching_deployment_scope_and_instance() {
         "deployment": client.deployment, "scope": client.scope, "instance": client.instance,
         "names": {"project":"example","environment":"dev","application":"api","cluster":"default"}
     });
-    let read = |v: &Value| binding_names(&client, &serde_json::to_vec(v).unwrap());
+    let profile = json!({"client":client,"deployment":{},"resources_sha256":"test"});
+    let resolve = |data: &[u8]| {
+        read_binding(Path::new("local.json"), |file| match file.to_str()? {
+            "local.json" => serde_json::to_vec(&profile).ok(),
+            "local.identity" => Some(data.to_vec()),
+            _ => panic!("unexpected file"),
+        })
+        .unwrap()
+        .1
+    };
+    let read = |v: &Value| resolve(&serde_json::to_vec(v).unwrap());
     assert_eq!(read(&identity).unwrap().project, "example");
-    assert!(binding_names(&client, b"invalid").is_none());
+    assert!(resolve(b"invalid").is_none());
+    let mut missing = identity.clone();
+    missing.as_object_mut().unwrap().remove("instance");
+    assert!(read(&missing).is_none());
     for field in [
         "/deployment",
         "/instance",
@@ -401,4 +414,60 @@ fn binding_names_require_matching_deployment_scope_and_instance() {
         *other.pointer_mut(field).unwrap() = json!("invalid value");
         assert!(read(&other).is_none(), "{field}");
     }
+}
+
+#[test]
+fn enrollment_log_uses_only_the_bound_instance() {
+    let scope = json!({"project":"1","environment":"2","application":"3","cluster":"4"});
+    let enrollment = json!({"enrollment":{
+        "endpoint":"https://config.example.test", "deployment":"production", "scope":scope,
+        "contract":{"version":"2","digest":"test"}, "state_dir":"/state", "token_file":"/token"
+    }});
+    let saved = json!({
+        "endpoint":"https://config.example.test", "deployment":"production", "scope":scope,
+        "instance":"node-example", "supported":[], "credential_file":"/state/client.secret"
+    });
+    let resolve = |doc: &Value, state: &Value| {
+        read_binding(Path::new("profile.json"), |path| match path.to_str()? {
+            "profile.json" => serde_json::to_vec(doc).ok(),
+            "/state/identity.json" => serde_json::to_vec(state).ok(),
+            _ => panic!("unexpected file"),
+        })
+    };
+    let (client, names) = resolve(&enrollment, &saved).unwrap();
+    assert_eq!(client.instance, "node-example");
+    assert_eq!(client.scope.project, "1");
+    assert!(names.is_none());
+    let mut profile = enrollment;
+    profile["enrollment"]["contract"]["display"] = json!({
+        "deployment":"production", "scope":scope,
+        "names":{"project":"example","environment":"prod","application":"api","cluster":"default"}
+    });
+    assert_eq!(
+        resolve(&profile, &saved).unwrap().1.unwrap().project,
+        "example"
+    );
+    for field in [
+        "deployment",
+        "scope/project",
+        "scope/cluster",
+        "names/project",
+    ] {
+        let mut other = profile.clone();
+        *other
+            .pointer_mut(&format!("/enrollment/contract/display/{field}"))
+            .unwrap() = json!("invalid value");
+        assert!(resolve(&other, &saved).unwrap().1.is_none(), "{field}");
+    }
+    for field in [
+        "/deployment",
+        "/endpoint",
+        "/scope/project",
+        "/scope/cluster",
+    ] {
+        let mut other = saved.clone();
+        *other.pointer_mut(field).unwrap() = json!("other");
+        assert!(resolve(&profile, &other).is_none(), "{field}");
+    }
+    assert!(resolve(&profile, &Value::Null).is_none());
 }
