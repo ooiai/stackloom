@@ -14,13 +14,13 @@ export function navigateH5Session(href: string) {
   if (typeof window !== "undefined") window.location.replace(safeHref)
 }
 
-function redirectToSignin() {
-  if (typeof window === "undefined") return
+export function redirectToSignin() {
+  if (typeof window === "undefined" || window.location.pathname === "/signin") return
   const returnTo = resolveReturnTo(
     `${window.location.pathname}${window.location.search}${window.location.hash}`,
   )
-  // The signin URL is constructed here; only returnTo is user-controlled.
-  const href = `/signin?returnTo=${encodeURIComponent(returnTo)}`
+  const search = h5Session.signinSearch(returnTo).toString()
+  const href = search ? `/signin?${search}` : "/signin"
   if (navigate) void navigate(href)
   else window.location.replace(href)
 }

@@ -7,7 +7,7 @@ import { useMutation } from "@tanstack/react-query"
 import type { VerifyParam } from "rc-slider-captcha"
 import { useRouter } from "@/shared/routing/navigation"
 import { useSearchParams } from "@/shared/routing/navigation"
-import { sanitizeReturnTo } from "@/shared/routing/return-to"
+import { rememberOAuthReturnTo, sanitizeReturnTo } from "@/shared/routing/return-to"
 import { toast } from "sonner"
 
 import { webSession } from "@/shared/api/http/session"
@@ -42,7 +42,9 @@ import {
 export function useSigninController() {
   const { t } = useI18n()
   const router = useRouter()
-  const returnTo = useSearchParams().get("returnTo")
+  const search = useSearchParams()
+  const returnTo = search.get("returnTo")
+  const resume = search.get("resume")
   const [values, setValues] = useState<SigninFormValues>(DEFAULT_SIGNIN_VALUES)
   const [errors, setErrors] = useState<SigninFormErrors>({})
   const [showSlider, setShowSlider] = useState(false)
@@ -316,27 +318,25 @@ export function useSigninController() {
         tenant_id: tenant.tenant_id,
       })
 
-      webSession.set(data)
+      const safeReturnTo = sanitizeReturnTo(resume ? webSession.takeReturnTo(resume, tenant) : returnTo)
+      webSession.set(data, tenant)
       toast.success(t("auth.signin.toast.success"))
-
-      // If the user arrived via a returnTo link (e.g. from the join invite page),
-      // redirect there; otherwise fall back to the default dashboard route.
-      const safeReturnTo = sanitizeReturnTo(returnTo)
       router.replace(safeReturnTo ?? resolveSigninRoute(tenant))
     },
-    [accountSigninMutation, captchaFormData, router, returnTo, t]
+    [accountSigninMutation, captchaFormData, router, resume, returnTo, t]
   )
 
   const handleOAuthLogin = useCallback(
     async (provider: string) => {
       try {
         const data = await oauthProviderApi.providerLogin(provider)
+        rememberOAuthReturnTo(data.redirect_url, returnTo, resume)
         window.location.href = data.redirect_url
       } catch {
         toast.error(t("auth.signin.oauth.loginError"))
       }
     },
-    [t]
+    [resume, returnTo, t]
   )
 
   return {

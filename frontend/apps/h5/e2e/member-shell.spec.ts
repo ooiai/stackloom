@@ -432,20 +432,57 @@ test("shows a recoverable notification error state", async ({ page }) => {
   await expect(page.getByRole("button", { name: "重试" })).toBeVisible()
 })
 
-test("changes theme and locale through the real providers, then logs out without changing Web storage", async ({
-  page,
-}) => {
+async function prepareAccountLogin(
+  page: Page,
+  change: { user_id?: string; tenant_id?: string } = {},
+) {
+  await page.route("**/apiv1/sys/captcha/slider/config", (route) =>
+    fulfillEncrypted(route, { enabled: false }),
+  )
+  await page.route("**/apiv1/auth/signin/tenants", (route) =>
+    fulfillEncrypted(route, [
+      {
+        ...PROFILE,
+        user_id: PROFILE.id,
+        ...change,
+        membership_id: "member-1",
+        status: 1,
+        role_names: [],
+      },
+    ]),
+  )
+  await page.route("**/apiv1/auth/signin/account", (route) =>
+    fulfillEncrypted(route, {
+      access_token: "h5-e2e-access",
+      refresh_token: "h5-e2e-refresh",
+      expires_at: 900000,
+      refresh_expires_at: 7200000,
+    }),
+  )
   await mockMemberApis(page)
   await page.route("**/apiv1/auth/signin/logout", (route) =>
     fulfillMemberEncrypted(route, null),
   )
   await seedH5Session(page)
+}
+
+async function signInAgain(page: Page) {
+  await page.locator("#h5-signin-account").fill(PROFILE.username)
+  await page.locator("#h5-signin-password").fill("fixture-password")
+  await page.locator('button[type="submit"]').click()
+  await page.getByRole("dialog").getByRole("button", { name: /^(登录|Sign in)$/ }).click()
+}
+
+test("changes theme and locale through the real providers, then logs out without changing Web storage", async ({
+  page,
+}) => {
+  await prepareAccountLogin(page)
   const webStorageKey = md5Encode(`${webProfile.storageNamespace}:token`)
   await page.evaluate(
     ({ key }) => window.localStorage.setItem(key, "web-session-sentinel"),
     { key: webStorageKey },
   )
-  await page.goto("/account")
+  await page.goto("/account?tab=settings#theme")
 
   await page.getByRole("switch", { name: "深色模式" }).click()
   await expect(page.locator("html")).toHaveClass(/dark/)
@@ -461,7 +498,8 @@ test("changes theme and locale through the real providers, then logs out without
   await expect(page).toHaveURL(/\/signin(?:\?|$)/)
   const logoutUrl = new URL(page.url())
   expect(logoutUrl.pathname).toBe("/signin")
-  expect(logoutUrl.searchParams.get("returnTo")).toBe("/")
+  expect(logoutUrl.searchParams.has("returnTo")).toBe(false)
+  expect(logoutUrl.searchParams.get("resume")).toBeTruthy()
   const storage = await page.evaluate(
     ({ h5Key, webKey }) => ({
       h5: window.localStorage.getItem(h5Key),
@@ -474,4 +512,21 @@ test("changes theme and locale through the real providers, then logs out without
   )
   expect(storage.h5).toBeNull()
   expect(storage.web).toBe("web-session-sentinel")
+
+  await signInAgain(page)
+  await expect(page).toHaveURL("/account?tab=settings#theme")
+  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible()
 })
+
+for (const field of ["user_id", "tenant_id"] as const) {
+  test(`changing ${field} after logout returns to the H5 home page`, async ({ page }) => {
+    await prepareAccountLogin(page, { [field]: "other" })
+    await page.goto("/account?tab=settings#theme")
+    await expect(page.getByText(PROFILE.tenant_name, { exact: true }).first()).toBeVisible()
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await expect(page).toHaveURL(/\/signin\?resume=/)
+    await page.reload()
+    await signInAgain(page)
+    await expect(page).toHaveURL("/")
+  })
+}

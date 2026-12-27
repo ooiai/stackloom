@@ -10,10 +10,12 @@ import type { AuthTokenResult } from "./contracts.ts"
 const LEGACY_WEB_TOKEN_KEY = "token"
 const WEB_STORAGE_NAMESPACE = STACKLOOM_WEB_AUTH_PROFILE.storageNamespace
 
+type StoredToken = AuthTokenResult & { returnIdentity?: string }
+
 type TokenReadResult =
   | { status: "missing" }
   | { status: "invalid" }
-  | { status: "valid"; token: AuthTokenResult }
+  | { status: "valid"; token: StoredToken }
 
 function isAuthTokenResult(value: unknown): value is AuthTokenResult {
   if (typeof value !== "object" || value === null) return false
@@ -44,8 +46,8 @@ function readToken(key: string): TokenReadResult {
 
 export interface TokenStore {
   readonly key: string
-  get(): AuthTokenResult | null
-  set(token: AuthTokenResult): void
+  get(): StoredToken | null
+  set(token: StoredToken): void
   clear(): void
 }
 
@@ -54,7 +56,7 @@ export function createBrowserTokenStore(
 ): TokenStore {
   const key = `${profile.storageNamespace}:token`
 
-  const set = (token: AuthTokenResult) => {
+  const set = (token: StoredToken) => {
     setStorageItem(key, JSON.stringify(token), token.refresh_expires_at)
   }
 

@@ -20,7 +20,7 @@ import {
 import { useI18n } from "@ooiai/stackloom-i18n"
 import { resolveReturnTo } from "@/shared/routing/return-to"
 
-export function useSigninController({ returnTo }: { returnTo: string }) {
+export function useSigninController({ returnTo, resume }: { returnTo: string; resume?: string }) {
   const { t } = useI18n()
   const [values, setValues] = useState<SigninFormValues>(DEFAULT_SIGNIN_VALUES)
   const [errors, setErrors] = useState<SigninFormErrors>({})
@@ -135,8 +135,9 @@ export function useSigninController({ returnTo }: { returnTo: string }) {
         const token = await accountSignin.mutateAsync(
           buildAccountSigninPayload(queryPayload, membership),
         )
-        h5Session.set(token)
-        void navigateH5Session(resolveReturnTo(returnTo))
+        const path = resume ? h5Session.takeReturnTo(resume, membership) : returnTo
+        h5Session.set(token, membership)
+        void navigateH5Session(resolveReturnTo(path))
       } catch (error) {
         setRequestError(
           error instanceof Error && /inactive membership/.test(error.message)
@@ -145,7 +146,7 @@ export function useSigninController({ returnTo }: { returnTo: string }) {
         )
       }
     },
-    [accountSignin, queryPayload, returnTo, t],
+    [accountSignin, queryPayload, resume, returnTo, t],
   )
 
   return {

@@ -18,7 +18,7 @@ test("public links keep the document alive and unknown routes retain providers",
   })
   await signin.click()
   await expect(page).toHaveURL(/\/signin$/)
-  await expect(page.locator('input[type="password"]')).toBeVisible()
+  await expect(page.locator('#form-signin-password[type="password"]')).toBeVisible()
   expect(
     await page.evaluate(() => Reflect.get(window, "navigationMarker")),
   ).toBe("alive")

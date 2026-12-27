@@ -9,13 +9,13 @@ test("unauthenticated notifications navigation redirects to signin with a safe r
 }) => {
   await page.addInitScript(() => window.localStorage.clear())
 
-  await page.goto("/notifications?filter=unread")
+  await page.goto("/notifications?filter=unread#latest")
 
   await expect(page).toHaveURL(/\/signin\?/)
   const currentUrl = new URL(page.url())
   expect(currentUrl.pathname).toBe("/signin")
   expect(currentUrl.searchParams.get("returnTo")).toBe(
-    "/notifications?filter=unread",
+    "/notifications?filter=unread#latest",
   )
   expect(page.viewportSize()).toEqual({ width: 390, height: 844 })
 })

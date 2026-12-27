@@ -36,7 +36,7 @@ function withWindow<T>(callback: (storage: MemoryStorage) => T) {
   const storage = new MemoryStorage()
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: { localStorage: storage },
+    value: { localStorage: storage, sessionStorage: new MemoryStorage() },
   })
 
   try {
@@ -207,5 +207,44 @@ test("Web clear removes legacy storage while H5 clear leaves it untouched", () =
     assert.equal(getStorageItem("token"), null)
     assert.equal(webStore.get(), null)
     assert.deepEqual(h5Store.get(), h5Token)
+  })
+})
+
+test("resume is tab-local, client-specific and consumed even on an identity mismatch", () => {
+  withWindow(() => {
+    const identity = { user_id: "001", tenant_id: "t1" }
+    const path = "/account?tab=me#settings"
+    const session = createSessionStore(STACKLOOM_WEB_AUTH_PROFILE)
+    const h5 = createSessionStore(STACKLOOM_H5_AUTH_PROFILE)
+    assert.equal(session.signinSearch(path).get("returnTo"), path)
+    session.set(webToken, identity)
+    session.refresh({ ...webToken, access_token: "new" }, session.getVersion())
+    const reloaded = createSessionStore(STACKLOOM_WEB_AUTH_PROFILE)
+    reloaded.clear()
+    const query = reloaded.signinSearch(path)
+    const resume = query.get("resume")!
+    assert.ok(resume)
+    assert.equal(query.has("returnTo"), false)
+    assert.equal(h5.takeReturnTo(resume, identity), null)
+    assert.equal(session.takeReturnTo("invalid", identity), null)
+    assert.equal(session.takeReturnTo(resume, identity), path)
+    assert.equal(session.takeReturnTo(resume, identity), null)
+
+    for (const change of [{ user_id: "1" }, { tenant_id: "t2" }]) {
+      const next = reloaded.signinSearch(path).get("resume")!
+      assert.equal(session.takeReturnTo(next, { ...identity, ...change }), null)
+      assert.equal(session.takeReturnTo(next, identity), null)
+    }
+  })
+})
+
+test("missing identity or a stale profile cannot make logout an anonymous deep link", () => {
+  withWindow(() => {
+    const session = createSessionStore(STACKLOOM_WEB_AUTH_PROFILE)
+    const version = session.getVersion()
+    session.set(webToken)
+    session.rememberProfile({ id: "previous", tenant_id: "old" }, version)
+    session.clear()
+    assert.equal(session.signinSearch("/users").toString(), "")
   })
 })

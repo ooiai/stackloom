@@ -1,6 +1,6 @@
 "use client"
 
-import { navigateTo } from "@/shared/routing/navigation-runtime"
+import { redirectToSigninWithCurrentPath } from "@/shared/routing/return-to"
 import { useState } from "react"
 
 import {
@@ -66,7 +66,7 @@ export function NavUser({
     } finally {
       if (webSession.getVersion() === version) {
         webSession.clear()
-        void navigateTo(ROUTER_ENUM.SIGNIN, true)
+        redirectToSigninWithCurrentPath()
       }
     }
   }

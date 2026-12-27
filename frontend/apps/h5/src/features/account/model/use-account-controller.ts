@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { useI18n } from "@ooiai/stackloom-i18n"
 import { useTheme } from "@ooiai/stackloom-ui/providers/theme-provider"
 
-import { h5AuthApi, h5Session, navigateH5Session } from "@/entities/session"
+import { h5AuthApi, h5Session, redirectToSignin } from "@/entities/session"
 
 import { h5AccountApi } from "../api/account.api"
 import { executeH5Logout } from "../lib/account.helpers"
@@ -12,7 +12,12 @@ export function useAccountController() {
   const { theme, setTheme } = useTheme()
   const profileQuery = useQuery({
     queryKey: ["shared", "profile"],
-    queryFn: h5AccountApi.getProfile,
+    queryFn: async () => {
+      const version = h5Session.getVersion()
+      const profile = await h5AccountApi.getProfile()
+      h5Session.rememberProfile(profile, version)
+      return profile
+    },
   })
   const logoutMutation = useMutation({
     mutationFn: () => {
@@ -20,7 +25,7 @@ export function useAccountController() {
       return executeH5Logout({
         logoutRemote: h5AuthApi.logout,
         clearSession: () => h5Session.clear(),
-        navigateToSignin: () => { void navigateH5Session("/signin") },
+        navigateToSignin: redirectToSignin,
         isCurrentSession: () => h5Session.getVersion() === version,
       })
     },

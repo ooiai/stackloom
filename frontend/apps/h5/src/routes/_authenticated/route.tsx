@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authenticated")({
     if (typeof window === "undefined") return
 
     const signinRedirect = resolveProtectedRoute({
-      currentHref: `${location.pathname}${location.searchStr}${location.hash}`,
+      currentHref: location.href,
       hasSession: hasH5Session(),
     })
     if (signinRedirect) throw redirect(signinRedirect)

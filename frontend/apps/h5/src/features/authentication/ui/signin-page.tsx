@@ -4,8 +4,8 @@ import { useSigninController } from "../model/use-signin-controller"
 import { SigninPageView } from "./signin-page-view"
 import { SigninTenantDialog } from "./signin-tenant-dialog"
 
-export function SigninPage({ returnTo }: { returnTo: string }) {
-  const { dialog, view } = useSigninController({ returnTo })
+export function SigninPage({ returnTo, resume }: { returnTo: string; resume?: string }) {
+  const { dialog, view } = useSigninController({ returnTo, resume })
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,

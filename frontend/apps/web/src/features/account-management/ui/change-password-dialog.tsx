@@ -1,6 +1,6 @@
 "use client"
 
-import { navigateTo } from "@/shared/routing/navigation-runtime"
+import { redirectToSigninWithCurrentPath } from "@/shared/routing/return-to"
 import { useMemo, useState } from "react"
 
 import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
@@ -14,7 +14,6 @@ import { Input } from "@ooiai/stackloom-ui/components/ui/input"
 import { Spinner } from "@ooiai/stackloom-ui/components/ui/spinner"
 import { webSession } from "@/shared/api/http/session"
 import CryptUtil from "@/shared/lib/crypto/crypt"
-import { ROUTER_ENUM } from "@/shared/config/enums"
 import { useI18n } from "@/shared/i18n/provider"
 import { createPasswordStrengthLabels } from "@/shared/i18n/password-strength"
 import { accountManagementApi } from "@/features/account-management/api/account-management.api"
@@ -48,7 +47,7 @@ export function ChangePasswordDialog({
     onSuccess: () => {
       toast.success(t("account.passwordDialog.success"))
       webSession.clear()
-      void navigateTo(ROUTER_ENUM.SIGNIN, true)
+      redirectToSigninWithCurrentPath()
     },
   })
 

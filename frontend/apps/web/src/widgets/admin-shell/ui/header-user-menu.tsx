@@ -1,6 +1,6 @@
 "use client"
 
-import { navigateTo } from "@/shared/routing/navigation-runtime"
+import { redirectToSigninWithCurrentPath } from "@/shared/routing/return-to"
 import { useCallback, useMemo, useState } from "react"
 
 import { IconLogout, IconSettings } from "@tabler/icons-react"
@@ -15,7 +15,6 @@ import {
 } from "@ooiai/stackloom-ui/components/ui/dropdown-menu"
 import { AccountSettingsDialog } from "@/features/account-management"
 import { resolveAwsObjectUrl } from "@/shared/api/object-storage/object-ref"
-import { ROUTER_ENUM } from "@/shared/config/enums"
 import { webSession } from "@/shared/api/http/session"
 import { cn } from "@ooiai/stackloom-ui/lib/cn"
 import { useI18n } from "@/shared/i18n/provider"
@@ -58,7 +57,7 @@ export function HeaderUserMenu({
     } finally {
       if (webSession.getVersion() === version) {
         webSession.clear()
-        void navigateTo(ROUTER_ENUM.SIGNIN, true)
+        redirectToSigninWithCurrentPath()
       }
     }
   }, [])

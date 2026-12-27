@@ -1,9 +1,8 @@
 "use client"
 
 import { ReactNode, useEffect } from "react"
-import { useNavigate } from "@tanstack/react-router"
+import { redirectToSigninWithCurrentPath } from "@/shared/routing/return-to"
 import { useAuthVerification } from "../model/use-auth-verification"
-import { ROUTER_ENUM } from "@/shared/config/enums"
 
 interface ProtectedPageWrapperProps {
   children: ReactNode
@@ -39,7 +38,6 @@ export function ProtectedPageWrapper({
   loadingComponent,
   onUnauthorized,
 }: ProtectedPageWrapperProps) {
-  const navigate = useNavigate()
   const { isLoading, isAuthenticated } = useAuthVerification()
 
   useEffect(() => {
@@ -47,10 +45,10 @@ export function ProtectedPageWrapper({
       if (onUnauthorized) {
         onUnauthorized()
       } else {
-        void navigate({ to: ROUTER_ENUM.SIGNIN, search: {}, replace: true })
+        redirectToSigninWithCurrentPath()
       }
     }
-  }, [isLoading, isAuthenticated, navigate, onUnauthorized])
+  }, [isLoading, isAuthenticated, onUnauthorized])
 
   // While loading, show loading component or nothing (let loading.tsx handle it)
   if (isLoading) {
