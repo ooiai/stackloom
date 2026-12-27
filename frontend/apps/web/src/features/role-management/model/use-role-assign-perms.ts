@@ -72,7 +72,7 @@ export function useRoleAssignPerms() {
       isSaving: assignMutation.isPending,
       onOpen: openAssignPerms,
       onClose: closeAssignPerms,
-      onSave: (permIds: string[]) => assignMutation.mutateAsync(permIds),
+      onSave: assignMutation.mutate,
     },
   }
 }

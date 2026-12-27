@@ -27,6 +27,7 @@ pub const AUTH_RECOVERY_CODE_INVALID: &str = "errors.biz.auth.recoveryCodeInvali
 pub const USER_USERNAME_EXISTS: &str = "errors.biz.users.usernameExists";
 pub const USER_EMAIL_EXISTS: &str = "errors.biz.users.emailExists";
 pub const USER_PHONE_EXISTS: &str = "errors.biz.users.phoneExists";
+pub const USER_TENANT_JOIN_REQUIRED: &str = "errors.biz.users.tenantJoinRequired";
 
 // 413xxx: menus
 pub const MENU_CODE_EXISTS: &str = "errors.biz.menus.codeExists";

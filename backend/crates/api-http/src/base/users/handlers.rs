@@ -304,7 +304,8 @@ pub async fn get_roles(
 /// Atomically replace a user's role bindings within the current tenant.
 ///
 /// All submitted `role_ids` are validated against the set of roles that are
-/// visible to the current tenant before any write is performed.
+/// visible to the current tenant before any write is performed. A first grant
+/// also joins an account with no membership history to this tenant.
 ///
 /// # Arguments
 /// * `state`          - The base HTTP state.
@@ -332,7 +333,6 @@ pub async fn assign_roles(
 
     // Deduplicate submitted role IDs.
     let mut role_ids = req.role_ids.clone();
-    role_ids.dedup();
     role_ids.sort_unstable();
     role_ids.dedup();
 
@@ -353,29 +353,9 @@ pub async fn assign_roles(
         }
     }
 
-    // Find the user's membership in this tenant.
-    let membership = state
-        .user_tenant_service
-        .find_by_user_and_tenant(req.user_id, auth_user.tid)
-        .await?
-        .ok_or_else(|| {
-            AppError::not_found_here(format!(
-                "user {} has no membership in tenant {}",
-                req.user_id, auth_user.tid
-            ))
-        })?;
-
-    // Capture before-state for audit log.
-    let before_bindings = state
+    let before_role_ids = state
         .user_tenant_role_service
-        .list_by_membership(membership.id)
-        .await?;
-    let before_role_ids: Vec<i64> = before_bindings.iter().map(|b| b.role_id).collect();
-
-    // Atomically replace the bindings.
-    state
-        .user_tenant_role_service
-        .replace_by_membership(membership.id, &role_ids)
+        .replace_for_user(req.user_id, auth_user.tid, auth_user.uid, &role_ids)
         .await?;
     if let Err(err) = state
         .shared_context_service

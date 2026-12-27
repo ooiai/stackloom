@@ -326,7 +326,7 @@ export function useRolesController() {
   )
 
   const saveAssignMenus = useCallback(
-    async (menuIds: string[]) => {
+    (menuIds: string[]) => {
       if (
         !guardPerm(ROLE_ACTION_PERMS.assignMenus, {
           source: "roles.assignMenus.save",
@@ -335,7 +335,7 @@ export function useRolesController() {
         return
       }
 
-      await rawAssignMenusDialog.onSave(menuIds)
+      rawAssignMenusDialog.onSave(menuIds)
     },
     [guardPerm, rawAssignMenusDialog]
   )
@@ -356,7 +356,7 @@ export function useRolesController() {
   )
 
   const saveAssignPerms = useCallback(
-    async (permIds: string[]) => {
+    (permIds: string[]) => {
       if (
         !guardPerm(ROLE_ACTION_PERMS.assignPerms, {
           source: "roles.assignPerms.save",
@@ -365,7 +365,7 @@ export function useRolesController() {
         return
       }
 
-      await rawAssignPermsDialog.onSave(permIds)
+      rawAssignPermsDialog.onSave(permIds)
     },
     [guardPerm, rawAssignPermsDialog]
   )

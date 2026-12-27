@@ -53,7 +53,7 @@ interface RoleAssignMenusDialogProps {
   isLoading: boolean
   isSaving: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (ids: string[]) => Promise<void>
+  onSave: (ids: string[]) => void
 }
 
 export function RoleAssignMenusDialog({
@@ -97,7 +97,7 @@ interface RoleAssignMenusDialogContentProps {
   assignedIds: string[]
   isLoading: boolean
   isSaving: boolean
-  onSave: (ids: string[]) => Promise<void>
+  onSave: (ids: string[]) => void
 }
 
 function RoleAssignMenusDialogContent({
@@ -113,10 +113,6 @@ function RoleAssignMenusDialogContent({
   const [selectedIds, setSelectedIds] = useState(
     () => getTreeChecks(menus, new Set(assignedIds)).checked
   )
-
-  const handleSave = async () => {
-    await onSave(Array.from(selectedIds))
-  }
 
   return (
     <>
@@ -169,7 +165,7 @@ function RoleAssignMenusDialogContent({
         <Button
           type="button"
           disabled={isLoading || isSaving}
-          onClick={() => void handleSave()}
+          onClick={() => onSave(Array.from(selectedIds))}
         >
           {isSaving ? <Spinner className="size-4" /> : null}
           {t("common.actions.save")}

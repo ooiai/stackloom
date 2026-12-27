@@ -49,6 +49,7 @@
     "users": {
       "usernameExists": "This username is already taken. Please choose a different one.",
       "emailExists": "This email is already registered. Please use a different one or sign in.",
+      "tenantJoinRequired": "Ask this user to join the current tenant before assigning roles.",
       "phoneExists": "This phone number is already registered. Please use a different one or sign in."
     },
     "menus": {

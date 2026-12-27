@@ -293,7 +293,7 @@ export function useUsersController() {
   )
 
   const saveAssignRoles = useCallback(
-    async (roleIds: string[]) => {
+    (roleIds: string[]) => {
       if (
         !guardPerm(USER_ACTION_PERMS.assignRoles, {
           source: "users.assignRoles.save",
@@ -302,7 +302,7 @@ export function useUsersController() {
         return
       }
 
-      await rawAssignRolesDialog.onSave(roleIds)
+      rawAssignRolesDialog.onSave(roleIds)
     },
     [guardPerm, rawAssignRolesDialog]
   )

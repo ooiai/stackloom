@@ -102,9 +102,15 @@ where
         self.repository.list_by_membership(user_tenant_id).await
     }
 
-    async fn replace_by_membership(&self, user_tenant_id: i64, role_ids: &[i64]) -> AppResult<()> {
+    async fn replace_for_user(
+        &self,
+        user_id: i64,
+        tenant_id: i64,
+        operator_id: i64,
+        role_ids: &[i64],
+    ) -> AppResult<Vec<i64>> {
         self.repository
-            .replace_by_membership(user_tenant_id, role_ids)
+            .replace_for_user(user_id, tenant_id, operator_id, role_ids)
             .await
     }
 }

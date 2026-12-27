@@ -73,7 +73,7 @@ interface UserAssignRolesDialogProps {
   isLoading: boolean
   isSaving: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (roleIds: string[]) => Promise<void>
+  onSave: (roleIds: string[]) => void
 }
 
 export function UserAssignRolesDialog({
@@ -114,7 +114,7 @@ interface UserAssignRolesDialogContentProps {
   roles: UserRoleItemData[]
   isLoading: boolean
   isSaving: boolean
-  onSave: (roleIds: string[]) => Promise<void>
+  onSave: (roleIds: string[]) => void
 }
 
 function UserAssignRolesDialogContent({
@@ -149,10 +149,6 @@ function UserAssignRolesDialogContent({
   const [selectedIds, setSelectedIds] = useState(
     () => new Set(roles.filter((role) => role.is_assigned).map((role) => role.id))
   )
-
-  const handleSave = async () => {
-    await onSave(Array.from(selectedIds))
-  }
 
   return (
     <>
@@ -218,7 +214,7 @@ function UserAssignRolesDialogContent({
         <Button
           type="button"
           disabled={isLoading || isSaving}
-          onClick={() => void handleSave()}
+          onClick={() => onSave(Array.from(selectedIds))}
         >
           {isSaving ? <Spinner className="size-4" /> : null}
           {t("common.actions.save")}

@@ -49,6 +49,7 @@
     "users": {
       "usernameExists": "该用户名已被使用，请更换后重试",
       "emailExists": "该邮箱已被注册，请更换或直接登录",
+      "tenantJoinRequired": "请先让该用户通过加入流程成为当前租户的成员，再分配角色。",
       "phoneExists": "该手机号已被注册，请更换或直接登录"
     },
     "menus": {

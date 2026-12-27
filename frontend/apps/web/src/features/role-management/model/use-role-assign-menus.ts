@@ -72,7 +72,7 @@ export function useRoleAssignMenus() {
       isSaving: assignMutation.isPending,
       onOpen: openAssignMenus,
       onClose: closeAssignMenus,
-      onSave: (menuIds: string[]) => assignMutation.mutateAsync(menuIds),
+      onSave: assignMutation.mutate,
     },
   }
 }

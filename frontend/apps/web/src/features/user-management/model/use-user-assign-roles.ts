@@ -61,7 +61,7 @@ export function useUserAssignRoles() {
       isSaving: assignMutation.isPending,
       onOpen: openAssignRoles,
       onClose: closeAssignRoles,
-      onSave: (roleIds: string[]) => assignMutation.mutateAsync(roleIds),
+      onSave: assignMutation.mutate,
     },
   }
 }

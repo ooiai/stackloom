@@ -53,7 +53,7 @@ interface RoleAssignPermsDialogProps {
   isLoading: boolean
   isSaving: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (ids: string[]) => Promise<void>
+  onSave: (ids: string[]) => void
 }
 
 export function RoleAssignPermsDialog({
@@ -97,7 +97,7 @@ interface RoleAssignPermsDialogContentProps {
   assignedIds: string[]
   isLoading: boolean
   isSaving: boolean
-  onSave: (ids: string[]) => Promise<void>
+  onSave: (ids: string[]) => void
 }
 
 function RoleAssignPermsDialogContent({
@@ -113,10 +113,6 @@ function RoleAssignPermsDialogContent({
   const [selectedIds, setSelectedIds] = useState(
     () => getTreeChecks(perms, new Set(assignedIds)).checked
   )
-
-  const handleSave = async () => {
-    await onSave(Array.from(selectedIds))
-  }
 
   return (
     <>
@@ -168,7 +164,7 @@ function RoleAssignPermsDialogContent({
         <Button
           type="button"
           disabled={isLoading || isSaving}
-          onClick={() => void handleSave()}
+          onClick={() => onSave(Array.from(selectedIds))}
         >
           {isSaving ? <Spinner className="size-4" /> : null}
           {t("common.actions.save")}

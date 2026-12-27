@@ -67,17 +67,14 @@ pub trait UserTenantRoleRepository: Send + Sync {
     /// * `AppResult<Vec<UserTenantRole>>` - All active role bindings for the membership
     async fn list_by_membership(&self, user_tenant_id: i64) -> AppResult<Vec<UserTenantRole>>;
 
-    /// Atomically replace all role bindings for a membership with a new set.
-    ///
-    /// Executes a `DELETE … WHERE user_tenant_id = ?` followed by a bulk
-    /// `INSERT` inside a single database transaction.  Passing an empty
-    /// `role_ids` slice clears all bindings.
-    ///
-    /// # Arguments
-    /// * `user_tenant_id` - The membership ID whose bindings to replace
-    /// * `role_ids` - The complete new set of role IDs to assign
-    ///
-    /// # Returns
-    /// * `AppResult<()>` - `Ok(())` on success
-    async fn replace_by_membership(&self, user_tenant_id: i64, role_ids: &[i64]) -> AppResult<()>;
+    /// Replace the user's roles within the authenticated tenant and return the
+    /// previous role IDs for auditing. Only a nonempty first grant to an account
+    /// without any membership history can create a membership.
+    async fn replace_for_user(
+        &self,
+        user_id: i64,
+        tenant_id: i64,
+        operator_id: i64,
+        role_ids: &[i64],
+    ) -> AppResult<Vec<i64>>;
 }

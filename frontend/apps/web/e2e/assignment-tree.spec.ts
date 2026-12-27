@@ -51,6 +51,9 @@ for (const [kind, action, key] of [
     const extra = users ? ["8", "9", "10"] : []
     let assigned = ["7", ...extra]
     const saves: string[][] = []
+    const pageErrors: string[] = []
+    page.on("pageerror", (error) => pageErrors.push(error.message))
+    let rejectNextSave = true
     await page.route("**/apiv1/**", async (route) => {
       const request = route.request()
       const path = new URL(request.url()).pathname
@@ -91,6 +94,17 @@ for (const [kind, action, key] of [
           string,
           string[]
         >
+        if (rejectNextSave) {
+          rejectNextSave = false
+          const error = users
+            ? { code: 400007, error_key: "errors.biz.users.tenantJoinRequired" }
+            : { code: 400005 }
+          return route.fulfill({
+            status: 409,
+            contentType: "application/octet-stream",
+            body: Buffer.from(encryptRequestData(error, "assignment-fixture")),
+          })
+        }
         assigned = body[key]
         saves.push([...assigned].sort())
         data = {}
@@ -176,7 +190,17 @@ for (const [kind, action, key] of [
     await box("First").click()
     await state("Branch", "mixed")
     await state("Root", "mixed")
+    await dialog.getByRole("button", { name: "保存" }).click()
+    await expect(
+      page.getByText(
+        users
+          ? "请先让该用户通过加入流程成为当前租户的成员，再分配角色。"
+          : "请求冲突，请检查当前资源状态后重试"
+      )
+    ).toBeVisible()
+    await state("First", "true")
     await save(["4"])
+    expect(pageErrors).toEqual([])
 
     await open()
     await state("Root", "mixed")
