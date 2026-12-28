@@ -97,5 +97,7 @@ pub struct UserRoleItemResp {
 /// Response for `get_roles`.
 #[derive(Debug, Clone, Serialize)]
 pub struct UserRolesResp {
+    pub membership_status: Option<i16>,
+    pub can_select_tenant: bool,
     pub items: Vec<UserRoleItemResp>,
 }

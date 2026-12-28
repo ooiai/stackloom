@@ -1,15 +1,28 @@
 "use client"
 
+import type { RoleTenant } from "../model/use-user-assign-roles"
+import { RoleTenantPicker } from "./role-tenant-picker"
 import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { useMemo, useState } from "react"
 
-import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
+import {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogPopup,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from "@ooiai/stackloom-ui/components/topui/dialog"
 import { ShieldIcon } from "lucide-react"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { Spinner } from "@ooiai/stackloom-ui/components/ui/spinner"
 import { AssignmentTree } from "@/shared/ui/assignment-tree"
 import { useI18n } from "@/shared/i18n/provider"
-import type { UserRoleItemData, UserData } from "@/features/user-management/api/user.contracts"
+import type {
+  UserRoleItemData,
+  UserData,
+} from "@/features/user-management/api/user.contracts"
 
 interface UserRoleTreeNode extends UserRoleItemData {
   children: UserRoleTreeNode[]
@@ -69,68 +82,55 @@ function buildDialogResetKey(
 interface UserAssignRolesDialogProps {
   open: boolean
   user: UserData | null
+  tenant: RoleTenant | null
+  onTenantChange?: (tenant: RoleTenant) => void
+  needsMembership: boolean
+  membershipStatus?: number | null
+  crossTenant: boolean
   roles: UserRoleItemData[]
   isLoading: boolean
+  loadFailed: boolean
   isSaving: boolean
   onOpenChange: (open: boolean) => void
   onSave: (roleIds: string[]) => void
 }
 
-export function UserAssignRolesDialog({
-  open,
-  user,
-  roles,
-  isLoading,
-  isSaving,
-  onOpenChange,
-  onSave,
-}: UserAssignRolesDialogProps) {
-  const resetKey = useMemo(
-    () => buildDialogResetKey(open, user, roles),
-    [open, roles, user]
+export function UserAssignRolesDialog(props: UserAssignRolesDialogProps) {
+  const { open, user, roles, tenant, onOpenChange } = props
+  const resetKey = [tenant?.id, buildDialogResetKey(open, user, roles)].join(
+    "|"
   )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
         <DialogOverlay />
-        <DialogPopup className="flex max-w-lg flex-col gap-0 rounded-3xl">
-          <UserAssignRolesDialogContent
-            key={resetKey}
-            user={user}
-            roles={roles}
-            isLoading={isLoading}
-            isSaving={isSaving}
-            onSave={onSave}
-          />
+        <DialogPopup className="flex max-h-[92dvh] max-w-lg flex-col gap-0 rounded-3xl">
+          <UserAssignRolesDialogContent key={resetKey} {...props} />
         </DialogPopup>
       </DialogPortal>
     </Dialog>
   )
 }
 
-interface UserAssignRolesDialogContentProps {
-  user: UserData | null
-  roles: UserRoleItemData[]
-  isLoading: boolean
-  isSaving: boolean
-  onSave: (roleIds: string[]) => void
-}
-
 function UserAssignRolesDialogContent({
   user,
+  tenant,
+  onTenantChange,
+  needsMembership,
+  membershipStatus,
+  crossTenant,
   roles,
   isLoading,
+  loadFailed,
   isSaving,
   onSave,
-}: UserAssignRolesDialogContentProps) {
+}: UserAssignRolesDialogProps) {
+  const inactive =
+    crossTenant && (membershipStatus === 0 || membershipStatus === 2)
   const { t } = useI18n()
 
-  const {
-    systemTree,
-    tenantTree,
-    visibleRoleCount,
-  } = useMemo(() => {
+  const { systemTree, tenantTree, visibleRoleCount } = useMemo(() => {
     const visibleSystemRoles = roles.filter(
       (role) => role.tenant_id === null && !shouldHideAssignableRole(role)
     )
@@ -147,7 +147,8 @@ function UserAssignRolesDialogContent({
 
   // Keep exact assignments, including hidden system roles, until a branch is toggled.
   const [selectedIds, setSelectedIds] = useState(
-    () => new Set(roles.filter((role) => role.is_assigned).map((role) => role.id))
+    () =>
+      new Set(roles.filter((role) => role.is_assigned).map((role) => role.id))
   )
 
   return (
@@ -171,16 +172,61 @@ function UserAssignRolesDialogContent({
         </div>
       </div>
 
+      {tenant && (
+        <div className="mx-6 mb-4 flex items-center gap-3 rounded-lg bg-muted/40 p-3">
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {t("users.assignRoles.target")}
+          </span>
+          <RoleTenantPicker
+            tenant={tenant}
+            onChange={onTenantChange}
+            disabled={isSaving}
+          />
+          {!loadFailed && !isLoading && (
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+              {t(
+                membershipStatus === 2
+                  ? "users.assignRoles.pending"
+                  : membershipStatus === 0
+                    ? "users.assignRoles.disabled"
+                    : needsMembership
+                      ? "users.assignRoles.notJoined"
+                      : "users.assignRoles.joined"
+              )}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Body */}
       <div className="max-h-[60vh] overflow-y-auto px-6 pb-2">
-        {isLoading ? (
+        {loadFailed ? (
+          <p
+            role="alert"
+            className="py-6 text-center text-sm text-muted-foreground"
+          >
+            {t("users.assignRoles.loadFailed")}
+          </p>
+        ) : isLoading ? (
           <ListSkeleton />
+        ) : inactive ? (
+          <p
+            role="status"
+            className="py-6 text-center text-sm text-muted-foreground"
+          >
+            {t("users.assignRoles.inactive")}
+          </p>
         ) : visibleRoleCount === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
             {t("users.assignRoles.empty")}
           </p>
         ) : (
           <div className="space-y-5">
+            {crossTenant && (
+              <p className="text-xs text-muted-foreground">
+                {t("users.assignRoles.webRoles")}
+              </p>
+            )}
             {systemTree.length > 0 ? (
               <AssignmentTree
                 label={t("users.assignRoles.systemRoles")}
@@ -213,7 +259,14 @@ function UserAssignRolesDialogContent({
         </DialogClose>
         <Button
           type="button"
-          disabled={isLoading || isSaving}
+          disabled={
+            !tenant ||
+            inactive ||
+            isLoading ||
+            loadFailed ||
+            isSaving ||
+            (crossTenant && !roles.length)
+          }
           onClick={() => onSave(Array.from(selectedIds))}
         >
           {isSaving ? <Spinner className="size-4" /> : null}

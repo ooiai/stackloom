@@ -4,7 +4,7 @@ import {
   encryptRequestData,
 } from "../../../packages/http/src/request-crypto"
 
-const user = { id: "1", username: "fixture", tenant_id: "10" }
+const user = { id: "1", username: "fixture", tenant_id: "10", tenant_name: "测试机构" }
 const node = (id: string, name: string, parent_id: string | null = null) => ({
   id,
   name,
@@ -40,14 +40,20 @@ const roles = [
 ]
 
 for (const [kind, action, key] of [
-  ["roles", "分配角色", "role_ids"],
+  ["roles", "分配租户角色", "role_ids"],
+  ["tenant", "分配租户角色", "role_ids"],
   ["menus", "分配菜单", "menu_ids"],
   ["perms", "分配权限", "perm_ids"],
 ] as const) {
-  test(`${kind} cascades through collapsed branches and saves only selected IDs`, async ({
+  const platform = kind === "tenant"
+  const name = platform
+    ? "tenant picker pages, resets grants and confirms scoped membership"
+    : `${kind} cascades through collapsed branches and saves only selected IDs`
+  test(name, async ({
     page,
   }) => {
-    const users = kind === "roles"
+    const users = kind === "roles" || platform
+    const writes: unknown[] = []
     const extra = users ? ["8", "9", "10"] : []
     let assigned = ["7", ...extra]
     const saves: string[][] = []
@@ -78,8 +84,31 @@ for (const [kind, action, key] of [
       if (path.endsWith("/users/page")) data = { items: [user], total: 1 }
       if (path.endsWith("/roles/tree"))
         data = { items: [node("11", "FixtureRole")] }
-      if (path.endsWith("/users/get_roles")) {
+      if (platform && path.endsWith("/tenants/page")) {
+        const query = decryptResponseData(request.postDataBuffer()!) as { offset: number; limit: number; keyword: string }
+        expect(query.limit).toBe(10)
+        if (query.keyword) expect(query).toMatchObject({ offset: 0, keyword: "second" })
         data = {
+          items: query.offset === 10 || query.keyword === "second"
+            ? [{ id: "20", name: "第二机构", slug: "second" }]
+            : [{ id: "10", name: "测试机构", slug: "first" }],
+          total: query.keyword ? 1 : 11,
+        }
+      }
+      if (path.endsWith("/users/get_roles")) {
+        const params = decryptResponseData(request.postDataBuffer()!) as { tenant_id: string }
+        expect(params).toMatchObject({ session_tenant_id: "10", user_id: "1" })
+        const otherTenant = platform && params.tenant_id === "20"
+        if (!otherTenant) expect(params.tenant_id).toBe("10")
+        data = otherTenant ? {
+          can_select_tenant: true,
+          membership_status: writes.length ? 1 : null,
+          items: ["21", "22"].map((id) => ({
+            ...node(id, "WEB-" + id), is_assigned: writes.length > 0,
+          })),
+        } : {
+          can_select_tenant: platform,
+          membership_status: 1,
           items: roles.map((role) => ({
             ...role,
             is_assigned: assigned.includes(role.id),
@@ -89,6 +118,10 @@ for (const [kind, action, key] of [
       if (path.endsWith("/menus/tree") || path.endsWith("/perms/tree"))
         data = { items: tree }
       if (path.endsWith(`/roles/get_${kind}`)) data = { items: assigned }
+      if (platform && path.endsWith("/users/assign_roles")) {
+        writes.push(decryptResponseData(request.postDataBuffer()!))
+        data = {}
+      }
       if (path.endsWith(`/assign_${kind}`)) {
         const body = decryptResponseData(request.postDataBuffer()!) as Record<
           string,
@@ -153,6 +186,55 @@ for (const [kind, action, key] of [
     }
 
     await open()
+    if (platform) {
+      const selectTenant = async () => {
+        await dialog.getByRole("button", { name: "测试机构" }).click()
+        if (writes.length) {
+          await page.getByPlaceholder("搜索租户名称或标识").fill("second")
+        } else {
+          await page.getByRole("button", { name: "下一页", exact: true }).click()
+        }
+        await page.getByRole("button", { name: /第二机构/ }).click()
+        await expect(box("WEB-21")).toBeVisible()
+        await expect(box("Root")).toHaveCount(0)
+      }
+      await box("Root").click()
+      await selectTenant()
+      await expect(dialog.getByText("未加入")).toBeVisible()
+      await state("WEB-21", "false")
+      await box("WEB-21").click()
+      await box("WEB-22").click()
+      const submit = dialog.getByRole("button", { name: "保存" })
+      const confirm = page.getByRole("alertdialog")
+      await submit.click()
+      await expect(confirm).toContainText("第二机构")
+      await confirm.getByRole("button", { name: "取消" }).click()
+      await state("WEB-21", "true")
+      expect(writes).toHaveLength(0)
+      await submit.click()
+      await confirm.getByRole("button", { name: "确认加入并分配" }).click()
+      const target = { session_tenant_id: "10", tenant_id: "20", user_id: "1" }
+      await expect.poll(() => writes).toEqual([
+        { ...target, add_to_tenant: true, role_ids: ["21", "22"] },
+      ])
+      await expect(dialog).toBeHidden()
+      await open()
+      await selectTenant()
+      await expect(dialog.getByText("已加入")).toBeVisible()
+      await state("WEB-21", "true")
+      await box("WEB-22").click()
+      await submit.click()
+      await expect(confirm).toContainText("第二机构")
+      await confirm.getByRole("button", { name: "保存" }).click()
+      await expect.poll(() => writes[1]).toEqual({ ...target, role_ids: ["21"] })
+      await expect(dialog).toBeHidden()
+      expect(pageErrors).toEqual([])
+      return
+    }
+    if (users) {
+      await expect(dialog.getByText("测试机构", { exact: true })).toBeVisible()
+      await expect(dialog.getByRole("button", { name: "测试机构" })).toHaveCount(0)
+    }
     await state("Root", "false")
     await state("Other", "true")
     await box("Root").click()

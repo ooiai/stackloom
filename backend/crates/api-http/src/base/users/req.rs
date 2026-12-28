@@ -262,6 +262,10 @@ pub struct DeleteUserReq {
 /// along with which roles are currently assigned to the user's membership.
 #[derive(Debug, Clone, Deserialize, Validate)]
 pub struct GetUserRolesReq {
+    #[serde(default, deserialize_with = "serde_helpers::deserialize_option_i64")]
+    pub tenant_id: Option<i64>,
+    #[serde(default, deserialize_with = "serde_helpers::deserialize_option_i64")]
+    pub session_tenant_id: Option<i64>,
     /// The user whose role assignments to query.
     #[serde(deserialize_with = "serde_helpers::deserialize_i64")]
     pub user_id: i64,
@@ -270,11 +274,17 @@ pub struct GetUserRolesReq {
 /// Request to atomically replace a user's role bindings within the current tenant.
 #[derive(Debug, Clone, Deserialize, Validate)]
 pub struct AssignUserRolesReq {
+    #[serde(default, deserialize_with = "serde_helpers::deserialize_option_i64")]
+    pub tenant_id: Option<i64>,
+    #[serde(default, deserialize_with = "serde_helpers::deserialize_option_i64")]
+    pub session_tenant_id: Option<i64>,
     /// The user whose roles to update.
     #[serde(deserialize_with = "serde_helpers::deserialize_i64")]
     pub user_id: i64,
 
-    /// The complete new set of role IDs to assign.  An empty list clears all roles.
+    #[serde(default)]
+    pub add_to_tenant: bool,
+    /// Cross-tenant updates replace only the allowed WEB roles.
     #[serde(deserialize_with = "serde_helpers::deserialize_vec_i64")]
     pub role_ids: Vec<i64>,
 }

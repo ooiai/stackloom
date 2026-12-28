@@ -114,7 +114,7 @@ export function useUsersController() {
   const { t } = useI18n()
   const dialog = useAlertDialog()
   const queryClient = useQueryClient()
-  const { hasPerm, guardPerm } = usePermissionAccess()
+  const { hasPerm, guardPerm, user: operator } = usePermissionAccess()
 
   const [filters, setFilters] = useRouteSearchDraft(filtersSearch)
   const [pagination, setPagination] = useRouteSearchState(paginationSearch)
@@ -302,9 +302,30 @@ export function useUsersController() {
         return
       }
 
-      rawAssignRolesDialog.onSave(roleIds)
+      const { user, tenant, needsMembership, onSave } = rawAssignRolesDialog
+      if (!user || !operator || !tenant) return
+      const params = { user_id: user.id, tenant_id: tenant.id, session_tenant_id: operator.tenant_id, role_ids: roleIds }
+      if (!needsMembership && tenant.id === operator.tenant_id) {
+        onSave(params)
+        return
+      }
+      if (!roleIds.length) {
+        toast.warning(t(needsMembership ? "users.assignRoles.selectRole" : "users.assignRoles.selectWebRole"))
+        return
+      }
+      dialog.show({
+        title: t(needsMembership ? "users.assignRoles.joinTitle" : "users.assignRoles.title"),
+        description: t(needsMembership ? "users.assignRoles.joinDescription" : "users.assignRoles.confirmRoles", {
+          username: user.username,
+          tenant: tenant.name,
+        }),
+        confirmText: t(needsMembership ? "users.assignRoles.joinConfirm" : "common.actions.save"),
+        cancelText: t("common.actions.cancel"),
+        autoCloseOnConfirm: true,
+        onConfirm: () => onSave(needsMembership ? { ...params, add_to_tenant: true } : params),
+      })
     },
-    [guardPerm, rawAssignRolesDialog]
+    [dialog, guardPerm, operator, rawAssignRolesDialog, t]
   )
 
   const permissions = useMemo(

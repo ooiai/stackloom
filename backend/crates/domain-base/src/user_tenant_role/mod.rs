@@ -8,6 +8,15 @@ use chrono::{DateTime, Utc};
 
 use neocrates::response::error::AppResult;
 
+/// Legacy requests have no explicit target and keep the original first-grant rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoleWrite {
+    Legacy,
+    Update,
+    Join,
+    PlatformWeb { session_tenant: i64, join: bool },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserTenantRole {
     pub id: i64,

@@ -20,15 +20,10 @@ export function UsersPage() {
         onSubmit={sheet.onSubmit}
       />
       <UserAssignRolesDialog
-        open={assignRolesDialog.open}
-        user={assignRolesDialog.user}
-        roles={assignRolesDialog.roles}
-        isLoading={assignRolesDialog.isLoading}
-        isSaving={assignRolesDialog.isSaving}
+        {...assignRolesDialog}
         onOpenChange={(open) => {
           if (!open) assignRolesDialog.onClose()
         }}
-        onSave={assignRolesDialog.onSave}
       />
     </>
   )

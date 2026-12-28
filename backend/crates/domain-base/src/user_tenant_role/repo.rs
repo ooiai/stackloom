@@ -1,3 +1,4 @@
+use super::RoleWrite;
 use neocrates::{async_trait::async_trait, response::error::AppResult};
 
 use crate::{UserTenantRole, user_tenant_role::UserTenantRolePageQuery};
@@ -67,14 +68,21 @@ pub trait UserTenantRoleRepository: Send + Sync {
     /// * `AppResult<Vec<UserTenantRole>>` - All active role bindings for the membership
     async fn list_by_membership(&self, user_tenant_id: i64) -> AppResult<Vec<UserTenantRole>>;
 
-    /// Replace the user's roles within the authenticated tenant and return the
-    /// previous role IDs for auditing. Only a nonempty first grant to an account
-    /// without any membership history can create a membership.
+    /// Return the target's sorted assignable WEB role IDs only for an authorized platform admin.
+    async fn platform_web_roles(
+        &self,
+        operator: i64,
+        session: i64,
+        target: i64,
+    ) -> AppResult<Option<Vec<i64>>>;
+
+    /// Replace only the requested scope and return its previous role IDs for auditing.
     async fn replace_for_user(
         &self,
         user_id: i64,
         tenant_id: i64,
         operator_id: i64,
+        mode: RoleWrite,
         role_ids: &[i64],
     ) -> AppResult<Vec<i64>>;
 }

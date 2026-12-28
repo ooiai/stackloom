@@ -221,7 +221,7 @@ impl TenantRepository for SqlxTenantRepository {
             builder.push(")");
         }
 
-        builder.push(" ORDER BY created_at DESC");
+        builder.push(" ORDER BY created_at DESC, id DESC");
 
         if let Some(limit) = query.limit {
             builder.push(" LIMIT ");

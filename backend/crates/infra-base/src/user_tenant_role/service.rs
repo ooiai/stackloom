@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use domain_base::user_tenant_role::RoleWrite;
 use domain_base::{
     CreateUserTenantRoleCmd, PageUserTenantRoleCmd, UpdateUserTenantRoleCmd, UserTenantRole,
     UserTenantRoleRepository, UserTenantRoleService, user_tenant_role::UserTenantRolePageQuery,
@@ -102,15 +103,27 @@ where
         self.repository.list_by_membership(user_tenant_id).await
     }
 
+    async fn platform_web_roles(
+        &self,
+        operator: i64,
+        session: i64,
+        target: i64,
+    ) -> AppResult<Option<Vec<i64>>> {
+        self.repository
+            .platform_web_roles(operator, session, target)
+            .await
+    }
+
     async fn replace_for_user(
         &self,
         user_id: i64,
         tenant_id: i64,
         operator_id: i64,
+        mode: RoleWrite,
         role_ids: &[i64],
     ) -> AppResult<Vec<i64>> {
         self.repository
-            .replace_for_user(user_id, tenant_id, operator_id, role_ids)
+            .replace_for_user(user_id, tenant_id, operator_id, mode, role_ids)
             .await
     }
 }

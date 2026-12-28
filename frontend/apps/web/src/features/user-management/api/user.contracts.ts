@@ -62,14 +62,18 @@ export interface UserRoleItemData {
 
 export interface GetUserRolesParam {
   user_id: string
+  tenant_id: string
+  session_tenant_id: string
 }
 
-export interface AssignUserRolesParam {
-  user_id: string
+export interface AssignUserRolesParam extends GetUserRolesParam {
+  add_to_tenant?: boolean
   role_ids: string[]
 }
 
 export interface UserRolesResponse {
+  membership_status: 0 | 1 | 2 | null
+  can_select_tenant: boolean
   items: UserRoleItemData[]
 }
 
