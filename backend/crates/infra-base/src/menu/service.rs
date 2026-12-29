@@ -7,8 +7,8 @@ use common::core::{biz_error::MENU_CODE_EXISTS, constants::CACHE_MENUS_TREE_BY_C
 use domain_base::{
     CreateMenuCmd, Menu, MenuRepository, MenuService, PageMenuCmd, UpdateMenuCmd,
     menu::{
-        ChildrenMenuCmd, MenuChildrenQuery, MenuPageQuery, MenuTreeQuery, RemoveCascadeMenuCmd,
-        TreeByCodeMenuCmd, TreeMenuCmd,
+        ChildrenMenuCmd, DeleteMenus, MenuChildrenQuery, MenuDeletion, MenuPageQuery,
+        MenuTreeQuery, TreeByCodeMenuCmd, TreeMenuCmd,
     },
 };
 use neocrates::{
@@ -385,28 +385,12 @@ where
         Ok(updated)
     }
 
-    async fn delete(&self, ids: Vec<i64>) -> AppResult<()> {
-        if ids.is_empty() {
-            return Ok(());
+    async fn delete(&self, cmd: &DeleteMenus) -> AppResult<MenuDeletion> {
+        let result = self.repository.delete_menus(cmd).await?;
+        if cmd.confirmation.is_some() {
+            self.invalidate_all_tree_cache().await;
         }
-
-        for id in &ids {
-            self.repository
-                .find_by_id(*id)
-                .await?
-                .ok_or_else(|| AppError::not_found_here(format!("menu not found: {id}")))?;
-
-            let child_count = self.repository.count_by_parent_id(*id).await?;
-            if child_count > 0 {
-                return Err(AppError::ValidationError(format!(
-                    "menu still has {child_count} children: {id}"
-                )));
-            }
-        }
-
-        self.repository.hard_delete_batch(&ids).await?;
-        self.invalidate_all_tree_cache().await;
-        Ok(())
+        Ok(result)
     }
 
     async fn tree_by_code(&self, cmd: TreeByCodeMenuCmd) -> AppResult<Vec<Menu>> {
@@ -428,21 +412,5 @@ where
         }
 
         Ok(menus)
-    }
-
-    async fn remove_cascade(&self, cmd: RemoveCascadeMenuCmd) -> AppResult<()> {
-        self.repository
-            .find_by_id(cmd.id)
-            .await?
-            .ok_or_else(|| AppError::not_found_here(format!("menu not found: {}", cmd.id)))?;
-
-        let descendant_ids = self.repository.find_descendant_ids(cmd.id).await?;
-        if descendant_ids.is_empty() {
-            return Ok(());
-        }
-
-        self.repository.hard_delete_batch(&descendant_ids).await?;
-        self.invalidate_all_tree_cache().await;
-        Ok(())
     }
 }

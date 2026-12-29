@@ -11,11 +11,12 @@ import {
   findPermNode,
   PERM_ACTION_PERMS,
 } from "@/features/permission-management/lib/permission.helpers"
-import { usePermissionAccess } from "@/entities/account"
+import { invalidateHeaderSharedQueries, usePermissionAccess } from "@/entities/account"
 import { useAlertDialog } from "@/shared/ui/alert-dialog-provider"
 import { useI18n } from "@/shared/i18n/provider"
 import { permApi } from "@/features/permission-management/api/permission.api"
 import type {
+  DeletePermParam,
   PermData,
   PermFormValues,
   PermMutateMode,
@@ -149,21 +150,20 @@ export function usePermsController() {
     },
   })
 
+  const previewDeletion = useMutation({ mutationFn: permApi.previewRemoval })
   const deleteMutation = useMutation({
-    mutationFn: async (perm: PermData) => {
-      const treeNode = findPermNode(tree, perm.id)
-      const hasChildren = (treeNode?.children.length ?? 0) > 0
-      if (hasChildren) {
-        await permApi.removeCascade(perm.id)
-      } else {
-        await permApi.remove([perm.id])
+    mutationFn: ({ target, confirmation }: { target: DeletePermParam; confirmation: string }) =>
+      permApi.remove(target, confirmation),
+    onSuccess: async (_, { target }) => {
+      const id = "id" in target ? target.id : target.ids[0]
+      const node = findPermNode(tree, id)
+      if (node && selectedNodeId && findPermNode([node], selectedNodeId)) {
+        setRawSelectedNodeId(node.parent_id)
       }
-    },
-    onSuccess: async (_, perm) => {
+      void queryClient.invalidateQueries({ queryKey: ["base", "roles"] })
+      void queryClient.invalidateQueries({ queryKey: ["base", "menus", "permissions"] })
+      void invalidateHeaderSharedQueries(queryClient)
       await queryClient.invalidateQueries({ queryKey: ["base", "perms"] })
-      if (selectedNodeId === perm.id) {
-        setRawSelectedNodeId(perm.parent_id)
-      }
       toast.success(t("perms.toast.deleted"))
     },
   })
@@ -315,24 +315,29 @@ export function usePermsController() {
         return
       }
 
-      const treeNode = findPermNode(tree, perm.id)
-      const hasChildren = (treeNode?.children.length ?? 0) > 0
-
-      dialog.show({
-        variant: "destructive",
-        title: t("perms.dialog.deleteTitle"),
-        description: hasChildren
-          ? t("perms.dialog.deleteBranchDescription", { name: perm.name })
-          : t("perms.dialog.deleteLeafDescription", { name: perm.name }),
-        confirmText: t("common.actions.delete"),
-        cancelText: t("common.actions.cancel"),
-        autoCloseOnConfirm: true,
-        onConfirm: async () => {
-          await deleteMutation.mutateAsync(perm)
+      const cascade = deletePermCode === PERM_ACTION_PERMS.removeCascade
+      const target = cascade ? { id: perm.id } : { ids: [perm.id] }
+      previewDeletion.mutate(target, {
+        onSuccess: ({ permissions, menus, required_menus, roles, removed, confirmation }) => {
+          const impact = { name: perm.name, permissions, menus, roles, removed }
+          const description = cascade
+            ? t("perms.dialog.deleteBranchDescription", impact)
+            : t("perms.dialog.deleteLeafDescription", impact)
+          dialog.show({
+            variant: "destructive",
+            title: t("perms.dialog.deleteTitle"),
+            description: required_menus > 0
+              ? description + " " + t("perms.dialog.requiredWarning", { count: required_menus })
+              : description,
+            confirmText: t("common.actions.delete"),
+            cancelText: t("common.actions.cancel"),
+            autoCloseOnConfirm: true,
+            onConfirm: () => deleteMutation.mutateAsync({ target, confirmation }),
+          })
         },
       })
     },
-    [deleteMutation, dialog, getDeletePermCode, guardPerm, t, tree]
+    [deleteMutation, dialog, getDeletePermCode, guardPerm, previewDeletion, t]
   )
 
   const canDeletePerm = useCallback(
@@ -392,6 +397,7 @@ export function usePermsController() {
       isSubmitting:
         createMutation.isPending ||
         updateMutation.isPending ||
+        previewDeletion.isPending ||
         deleteMutation.isPending,
       onClose: closeSheet,
       onSubmit: submitSheet,

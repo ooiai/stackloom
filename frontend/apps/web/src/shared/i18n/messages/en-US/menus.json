@@ -36,8 +36,8 @@
   },
   "dialog": {
     "deleteTitle": "Delete menu",
-    "deleteLeafDescription": "Delete \"{name}\"? This action cannot be undone.",
-    "deleteBranchDescription": "Delete \"{name}\" and all of its children? This action cannot be undone."
+    "deleteLeafDescription": "Delete “{name}”? Menus: {menus}. Affected roles: {roles}. Grants to revoke: {removed}. Other assigned menus keep their permissions. This cannot be undone.",
+    "deleteBranchDescription": "Delete “{name}” and all descendants? Menus: {menus}. Affected roles: {roles}. Grants to revoke: {removed}. Other assigned menus keep their permissions. This cannot be undone."
   },
   "sheet": {
     "create": {

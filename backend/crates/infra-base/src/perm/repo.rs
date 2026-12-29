@@ -4,7 +4,7 @@ use chrono::Utc;
 use common::core::biz_error::PERM_CODE_EXISTS;
 use domain_base::{
     Perm, PermRepository,
-    perm::{PermChildrenQuery, PermPageQuery, PermTreeQuery},
+    perm::{DeletePerms, PermChildrenQuery, PermDeletion, PermPageQuery, PermTreeQuery},
 };
 use neocrates::{
     async_trait::async_trait,
@@ -65,7 +65,10 @@ impl PermRepository for SqlxPermRepository {
                 updated_at,
                 deleted_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+            SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+            WHERE $3::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM perms WHERE id = $3 AND deleted_at IS NULL FOR KEY SHARE
+            )
             RETURNING
                 id,
                 tenant_id,
@@ -367,23 +370,6 @@ impl PermRepository for SqlxPermRepository {
         Ok(rows.into_iter().map(Into::into).collect())
     }
 
-    async fn count_by_parent_id(&self, parent_id: i64) -> AppResult<i64> {
-        let total = sqlx::query_scalar::<_, i64>(
-            r#"
-            SELECT COUNT(*) AS total
-            FROM perms
-            WHERE parent_id = $1
-              AND deleted_at IS NULL
-            "#,
-        )
-        .bind(parent_id)
-        .fetch_one(self.pool.pool())
-        .await
-        .map_err(Self::map_sqlx_error)?;
-
-        Ok(total)
-    }
-
     async fn find_descendant_ids(&self, id: i64) -> AppResult<Vec<i64>> {
         let ids = sqlx::query_scalar::<_, i64>(
             r#"
@@ -426,7 +412,9 @@ impl PermRepository for SqlxPermRepository {
                 status = $10,
                 sort = $11,
                 updated_at = $12
-            WHERE id = $1
+            WHERE id = $1 AND ($3::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM perms WHERE id = $3 AND deleted_at IS NULL FOR KEY SHARE
+            ))
             RETURNING
                 id,
                 tenant_id,
@@ -493,39 +481,15 @@ impl PermRepository for SqlxPermRepository {
         Ok(())
     }
 
-    async fn hard_delete_batch(&self, ids: &[i64]) -> AppResult<()> {
-        if ids.is_empty() {
-            return Ok(());
-        }
-
-        let mut cleanup_builder = QueryBuilder::new("DELETE FROM role_perms WHERE perm_id IN (");
-        {
-            let mut separated = cleanup_builder.separated(", ");
-            for id in ids {
-                separated.push_bind(id);
-            }
-        }
-        cleanup_builder.push(")");
-        cleanup_builder
-            .build()
-            .execute(self.pool.pool())
+    async fn delete_perms(&self, cmd: &DeletePerms) -> AppResult<PermDeletion> {
+        let mut tx = self
+            .pool
+            .pool()
+            .begin()
             .await
             .map_err(Self::map_sqlx_error)?;
-
-        let mut builder = QueryBuilder::new("DELETE FROM perms WHERE id IN (");
-        {
-            let mut separated = builder.separated(", ");
-            for id in ids {
-                separated.push_bind(id);
-            }
-        }
-        builder.push(")");
-        builder
-            .build()
-            .execute(self.pool.pool())
-            .await
-            .map_err(Self::map_sqlx_error)?;
-
-        Ok(())
+        let result = super::deletion::apply(&mut tx, cmd).await?;
+        tx.commit().await.map_err(Self::map_sqlx_error)?;
+        Ok(result)
     }
 }

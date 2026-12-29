@@ -1,6 +1,6 @@
 use domain_base::{
     CreateMenuCmd, PageMenuCmd, UpdateMenuCmd,
-    menu::{ChildrenMenuCmd, RemoveCascadeMenuCmd, TreeMenuCmd},
+    menu::{ChildrenMenuCmd, TreeMenuCmd},
 };
 use neocrates::{
     helper::core::{serde_helpers, snowflake::generate_sonyflake_id},
@@ -165,10 +165,4 @@ pub struct DeleteMenuReq {
 pub struct RemoveCascadeMenuReq {
     #[serde(deserialize_with = "serde_helpers::deserialize_i64")]
     pub id: i64,
-}
-
-impl From<RemoveCascadeMenuReq> for RemoveCascadeMenuCmd {
-    fn from(req: RemoveCascadeMenuReq) -> Self {
-        Self { id: req.id }
-    }
 }

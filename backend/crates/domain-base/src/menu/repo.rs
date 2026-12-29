@@ -2,7 +2,7 @@ use neocrates::{async_trait::async_trait, response::error::AppResult};
 
 use crate::{
     Menu,
-    menu::{MenuChildrenQuery, MenuPageQuery, MenuTreeQuery},
+    menu::{DeleteMenus, MenuChildrenQuery, MenuDeletion, MenuPageQuery, MenuTreeQuery},
 };
 
 #[async_trait]
@@ -61,15 +61,6 @@ pub trait MenuRepository: Send + Sync {
     /// * `AppResult<Vec<Menu>>` - Direct child menu items
     async fn list_by_parent(&self, query: &MenuChildrenQuery) -> AppResult<Vec<Menu>>;
 
-    /// Count direct menu children by parent id.
-    ///
-    /// # Arguments
-    /// * `parent_id` - Parent menu id
-    ///
-    /// # Returns
-    /// * `AppResult<i64>` - Direct child count
-    async fn count_by_parent_id(&self, parent_id: i64) -> AppResult<i64>;
-
     /// Find a menu and all descendant ids.
     ///
     /// # Arguments
@@ -106,12 +97,6 @@ pub trait MenuRepository: Send + Sync {
     /// * `AppResult<()>` - Result of the batch soft delete operation
     async fn soft_delete_batch(&self, ids: &[i64]) -> AppResult<()>;
 
-    /// Batch hard delete Menus by IDs.
-    ///
-    /// # Arguments
-    /// * `ids` - IDs of the Menus to hard delete
-    ///
-    /// # Returns
-    /// * `AppResult<()>` - Result of the batch hard delete operation
-    async fn hard_delete_batch(&self, ids: &[i64]) -> AppResult<()>;
+    /// Resolve the deletion and its role changes within one transaction.
+    async fn delete_menus(&self, cmd: &DeleteMenus) -> AppResult<MenuDeletion>;
 }

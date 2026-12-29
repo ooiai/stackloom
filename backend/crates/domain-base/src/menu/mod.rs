@@ -282,8 +282,20 @@ pub struct ChildrenMenuCmd {
 }
 
 #[derive(Debug, Clone)]
-pub struct RemoveCascadeMenuCmd {
-    pub id: i64,
+pub struct DeleteMenus {
+    pub ids: Vec<i64>,
+    pub cascade: bool,
+    pub operator: i64,
+    pub tenant: i64,
+    /// None previews the exact change without committing it.
+    pub confirmation: Option<String>,
+}
+
+pub struct MenuDeletion {
+    pub menus: usize,
+    pub role_ids: Vec<i64>,
+    pub removed: usize,
+    pub confirmation: String,
 }
 
 #[derive(Debug, Clone, Default)]

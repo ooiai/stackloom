@@ -38,6 +38,7 @@ pub const ROLE_MENU_PERMISSION_REQUIRED: &str = "errors.biz.roles.menuPermission
 pub const ROLE_CODE_EXISTS: &str = "errors.biz.roles.codeExists";
 
 // 415xxx: perms
+pub const PERM_DELETE_CHANGED: &str = "errors.biz.perms.deleteChanged";
 pub const PERM_CODE_EXISTS: &str = "errors.biz.perms.codeExists";
 
 // 416xxx: members

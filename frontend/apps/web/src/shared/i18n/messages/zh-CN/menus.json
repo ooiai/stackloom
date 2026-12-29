@@ -36,8 +36,8 @@
   },
   "dialog": {
     "deleteTitle": "删除菜单",
-    "deleteLeafDescription": "确定删除“{name}”吗？此操作无法撤销",
-    "deleteBranchDescription": "确定删除“{name}”以及其全部子级吗？此操作无法撤销"
+    "deleteLeafDescription": "确定删除“{name}”吗？将删除 {menus} 个菜单，影响 {roles} 个角色，回收 {removed} 条授权。其他已分配菜单仍在使用的权限会保留。此操作无法撤销。",
+    "deleteBranchDescription": "确定删除“{name}”及其全部子级吗？共 {menus} 个菜单，影响 {roles} 个角色，回收 {removed} 条授权。其他已分配菜单仍在使用的权限会保留。此操作无法撤销。"
   },
   "sheet": {
     "create": {

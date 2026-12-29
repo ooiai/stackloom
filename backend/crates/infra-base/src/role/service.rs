@@ -294,14 +294,15 @@ where
                 updates.push((
                     self.perm_action_cache_key(id),
                     self.perm_cache_key(id),
+                    self.menu_cache_key(id),
                     json,
                 ));
             }
             self.redis_pool
                 .pipeline::<()>(|pipe| {
-                    for (key, codes, json) in updates {
+                    for (key, codes, menus, json) in updates {
                         pipe.cmd("SET").arg(key).arg(json).ignore();
-                        pipe.cmd("DEL").arg(codes).ignore();
+                        pipe.cmd("DEL").arg(codes).arg(menus).ignore();
                     }
                 })
                 .await

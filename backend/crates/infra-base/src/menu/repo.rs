@@ -4,7 +4,7 @@ use chrono::Utc;
 use common::core::biz_error::MENU_CODE_EXISTS;
 use domain_base::{
     Menu, MenuRepository,
-    menu::{MenuChildrenQuery, MenuPageQuery, MenuTreeQuery},
+    menu::{DeleteMenus, MenuChildrenQuery, MenuDeletion, MenuPageQuery, MenuTreeQuery},
 };
 use neocrates::{
     async_trait::async_trait,
@@ -69,7 +69,10 @@ impl MenuRepository for SqlxMenuRepository {
                 updated_at,
                 deleted_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+            SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18
+            WHERE $3::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM menus WHERE id = $3 AND deleted_at IS NULL FOR KEY SHARE
+            )
             RETURNING
                 id,
                 tenant_id,
@@ -405,23 +408,6 @@ impl MenuRepository for SqlxMenuRepository {
         Ok(rows.into_iter().map(Into::into).collect())
     }
 
-    async fn count_by_parent_id(&self, parent_id: i64) -> AppResult<i64> {
-        let total = sqlx::query_scalar::<_, i64>(
-            r#"
-            SELECT COUNT(*) AS total
-            FROM menus
-            WHERE parent_id = $1
-              AND deleted_at IS NULL
-            "#,
-        )
-        .bind(parent_id)
-        .fetch_one(self.pool.pool())
-        .await
-        .map_err(Self::map_sqlx_error)?;
-
-        Ok(total)
-    }
-
     async fn find_descendant_ids(&self, id: i64) -> AppResult<Vec<i64>> {
         let ids = sqlx::query_scalar::<_, i64>(
             r#"
@@ -497,7 +483,9 @@ impl MenuRepository for SqlxMenuRepository {
                 keep_alive = $14,
                 status = $15,
                 updated_at = $16
-            WHERE id = $1
+            WHERE id = $1 AND ($3::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM menus WHERE id = $3 AND deleted_at IS NULL FOR KEY SHARE
+            ))
             RETURNING
                 id,
                 tenant_id,
@@ -572,27 +560,15 @@ impl MenuRepository for SqlxMenuRepository {
         Ok(())
     }
 
-    async fn hard_delete_batch(&self, ids: &[i64]) -> AppResult<()> {
-        if ids.is_empty() {
-            return Ok(());
-        }
-
-        let mut builder = QueryBuilder::new("DELETE FROM menus WHERE id IN (");
-
-        {
-            let mut separated = builder.separated(", ");
-            for id in ids {
-                separated.push_bind(id);
-            }
-        }
-
-        builder.push(")");
-        builder
-            .build()
-            .execute(self.pool.pool())
+    async fn delete_menus(&self, cmd: &DeleteMenus) -> AppResult<MenuDeletion> {
+        let mut tx = self
+            .pool
+            .pool()
+            .begin()
             .await
             .map_err(Self::map_sqlx_error)?;
-
-        Ok(())
+        let result = super::deletion::apply(&mut tx, cmd).await?;
+        tx.commit().await.map_err(Self::map_sqlx_error)?;
+        Ok(result)
     }
 }

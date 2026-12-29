@@ -1,7 +1,7 @@
 use domain_base::{
     CreatePermCmd, PagePermCmd, UpdatePermCmd,
     perm::PermParentUpdate,
-    perm::{ChildrenPermCmd, RemoveCascadePermCmd, TreePermCmd},
+    perm::{ChildrenPermCmd, TreePermCmd},
 };
 use neocrates::serde_json::Value;
 use neocrates::{
@@ -183,10 +183,4 @@ pub struct DeletePermReq {
 pub struct RemoveCascadePermReq {
     #[serde(deserialize_with = "serde_helpers::deserialize_i64")]
     pub id: i64,
-}
-
-impl From<RemoveCascadePermReq> for RemoveCascadePermCmd {
-    fn from(req: RemoveCascadePermReq) -> Self {
-        Self { id: req.id }
-    }
 }

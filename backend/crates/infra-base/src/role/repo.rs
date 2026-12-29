@@ -730,6 +730,7 @@ impl RoleRepository for SqlxRoleRepository {
 
         menu_grants::lock_role(&mut tx, role_id).await?;
         let required = menu_grants::required_by_menu(&mut tx, role_id).await?;
+        lock_granted_perms(&mut tx, perm_ids).await?;
         let selected: std::collections::BTreeSet<_> = perm_ids.iter().copied().collect();
         if required.keys().any(|id| !selected.contains(id)) {
             return Err(AppError::DataError(
@@ -775,4 +776,27 @@ impl RoleRepository for SqlxRoleRepository {
 
         Ok(ids)
     }
+}
+
+// A role editor may submit an old selection after a permission was deleted.
+// Keep the referenced permissions alive until the new grants have committed.
+async fn lock_granted_perms(conn: &mut sqlx::PgConnection, ids: &[i64]) -> AppResult<()> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let count = sqlx::query(
+        "SELECT id FROM perms WHERE id=ANY($1) AND deleted_at IS NULL ORDER BY id FOR KEY SHARE",
+    )
+    .bind(ids)
+    .execute(conn)
+    .await
+    .map_err(SqlxRoleRepository::map_sqlx_error)?
+    .rows_affected();
+    if count != ids.len() as u64 {
+        return Err(AppError::DataError(
+            common::core::biz_error::PERM_DELETE_CHANGED,
+            "permission selection changed".into(),
+        ));
+    }
+    Ok(())
 }

@@ -9,11 +9,12 @@ import {
   findMenuNode,
   MENU_ACTION_PERMS,
 } from "@/features/menu-management/lib/menu.helpers"
-import { usePermissionAccess } from "@/entities/account"
+import { invalidateHeaderSharedQueries, usePermissionAccess } from "@/entities/account"
 import { useAlertDialog } from "@/shared/ui/alert-dialog-provider"
 import { useI18n } from "@/shared/i18n/provider"
 import { menuApi } from "@/features/menu-management/api/menu.api"
 import type {
+  DeleteMenuParam,
   MenuData,
   MenuFormValues,
   MenuMutateMode,
@@ -126,21 +127,19 @@ export function useMenusController() {
     },
   })
 
+  const previewDeletion = useMutation({ mutationFn: menuApi.previewRemoval })
   const deleteMutation = useMutation({
-    mutationFn: async (menu: MenuData) => {
-      const treeNode = findMenuNode(tree, menu.id)
-      const hasChildren = (treeNode?.children.length ?? 0) > 0
-      if (hasChildren) {
-        await menuApi.removeCascade(menu.id)
-      } else {
-        await menuApi.remove([menu.id])
+    mutationFn: ({ target, confirmation }: { target: DeleteMenuParam; confirmation: string }) =>
+      menuApi.remove(target, confirmation),
+    onSuccess: async (_, { target }) => {
+      const id = "id" in target ? target.id : target.ids[0]
+      const node = findMenuNode(tree, id)
+      if (node && selectedNodeId && findMenuNode([node], selectedNodeId)) {
+        setRawSelectedNodeId(node.parent_id)
       }
-    },
-    onSuccess: async (_, menu) => {
+      void queryClient.invalidateQueries({ queryKey: ["base", "roles"] })
+      void invalidateHeaderSharedQueries(queryClient)
       await queryClient.invalidateQueries({ queryKey: ["base", "menus"] })
-      if (selectedNodeId === menu.id) {
-        setRawSelectedNodeId(menu.parent_id)
-      }
       toast.success(t("menus.toast.deleted"))
     },
   })
@@ -292,24 +291,26 @@ export function useMenusController() {
         return
       }
 
-      const treeNode = findMenuNode(tree, menu.id)
-      const hasChildren = (treeNode?.children.length ?? 0) > 0
-
-      dialog.show({
-        variant: "destructive",
-        title: t("menus.dialog.deleteTitle"),
-        description: hasChildren
-          ? t("menus.dialog.deleteBranchDescription", { name: menu.name })
-          : t("menus.dialog.deleteLeafDescription", { name: menu.name }),
-        confirmText: t("common.actions.delete"),
-        cancelText: t("common.actions.cancel"),
-        autoCloseOnConfirm: true,
-        onConfirm: async () => {
-          await deleteMutation.mutateAsync(menu)
+      const cascade = deletePermCode === MENU_ACTION_PERMS.removeCascade
+      const target = cascade ? { id: menu.id } : { ids: [menu.id] }
+      previewDeletion.mutate(target, {
+        onSuccess: ({ menus, roles, removed, confirmation }) => {
+          const impact = { name: menu.name, menus, roles, removed }
+          dialog.show({
+            variant: "destructive",
+            title: t("menus.dialog.deleteTitle"),
+            description: cascade
+              ? t("menus.dialog.deleteBranchDescription", impact)
+              : t("menus.dialog.deleteLeafDescription", impact),
+            confirmText: t("common.actions.delete"),
+            cancelText: t("common.actions.cancel"),
+            autoCloseOnConfirm: true,
+            onConfirm: () => deleteMutation.mutateAsync({ target, confirmation }),
+          })
         },
       })
     },
-    [deleteMutation, dialog, getDeletePermCode, guardPerm, t, tree]
+    [deleteMutation, dialog, getDeletePermCode, guardPerm, previewDeletion, t]
   )
 
   const canDeleteMenu = useCallback(
@@ -367,6 +368,7 @@ export function useMenusController() {
       isSubmitting:
         createMutation.isPending ||
         updateMutation.isPending ||
+        previewDeletion.isPending ||
         deleteMutation.isPending,
       onClose: closeSheet,
       onSubmit: submitSheet,

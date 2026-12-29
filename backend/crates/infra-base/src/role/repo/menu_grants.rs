@@ -125,6 +125,13 @@ pub(super) async fn apply(conn: &mut PgConnection, cmd: &AssignRoleMenusCmd) -> 
     .await
     .map_err(Repo::map_sqlx_error)?;
     let selected: BTreeSet<_> = cmd.menu_ids.iter().copied().collect();
+    // A concurrent deletion may have committed while we waited for the menu locks.
+    if selected.iter().any(|id| menus.binary_search(id).is_err()) {
+        return Err(AppError::DataError(
+            MENU_LINKS_CHANGED,
+            "menu no longer exists".into(),
+        ));
+    }
     let mut linked = BTreeMap::new();
     let mut remove = BTreeSet::new();
     for a in actions(conn, cmd.role_id, Some(&menus)).await? {

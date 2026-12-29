@@ -2,7 +2,7 @@ use neocrates::{async_trait::async_trait, response::error::AppResult};
 
 use crate::{
     CreateMenuCmd, Menu, PageMenuCmd, UpdateMenuCmd,
-    menu::{ChildrenMenuCmd, RemoveCascadeMenuCmd, TreeByCodeMenuCmd, TreeMenuCmd},
+    menu::{ChildrenMenuCmd, DeleteMenus, MenuDeletion, TreeByCodeMenuCmd, TreeMenuCmd},
 };
 
 #[async_trait]
@@ -71,21 +71,6 @@ pub trait MenuService: Send + Sync {
     /// * `AppResult<Vec<Menu>>` - The subtree as a flat list, ready for tree building.
     async fn tree_by_code(&self, cmd: TreeByCodeMenuCmd) -> AppResult<Vec<Menu>>;
 
-    /// Delete menus by their IDs.
-    ///
-    /// # Arguments
-    /// * `ids` - The IDs of the menus to delete.
-    ///
-    /// # Returns
-    /// * `AppResult<()>` - The result of the delete operation.
-    async fn delete(&self, ids: Vec<i64>) -> AppResult<()>;
-
-    /// Delete a menu and all its descendants.
-    ///
-    /// # Arguments
-    /// * `cmd` - The command containing the root menu id.
-    ///
-    /// # Returns
-    /// * `AppResult<()>` - The result of the cascade delete operation.
-    async fn remove_cascade(&self, cmd: RemoveCascadeMenuCmd) -> AppResult<()>;
+    /// Preview or confirm removal, including role grants for the whole selection.
+    async fn delete(&self, cmd: &DeleteMenus) -> AppResult<MenuDeletion>;
 }

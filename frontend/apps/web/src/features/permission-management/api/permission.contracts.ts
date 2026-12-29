@@ -32,7 +32,15 @@ export interface UpdatePermParam extends Partial<Omit<CreatePermParam, "code" | 
   code?: string
   name?: string
 }
-export interface DeletePermParam { ids: string[] }
+export type DeletePermParam = { ids: string[] } | { id: string }
+export interface PermDeletionImpact {
+  permissions: number
+  menus: number
+  required_menus: number
+  roles: number
+  removed: number
+  confirmation: string
+}
 
 export interface PermFormValues {
   tenant_id?: string | null

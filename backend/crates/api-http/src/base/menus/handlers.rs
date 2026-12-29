@@ -5,17 +5,17 @@ use super::{
     },
     resp::{MenuChildrenResp, MenuResp, MenuTreeNodeResp, MenuTreeResp, PaginateMenuResp},
 };
-use crate::base::{BaseHttpState, logging};
+use crate::base::{BaseHttpState, logging, removal::Removal};
 use domain_base::{
     CreateMenuCmd, PageMenuCmd, UpdateMenuCmd,
-    menu::{ChildrenMenuCmd, RemoveCascadeMenuCmd, TreeMenuCmd},
+    menu::{ChildrenMenuCmd, DeleteMenus, TreeMenuCmd},
 };
 use neocrates::{
     axum::{Extension, Json, extract::State},
     helper::core::axum_extractor::DetailedJson,
     middlewares::{RequestTraceContext, models::AuthModel},
     response::error::{AppError, AppResult},
-    serde_json::json,
+    serde_json::{Value, json},
     tracing,
 };
 use validator::Validate;
@@ -205,91 +205,110 @@ pub async fn update(
     Ok(Json(()))
 }
 
-/// Delete menus.
-///
-/// # Arguments
-/// * `state` - The base HTTP state.
-/// * `req` - The request body.
-///
-/// # Returns
-/// * `AppResult<Json<()>>` - The result of the operation.
 pub async fn delete(
     State(state): State<MenusState>,
-    Extension(_auth_user): Extension<AuthModel>,
-    Extension(trace_context): Extension<RequestTraceContext>,
-    DetailedJson(req): DetailedJson<DeleteMenuReq>,
-) -> AppResult<Json<()>> {
-    tracing::info!("...Delete Menu Req: {:?}...", req);
-
-    req.validate()
+    Extension(user): Extension<AuthModel>,
+    Extension(trace): Extension<RequestTraceContext>,
+    DetailedJson(req): DetailedJson<Removal<DeleteMenuReq>>,
+) -> AppResult<Json<Value>> {
+    let (target, confirmation) = req
+        .validated()
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
-
-    let ids = req.ids.clone();
-    let before_snapshot = if ids.len() == 1 {
-        Some(logging::serialize_snapshot(MenuResp::from(
-            state.menu_service.get(ids[0]).await?,
-        )))
-    } else {
-        Some(json!({ "ids": ids.clone() }))
-    };
-    state.menu_service.delete(ids.clone()).await?;
-    logging::write_mutation_logs(
+    remove(
         &state,
-        &trace_context,
+        &trace,
+        DeleteMenus {
+            ids: target.ids,
+            cascade: false,
+            operator: user.uid,
+            tenant: user.tid,
+            confirmation,
+        },
+    )
+    .await
+}
+
+pub async fn remove_cascade(
+    State(state): State<MenusState>,
+    Extension(user): Extension<AuthModel>,
+    Extension(trace): Extension<RequestTraceContext>,
+    DetailedJson(req): DetailedJson<Removal<RemoveCascadeMenuReq>>,
+) -> AppResult<Json<Value>> {
+    let (target, confirmation) = req
+        .validated()
+        .map_err(|e| AppError::ValidationError(e.to_string()))?;
+    remove(
+        &state,
+        &trace,
+        DeleteMenus {
+            ids: vec![target.id],
+            cascade: true,
+            operator: user.uid,
+            tenant: user.tid,
+            confirmation,
+        },
+    )
+    .await
+}
+
+async fn remove(
+    state: &MenusState,
+    trace: &RequestTraceContext,
+    cmd: DeleteMenus,
+) -> AppResult<Json<Value>> {
+    let before = if cmd.confirmation.is_some() && cmd.ids.len() == 1 {
+        logging::serialize_snapshot(MenuResp::from(state.menu_service.get(cmd.ids[0]).await?))
+    } else {
+        json!({ "ids": cmd.ids })
+    };
+    let impact = state.menu_service.delete(&cmd).await?;
+    let mut summary =
+        json!({"menus":impact.menus,"roles":impact.role_ids.len(),"removed":impact.removed});
+    if cmd.confirmation.is_none() {
+        summary["confirmation"] = json!(impact.confirmation);
+        return Ok(Json(summary));
+    }
+    summary["role_ids"] = json!(
+        impact
+            .role_ids
+            .iter()
+            .take(100)
+            .map(i64::to_string)
+            .collect::<Vec<_>>()
+    );
+    let (operation, description, after) = if cmd.cascade {
+        (
+            "remove_cascade",
+            "remove cascade menu",
+            json!({"id":cmd.ids[0],"cascade":true,"role_sync":summary}),
+        )
+    } else {
+        (
+            "delete",
+            "delete menu",
+            json!({"ids":cmd.ids,"role_sync":summary}),
+        )
+    };
+    logging::write_mutation_logs(
+        state,
+        trace,
         "menus",
         "menu",
-        (ids.len() == 1).then_some(ids[0]),
-        ids.iter()
+        (cmd.ids.len() == 1).then_some(cmd.ids[0]),
+        cmd.ids
+            .iter()
             .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(","),
-        "delete",
-        "delete menu".to_string(),
-        before_snapshot,
-        Some(json!({ "ids": ids })),
+        operation,
+        description.into(),
+        Some(before),
+        Some(after),
     )
     .await;
-
-    Ok(Json(()))
-}
-
-/// Delete a menu and all descendants.
-///
-/// # Arguments
-/// * `state` - The base HTTP state.
-/// * `req` - The request body.
-///
-/// # Returns
-/// * `AppResult<Json<()>>` - The result of the cascade delete operation.
-pub async fn remove_cascade(
-    State(state): State<MenusState>,
-    Extension(_auth_user): Extension<AuthModel>,
-    Extension(trace_context): Extension<RequestTraceContext>,
-    DetailedJson(req): DetailedJson<RemoveCascadeMenuReq>,
-) -> AppResult<Json<()>> {
-    tracing::info!("...Remove Cascade Menu Req: {:?}...", req);
-
-    req.validate()
-        .map_err(|e| AppError::ValidationError(e.to_string()))?;
-
-    let id = req.id;
-    let before_snapshot =
-        logging::serialize_snapshot(MenuResp::from(state.menu_service.get(id).await?));
-    let cmd: RemoveCascadeMenuCmd = req.into();
-    state.menu_service.remove_cascade(cmd).await?;
-    logging::write_mutation_logs(
-        &state,
-        &trace_context,
-        "menus",
-        "menu",
-        Some(id),
-        id.to_string(),
-        "remove_cascade",
-        "remove cascade menu".to_string(),
-        Some(before_snapshot),
-        Some(json!({ "id": id, "cascade": true })),
-    )
-    .await;
-
-    Ok(Json(()))
+    state
+        .role_service
+        .refresh_menu_grants(&impact.role_ids)
+        .await?;
+    Ok(Json(json!(null)))
 }

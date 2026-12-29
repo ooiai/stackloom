@@ -275,8 +275,22 @@ pub struct ChildrenPermCmd {
 }
 
 #[derive(Debug, Clone)]
-pub struct RemoveCascadePermCmd {
-    pub id: i64,
+pub struct DeletePerms {
+    pub ids: Vec<i64>,
+    pub cascade: bool,
+    pub operator: i64,
+    pub tenant: i64,
+    /// None previews the deletion without changing any bindings.
+    pub confirmation: Option<String>,
+}
+
+pub struct PermDeletion {
+    pub permissions: usize,
+    pub menus: usize,
+    pub required_menus: usize,
+    pub role_ids: Vec<i64>,
+    pub removed: usize,
+    pub confirmation: String,
 }
 
 #[derive(Debug, Clone, Default)]

@@ -2,7 +2,7 @@ use neocrates::{async_trait::async_trait, response::error::AppResult};
 
 use crate::{
     CreatePermCmd, PagePermCmd, Perm, UpdatePermCmd,
-    perm::{ChildrenPermCmd, RemoveCascadePermCmd, TreePermCmd},
+    perm::{ChildrenPermCmd, DeletePerms, PermDeletion, TreePermCmd},
 };
 
 #[async_trait]
@@ -62,21 +62,6 @@ pub trait PermService: Send + Sync {
     /// * `AppResult<Perm>` - The result of the update operation.
     async fn update(&self, id: i64, cmd: UpdatePermCmd) -> AppResult<Perm>;
 
-    /// Delete perms by their IDs.
-    ///
-    /// # Arguments
-    /// * `ids` - The IDs of the perms to delete.
-    ///
-    /// # Returns
-    /// * `AppResult<()>` - The result of the delete operation.
-    async fn delete(&self, ids: Vec<i64>) -> AppResult<()>;
-
-    /// Delete a perm and all descendants.
-    ///
-    /// # Arguments
-    /// * `cmd` - The command containing the root perm id.
-    ///
-    /// # Returns
-    /// * `AppResult<()>` - The result of the cascade delete operation.
-    async fn remove_cascade(&self, cmd: RemoveCascadePermCmd) -> AppResult<()>;
+    /// Preview or confirm a permission deletion with its menu and role changes.
+    async fn delete(&self, cmd: &DeletePerms) -> AppResult<PermDeletion>;
 }

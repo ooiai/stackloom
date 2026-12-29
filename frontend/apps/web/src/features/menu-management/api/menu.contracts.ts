@@ -36,7 +36,13 @@ export interface UpdateMenuParam extends Partial<Omit<CreateMenuParam, "code" | 
   code?: string
   name?: string
 }
-export interface DeleteMenuParam { ids: string[] }
+export type DeleteMenuParam = { ids: string[] } | { id: string }
+export interface MenuDeletionImpact {
+  menus: number
+  roles: number
+  removed: number
+  confirmation: string
+}
 
 export interface MenuFormValues {
   tenant_id?: string | null

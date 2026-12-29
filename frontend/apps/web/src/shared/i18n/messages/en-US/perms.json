@@ -10,9 +10,10 @@
     "deleted": "Permission deleted"
   },
   "dialog": {
+    "requiredWarning": "Menus losing required permissions: {count}. Those pages may stop working.",
     "deleteTitle": "Delete permission",
-    "deleteLeafDescription": "Delete \"{name}\"? This action cannot be undone.",
-    "deleteBranchDescription": "Delete \"{name}\" and all of its children? This action cannot be undone."
+    "deleteLeafDescription": "Delete “{name}”? Permissions: {permissions}. Affected menus: {menus}. Affected roles: {roles}. Grants to revoke: {removed}. Menus will be kept. This cannot be undone.",
+    "deleteBranchDescription": "Delete “{name}” and all descendants? Permissions: {permissions}. Affected menus: {menus}. Affected roles: {roles}. Grants to revoke: {removed}. Menus will be kept. This cannot be undone."
   },
   "sheet": {
     "create": {

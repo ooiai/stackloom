@@ -5,17 +5,17 @@ use super::{
     },
     resp::{PaginatePermResp, PermChildrenResp, PermResp, PermTreeNodeResp, PermTreeResp},
 };
-use crate::base::{BaseHttpState, logging};
+use crate::base::{BaseHttpState, logging, removal::Removal};
 use domain_base::{
     CreatePermCmd, PagePermCmd, UpdatePermCmd,
-    perm::{ChildrenPermCmd, RemoveCascadePermCmd, TreePermCmd},
+    perm::{ChildrenPermCmd, DeletePerms, TreePermCmd},
 };
 use neocrates::{
     axum::{Extension, Json, extract::State},
     helper::core::axum_extractor::DetailedJson,
     middlewares::{RequestTraceContext, models::AuthModel},
     response::error::{AppError, AppResult},
-    serde_json::json,
+    serde_json::{Value, json},
     tracing,
 };
 use validator::Validate;
@@ -201,91 +201,115 @@ pub async fn update(
     Ok(Json(()))
 }
 
-/// Delete perms.
-///
-/// # Arguments
-/// * `state` - The base HTTP state.
-/// * `req` - The request body.
-///
-/// # Returns
-/// * `AppResult<Json<()>>` - The result of the operation.
 pub async fn delete(
     State(state): State<PermsState>,
-    Extension(_auth_user): Extension<AuthModel>,
-    Extension(trace_context): Extension<RequestTraceContext>,
-    DetailedJson(req): DetailedJson<DeletePermReq>,
-) -> AppResult<Json<()>> {
-    tracing::info!("...Delete Perm Req: {:?}...", req);
-
-    req.validate()
+    Extension(user): Extension<AuthModel>,
+    Extension(trace): Extension<RequestTraceContext>,
+    DetailedJson(req): DetailedJson<Removal<DeletePermReq>>,
+) -> AppResult<Json<Value>> {
+    let (target, confirmation) = req
+        .validated()
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
-
-    let ids = req.ids.clone();
-    let before_snapshot = if ids.len() == 1 {
-        Some(logging::serialize_snapshot(PermResp::from(
-            state.perm_service.get(ids[0]).await?,
-        )))
-    } else {
-        Some(json!({ "ids": ids.clone() }))
-    };
-    state.perm_service.delete(ids.clone()).await?;
-    logging::write_mutation_logs(
+    remove(
         &state,
-        &trace_context,
+        &trace,
+        DeletePerms {
+            ids: target.ids,
+            cascade: false,
+            operator: user.uid,
+            tenant: user.tid,
+            confirmation,
+        },
+    )
+    .await
+}
+
+pub async fn remove_cascade(
+    State(state): State<PermsState>,
+    Extension(user): Extension<AuthModel>,
+    Extension(trace): Extension<RequestTraceContext>,
+    DetailedJson(req): DetailedJson<Removal<RemoveCascadePermReq>>,
+) -> AppResult<Json<Value>> {
+    let (target, confirmation) = req
+        .validated()
+        .map_err(|e| AppError::ValidationError(e.to_string()))?;
+    remove(
+        &state,
+        &trace,
+        DeletePerms {
+            ids: vec![target.id],
+            cascade: true,
+            operator: user.uid,
+            tenant: user.tid,
+            confirmation,
+        },
+    )
+    .await
+}
+
+async fn remove(
+    state: &PermsState,
+    trace: &RequestTraceContext,
+    cmd: DeletePerms,
+) -> AppResult<Json<Value>> {
+    let before = if cmd.confirmation.is_some() && cmd.ids.len() == 1 {
+        logging::serialize_snapshot(PermResp::from(state.perm_service.get(cmd.ids[0]).await?))
+    } else {
+        json!({ "ids": cmd.ids })
+    };
+    let impact = state.perm_service.delete(&cmd).await?;
+    let mut summary = json!({
+        "permissions": impact.permissions,
+        "menus": impact.menus,
+        "required_menus": impact.required_menus,
+        "roles": impact.role_ids.len(),
+        "removed": impact.removed,
+    });
+    if cmd.confirmation.is_none() {
+        summary["confirmation"] = json!(impact.confirmation);
+        return Ok(Json(summary));
+    }
+    summary["role_ids"] = json!(
+        impact
+            .role_ids
+            .iter()
+            .take(100)
+            .map(i64::to_string)
+            .collect::<Vec<_>>()
+    );
+    let (operation, description, after) = if cmd.cascade {
+        (
+            "remove_cascade",
+            "remove cascade perm",
+            json!({"id":cmd.ids[0],"cascade":true,"role_sync":summary}),
+        )
+    } else {
+        (
+            "delete",
+            "delete perm",
+            json!({"ids":cmd.ids,"role_sync":summary}),
+        )
+    };
+    logging::write_mutation_logs(
+        state,
+        trace,
         "perms",
         "perm",
-        (ids.len() == 1).then_some(ids[0]),
-        ids.iter()
+        (cmd.ids.len() == 1).then_some(cmd.ids[0]),
+        cmd.ids
+            .iter()
             .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(","),
-        "delete",
-        "delete perm".to_string(),
-        before_snapshot,
-        Some(json!({ "ids": ids })),
+        operation,
+        description.into(),
+        Some(before),
+        Some(after),
     )
     .await;
-
-    Ok(Json(()))
-}
-
-/// Delete a perm and all descendants.
-///
-/// # Arguments
-/// * `state` - The base HTTP state.
-/// * `req` - The request body.
-///
-/// # Returns
-/// * `AppResult<Json<()>>` - The result of the cascade delete operation.
-pub async fn remove_cascade(
-    State(state): State<PermsState>,
-    Extension(_auth_user): Extension<AuthModel>,
-    Extension(trace_context): Extension<RequestTraceContext>,
-    DetailedJson(req): DetailedJson<RemoveCascadePermReq>,
-) -> AppResult<Json<()>> {
-    tracing::info!("...Remove Cascade Perm Req: {:?}...", req);
-
-    req.validate()
-        .map_err(|e| AppError::ValidationError(e.to_string()))?;
-
-    let id = req.id;
-    let before_snapshot =
-        logging::serialize_snapshot(PermResp::from(state.perm_service.get(id).await?));
-    let cmd: RemoveCascadePermCmd = req.into();
-    state.perm_service.remove_cascade(cmd).await?;
-    logging::write_mutation_logs(
-        &state,
-        &trace_context,
-        "perms",
-        "perm",
-        Some(id),
-        id.to_string(),
-        "remove_cascade",
-        "remove cascade perm".to_string(),
-        Some(before_snapshot),
-        Some(json!({ "id": id, "cascade": true })),
-    )
-    .await;
-
-    Ok(Json(()))
+    state
+        .role_service
+        .refresh_menu_grants(&impact.role_ids)
+        .await?;
+    Ok(Json(json!(null)))
 }

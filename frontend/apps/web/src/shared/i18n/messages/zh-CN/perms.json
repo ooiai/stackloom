@@ -10,9 +10,10 @@
     "deleted": "权限已删除"
   },
   "dialog": {
+    "requiredWarning": "其中 {count} 个菜单将失去必需权限，相关页面可能无法正常使用。",
     "deleteTitle": "删除权限",
-    "deleteLeafDescription": "确定删除“{name}”吗？此操作无法撤销。",
-    "deleteBranchDescription": "确定删除“{name}”以及其全部子级吗？此操作无法撤销。"
+    "deleteLeafDescription": "确定删除“{name}”吗？将删除 {permissions} 项权限，影响 {menus} 个菜单、{roles} 个角色，回收 {removed} 条授权。菜单会保留，此操作无法撤销。",
+    "deleteBranchDescription": "确定删除“{name}”及其全部子级吗？将删除 {permissions} 项权限，影响 {menus} 个菜单、{roles} 个角色，回收 {removed} 条授权。菜单会保留，此操作无法撤销。"
   },
   "sheet": {
     "create": {

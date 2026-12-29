@@ -27,6 +27,7 @@ pub mod menus;
 pub mod notifications;
 pub mod oauth_clients;
 pub mod perms;
+mod removal;
 pub mod roles;
 pub mod stats;
 pub mod storage;

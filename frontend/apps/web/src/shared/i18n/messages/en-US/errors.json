@@ -61,6 +61,7 @@
       "codeExists": "This role code already exists. Please use a different code."
     },
     "perms": {
+      "deleteChanged": "Permissions, menu links or role grants changed. Refresh and confirm again.",
       "codeExists": "This permission code already exists. Please use a different code."
     },
     "members": {

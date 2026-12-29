@@ -7,8 +7,8 @@ use common::core::biz_error::PERM_CODE_EXISTS;
 use domain_base::{
     CreatePermCmd, PagePermCmd, Perm, PermRepository, PermService, UpdatePermCmd,
     perm::{
-        ChildrenPermCmd, PermChildrenQuery, PermPageQuery, PermParentUpdate, PermTreeQuery,
-        RemoveCascadePermCmd, TreePermCmd,
+        ChildrenPermCmd, DeletePerms, PermChildrenQuery, PermDeletion, PermPageQuery,
+        PermParentUpdate, PermTreeQuery, TreePermCmd,
     },
 };
 use neocrates::{
@@ -193,39 +193,7 @@ where
         self.repository.update(&perm).await
     }
 
-    async fn delete(&self, ids: Vec<i64>) -> AppResult<()> {
-        if ids.is_empty() {
-            return Ok(());
-        }
-
-        for id in &ids {
-            self.repository
-                .find_by_id(*id)
-                .await?
-                .ok_or_else(|| AppError::not_found_here(format!("perm not found: {id}")))?;
-
-            let child_count = self.repository.count_by_parent_id(*id).await?;
-            if child_count > 0 {
-                return Err(AppError::ValidationError(format!(
-                    "perm still has {child_count} children: {id}"
-                )));
-            }
-        }
-
-        self.repository.hard_delete_batch(&ids).await
-    }
-
-    async fn remove_cascade(&self, cmd: RemoveCascadePermCmd) -> AppResult<()> {
-        self.repository
-            .find_by_id(cmd.id)
-            .await?
-            .ok_or_else(|| AppError::not_found_here(format!("perm not found: {}", cmd.id)))?;
-
-        let descendant_ids = self.repository.find_descendant_ids(cmd.id).await?;
-        if descendant_ids.is_empty() {
-            return Ok(());
-        }
-
-        self.repository.hard_delete_batch(&descendant_ids).await
+    async fn delete(&self, cmd: &DeletePerms) -> AppResult<PermDeletion> {
+        self.repository.delete_perms(cmd).await
     }
 }
