@@ -41,6 +41,7 @@ pub struct BaseHttpState {
     pub user_service: Arc<dyn UserService>,
     pub tenant_service: Arc<dyn TenantService>,
     pub dict_service: Arc<dyn DictService>,
+    pub menu_perm_service: Arc<dyn domain_base::menu_perm::MenuPermService>,
     pub menu_service: Arc<dyn MenuService>,
     pub role_service: Arc<dyn RoleService>,
     pub perm_service: Arc<dyn PermService>,

@@ -50,6 +50,8 @@ interface RoleAssignPermsDialogProps {
   role: RoleData | null
   perms: PermTreeNodeData[]
   assignedIds: string[]
+  requiredBy: Record<string, string[]>
+  loadFailed: boolean
   isLoading: boolean
   isSaving: boolean
   onOpenChange: (open: boolean) => void
@@ -61,14 +63,16 @@ export function RoleAssignPermsDialog({
   role,
   perms,
   assignedIds,
+  requiredBy,
+  loadFailed,
   isLoading,
   isSaving,
   onOpenChange,
   onSave,
 }: RoleAssignPermsDialogProps) {
   const resetKey = useMemo(
-    () => buildDialogResetKey(open, role, perms, assignedIds),
-    [open, role, perms, assignedIds]
+    () => buildDialogResetKey(open, role, perms, [...assignedIds, ...Object.keys(requiredBy)]),
+    [open, role, perms, assignedIds, requiredBy]
   )
 
   return (
@@ -81,6 +85,8 @@ export function RoleAssignPermsDialog({
             role={role}
             perms={perms}
             assignedIds={assignedIds}
+            requiredBy={requiredBy}
+            loadFailed={loadFailed}
             isLoading={isLoading}
             isSaving={isSaving}
             onSave={onSave}
@@ -95,6 +101,8 @@ interface RoleAssignPermsDialogContentProps {
   role: RoleData | null
   perms: PermTreeNodeData[]
   assignedIds: string[]
+  requiredBy: Record<string, string[]>
+  loadFailed: boolean
   isLoading: boolean
   isSaving: boolean
   onSave: (ids: string[]) => void
@@ -104,14 +112,25 @@ function RoleAssignPermsDialogContent({
   role,
   perms,
   assignedIds,
+  requiredBy,
+  loadFailed,
   isLoading,
   isSaving,
   onSave,
 }: RoleAssignPermsDialogContentProps) {
   const { t } = useI18n()
 
+  const locks = new Map(
+    Object.entries(requiredBy).map(([id, menus]) => [
+      id,
+      {
+        label: t("roles.assignMenus.required"),
+        title: t("roles.assignPerms.requiredBy", { menus: menus.join(" / ") }),
+      },
+    ] as const)
+  )
   const [selectedIds, setSelectedIds] = useState(
-    () => getTreeChecks(perms, new Set(assignedIds)).checked
+    () => getTreeChecks(perms, new Set([...assignedIds, ...locks.keys()])).checked
   )
 
   return (
@@ -137,7 +156,11 @@ function RoleAssignPermsDialogContent({
 
       {/* Body */}
       <div className="max-h-[60vh] overflow-y-auto px-6 pb-2">
-        {isLoading ? (
+        {loadFailed ? (
+          <p role="alert" className="py-6 text-center text-sm text-muted-foreground">
+            {t("roles.assignPerms.failed")}
+          </p>
+        ) : isLoading ? (
           <ListSkeleton />
         ) : perms.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
@@ -146,6 +169,7 @@ function RoleAssignPermsDialogContent({
         ) : (
           <AssignmentTree
             tree={perms}
+            locks={locks}
             selectedIds={selectedIds}
             leafIcon={KeyIcon}
             onChange={setSelectedIds}
@@ -163,7 +187,7 @@ function RoleAssignPermsDialogContent({
         </DialogClose>
         <Button
           type="button"
-          disabled={isLoading || isSaving}
+          disabled={isLoading || loadFailed || isSaving}
           onClick={() => onSave(Array.from(selectedIds))}
         >
           {isSaving ? <Spinner className="size-4" /> : null}

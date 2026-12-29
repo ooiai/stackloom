@@ -55,6 +55,7 @@ for (const [kind, action, key] of [
     const users = kind === "roles" || platform
     const writes: unknown[] = []
     const extra = users ? ["8", "9", "10"] : []
+    let requiredBy: Record<string, string[]> = {}
     let assigned = ["7", ...extra]
     const saves: string[][] = []
     const pageErrors: string[] = []
@@ -117,7 +118,8 @@ for (const [kind, action, key] of [
       }
       if (path.endsWith("/menus/tree") || path.endsWith("/perms/tree"))
         data = { items: tree }
-      if (path.endsWith(`/roles/get_${kind}`)) data = { items: assigned }
+      if (path.endsWith(`/roles/get_${kind}`))
+        data = kind === "perms" ? { items: assigned, required_by: requiredBy } : { items: assigned }
       if (platform && path.endsWith("/users/assign_roles")) {
         writes.push(decryptResponseData(request.postDataBuffer()!))
         data = {}
@@ -304,6 +306,23 @@ for (const [kind, action, key] of [
     await state("Root", "true")
     await box("Root").click()
     await save([])
+
+    if (kind === "perms") {
+      requiredBy = { "4": ["Page A", "Page B"] }
+      await page.reload()
+      await open()
+      await state("Root", "mixed")
+      await box("Root").click()
+      await box("Root").click()
+      await expand("Root")
+      await expand("Branch")
+      await state("First", "true")
+      await expect(box("First")).toBeDisabled()
+      await expect(label("First")).toHaveAttribute("title", /Page A.*Page B/)
+      await state("Second", "false")
+      await save(["4"])
+      requiredBy = {}
+    }
 
     // A previously assigned parent must never grant a newly added sibling.
     assigned = ["2", "3", "4", "5", "7", ...extra]

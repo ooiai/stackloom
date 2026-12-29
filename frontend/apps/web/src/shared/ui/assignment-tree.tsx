@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -56,6 +56,8 @@ interface AssignmentTreeProps {
   leafIcon: LucideIcon
   label?: string
   showCode?: boolean
+  locks?: ReadonlyMap<string, { label: string; title: string }>
+  renderDetails?: (node: AssignmentNode) => ReactNode
 }
 
 export function AssignmentTree({
@@ -65,6 +67,8 @@ export function AssignmentTree({
   leafIcon: LeafIcon,
   label,
   showCode,
+  locks,
+  renderDetails,
 }: AssignmentTreeProps) {
   const [expanded, setExpanded] = useState(() => new Set<string>())
   const { checked, mixed } = useMemo(
@@ -76,11 +80,13 @@ export function AssignmentTree({
     const next = new Set(selectedIds)
     let full = !checked.has(node.id)
     function setBranch(item: AssignmentNode) {
+      if (locks?.has(item.id)) return
       if (full) next.add(item.id)
       else next.delete(item.id)
       item.children.forEach(setBranch)
     }
     setBranch(node)
+    if (full && renderDetails?.(node) && !expanded.has(node.id)) toggleExpand(node.id)
 
     // Only update the affected path. Other groups and hidden IDs stay intact.
     let branch = node
@@ -106,8 +112,10 @@ export function AssignmentTree({
   }
 
   function renderNode(node: AssignmentNode, ancestors: AssignmentNode[]) {
-    const hasChildren = node.children.length > 0
+    const details = renderDetails?.(node)
+    const hasChildren = node.children.length > 0 || !!details
     const isExpanded = expanded.has(node.id)
+    const lock = locks?.get(node.id)
     const isSelected = checked.has(node.id)
     const isIndeterminate = mixed.has(node.id)
     const Icon = hasChildren
@@ -140,14 +148,17 @@ export function AssignmentTree({
             )}
           </Button>
           <label
+            title={lock?.title}
             className={cn(
               "flex flex-1 cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors",
+              lock && "cursor-default",
               isSelected || isIndeterminate
                 ? "border-primary/40 bg-primary/5"
                 : "border-border/50 bg-background hover:bg-muted/30"
             )}
           >
             <Checkbox
+              disabled={!!lock}
               checked={isSelected}
               indeterminate={isIndeterminate}
               onCheckedChange={() => toggle(node, ancestors)}
@@ -166,10 +177,16 @@ export function AssignmentTree({
                 {showCode ? node.code : (node.description ?? node.code)}
               </p>
             </div>
+            {lock && (
+              <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
+                {lock.label}
+              </span>
+            )}
           </label>
         </div>
         {isExpanded && hasChildren && (
           <div>
+            {details}
             {node.children.map((child) =>
               renderNode(child, [...ancestors, node])
             )}

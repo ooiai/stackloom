@@ -6,7 +6,10 @@ import { invalidateHeaderSharedQueries } from "@/entities/account"
 import { useI18n } from "@/shared/i18n/provider"
 import { navigationApi } from "@/entities/navigation"
 import { roleApi } from "@/features/role-management/api/role.api"
-import type { RoleData } from "@/features/role-management/api/role.contracts"
+import type {
+  AssignRoleMenusParam,
+  RoleData,
+} from "@/features/role-management/api/role.contracts"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
@@ -34,21 +37,23 @@ export function useRoleAssignMenus() {
 
   const assignedQuery = useQuery({
     queryKey: ["base", "roles", "menus", dialog.role?.id],
+    refetchOnWindowFocus: false,
     queryFn: () => roleApi.getMenus({ role_id: dialog.role!.id }),
     enabled: dialog.open && dialog.role != null,
   })
 
   const assignMutation = useMutation({
-    mutationFn: (menuIds: string[]) =>
-      roleApi.assignMenus({ role_id: dialog.role!.id, menu_ids: menuIds }),
-    onSuccess: async (_, menuIds) => {
-      queryClient.setQueryData(["base", "roles", "menus", dialog.role?.id], {
-        items: menuIds,
-      })
-      await queryClient.invalidateQueries({
-        queryKey: ["base", "roles", "menus", dialog.role?.id],
-      })
-      await invalidateHeaderSharedQueries(queryClient)
+    mutationFn: (params: AssignRoleMenusParam) => roleApi.assignMenus(params),
+    onSuccess: async (_, { role_id }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["base", "roles", "menus", role_id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["base", "roles", "perms", role_id],
+        }),
+        invalidateHeaderSharedQueries(queryClient),
+      ])
       toast.success(t("roles.assignMenus.toast.success"))
       setDialog(DEFAULT_STATE)
     },
@@ -67,8 +72,10 @@ export function useRoleAssignMenus() {
       open: dialog.open,
       role: dialog.role,
       menus: menusQuery.data?.items ?? [],
+      actions: assignedQuery.data?.actions,
       assignedIds: assignedQuery.data?.items ?? [],
-      isLoading: menusQuery.isLoading || assignedQuery.isLoading,
+      isLoading: menusQuery.isPending || assignedQuery.isPending,
+      loadFailed: menusQuery.isError || assignedQuery.isError,
       isSaving: assignMutation.isPending,
       onOpen: openAssignMenus,
       onClose: closeAssignMenus,

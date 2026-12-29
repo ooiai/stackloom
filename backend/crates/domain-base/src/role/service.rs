@@ -9,6 +9,9 @@ use crate::{
 
 #[async_trait]
 pub trait RoleService: Send + Sync {
+    /// Refresh authorization after a committed menu binding change.
+    async fn refresh_menu_grants(&self, ids: &[i64]) -> AppResult<()>;
+
     /// Create a new role.
     ///
     /// # Arguments
@@ -92,6 +95,12 @@ pub trait RoleService: Send + Sync {
     /// * `AppResult<Vec<Role>>` - System and tenant-scoped active roles ordered by sort.
     async fn list_for_tenant(&self, tenant_id: i64) -> AppResult<Vec<Role>>;
 
+    async fn menu_actions(
+        &self,
+        actor: crate::role::MenuGrantActor,
+        role_id: i64,
+    ) -> AppResult<Option<Vec<crate::role::RoleMenuAction>>>;
+
     /// Get assigned menu IDs for a role.
     ///
     /// # Arguments
@@ -127,6 +136,12 @@ pub trait RoleService: Send + Sync {
     /// # Returns
     /// * `AppResult<Vec<i64>>` - The list of assigned perm IDs.
     async fn get_role_perms(&self, role_id: i64) -> AppResult<Vec<i64>>;
+
+    /// Directly assigned menu names grouped by required operation ID.
+    async fn required_by_menu(
+        &self,
+        role_id: i64,
+    ) -> AppResult<std::collections::BTreeMap<i64, Vec<String>>>;
 
     /// Get assigned perm codes for a role.
     ///

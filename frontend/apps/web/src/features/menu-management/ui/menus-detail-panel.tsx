@@ -1,5 +1,6 @@
 "use client"
 
+import { MenuPermissions } from "./menu-permissions"
 import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { DetailMetaItem } from "@ooiai/stackloom-ui/components/topui/detail-meta-item"
 import { EntityEmptyState } from "@ooiai/stackloom-ui/components/topui/entity-empty-state"
@@ -181,6 +182,10 @@ export function MenusDetailPanel({
           ) : null}
         </div>
       </div>
+
+      {selectedNode.menu_type === 2 && selectedNode.tenant_id == null && selectedNode.status === 1 ? (
+        <MenuPermissions key={selectedNode.id} menu={selectedNode} />
+      ) : null}
 
       <DataGrid
         table={table}

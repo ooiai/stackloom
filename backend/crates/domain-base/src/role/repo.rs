@@ -93,6 +93,12 @@ pub trait RoleRepository: Send + Sync {
     /// * `AppResult<Vec<Role>>` - System and tenant-scoped active roles, ordered by sort
     async fn list_for_tenant(&self, tenant_id: i64) -> AppResult<Vec<Role>>;
 
+    async fn menu_actions(
+        &self,
+        actor: crate::role::MenuGrantActor,
+        role_id: i64,
+    ) -> AppResult<Option<Vec<crate::role::RoleMenuAction>>>;
+
     /// Get menu IDs assigned to a role.
     async fn get_role_menus(&self, role_id: i64) -> AppResult<Vec<i64>>;
 
@@ -100,16 +106,23 @@ pub trait RoleRepository: Send + Sync {
     async fn get_role_menu_codes(&self, role_id: i64) -> AppResult<Vec<String>>;
 
     /// Replace all menus for a role.
-    async fn replace_role_menus(&self, role_id: i64, menu_ids: &[i64]) -> AppResult<()>;
+    async fn replace_role_menus(&self, cmd: &crate::role::AssignRoleMenusCmd) -> AppResult<()>;
 
     /// Get perm IDs assigned to a role.
     async fn get_role_perms(&self, role_id: i64) -> AppResult<Vec<i64>>;
+
+    /// Directly assigned menu names grouped by required operation ID.
+    async fn required_by_menu(
+        &self,
+        role_id: i64,
+    ) -> AppResult<std::collections::BTreeMap<i64, Vec<String>>>;
 
     /// Get perm codes assigned to a role (joined from the perms table).
     async fn get_role_perm_codes(&self, role_id: i64) -> AppResult<Vec<String>>;
 
     /// Get non-empty perm actions assigned to a role (joined from the perms table).
     async fn get_role_perm_actions(&self, role_id: i64) -> AppResult<Vec<String>>;
+    async fn role_actions(&self, ids: &[i64]) -> AppResult<Vec<(i64, Vec<String>)>>;
 
     /// Replace all perms for a role.
     async fn replace_role_perms(&self, role_id: i64, perm_ids: &[i64]) -> AppResult<()>;

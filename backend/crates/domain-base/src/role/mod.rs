@@ -209,7 +209,31 @@ pub struct RemoveCascadeRoleCmd {
     pub id: i64,
 }
 
+#[derive(Clone, Copy)]
+pub struct MenuGrantActor {
+    pub user_id: i64,
+    pub tenant_id: i64,
+}
+
+pub struct RoleMenuAction {
+    pub menu_id: i64,
+    pub perm_id: i64,
+    pub name: String,
+    pub code: String,
+    pub required: bool,
+    pub assigned: bool,
+}
+
+pub struct MenuActionChoice {
+    pub perm_id: i64,
+    pub required: bool,
+    pub assigned: bool,
+    pub checked: bool,
+}
+
 pub struct AssignRoleMenusCmd {
+    pub actor: MenuGrantActor,
+    pub actions: Option<Vec<MenuActionChoice>>,
     pub role_id: i64,
     pub menu_ids: Vec<i64>,
 }

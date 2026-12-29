@@ -42,6 +42,9 @@
     }
   },
   "assignMenus": {
+    "required": "Required",
+    "hint": "Required permissions are selected automatically. Other actions are optional. Removing a menu revokes its permissions unless another selected menu uses them.",
+    "failed": "Could not load grants. Reopen this dialog.",
     "action": "Assign menus",
     "title": "Assign menus",
     "description": "Assign accessible menu pages to role \"{roleName}\"",
@@ -51,6 +54,8 @@
     }
   },
   "assignPerms": {
+    "requiredBy": "Required by {menus}. Remove the corresponding menus before revoking this permission.",
+    "failed": "Could not load permissions. Reopen the dialog.",
     "action": "Assign permissions",
     "title": "Assign permissions",
     "description": "Assign backend API and resource permissions to role \"{roleName}\"",

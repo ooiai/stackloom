@@ -14,6 +14,7 @@ import { useAlertDialog } from "@/shared/ui/alert-dialog-provider"
 import { useI18n } from "@/shared/i18n/provider"
 import { roleApi } from "@/features/role-management/api/role.api"
 import type {
+  AssignRoleMenusParam,
   RoleData,
   RoleFormValues,
   RoleMutateMode,
@@ -326,7 +327,7 @@ export function useRolesController() {
   )
 
   const saveAssignMenus = useCallback(
-    (menuIds: string[]) => {
+    (params: AssignRoleMenusParam) => {
       if (
         !guardPerm(ROLE_ACTION_PERMS.assignMenus, {
           source: "roles.assignMenus.save",
@@ -335,7 +336,7 @@ export function useRolesController() {
         return
       }
 
-      rawAssignMenusDialog.onSave(menuIds)
+      rawAssignMenusDialog.onSave(params)
     },
     [guardPerm, rawAssignMenusDialog]
   )

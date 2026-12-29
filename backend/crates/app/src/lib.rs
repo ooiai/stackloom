@@ -443,6 +443,9 @@ pub async fn start(config: EnvConfig, watch: Option<meridian_client::managed::Wa
         user_service: user_service.clone(),
         dict_service: dict_service,
         tenant_service: tenant_service.clone(),
+        menu_perm_service: Arc::new(infra_base::menu_perm::MenuPermServiceImpl(
+            base_pool.clone(),
+        )),
         menu_service: menu_service.clone(),
         role_service: role_service.clone(),
         perm_service,

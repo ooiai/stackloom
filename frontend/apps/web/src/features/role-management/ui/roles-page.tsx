@@ -26,6 +26,8 @@ export function RolesPage() {
         role={assignMenusDialog.role}
         menus={assignMenusDialog.menus}
         assignedIds={assignMenusDialog.assignedIds}
+        actions={assignMenusDialog.actions}
+        loadFailed={assignMenusDialog.loadFailed}
         isLoading={assignMenusDialog.isLoading}
         isSaving={assignMenusDialog.isSaving}
         onOpenChange={(open) => {
@@ -38,6 +40,8 @@ export function RolesPage() {
         role={assignPermsDialog.role}
         perms={assignPermsDialog.perms}
         assignedIds={assignPermsDialog.assignedIds}
+        requiredBy={assignPermsDialog.requiredBy}
+        loadFailed={assignPermsDialog.loadFailed}
         isLoading={assignPermsDialog.isLoading}
         isSaving={assignPermsDialog.isSaving}
         onOpenChange={(open) => {

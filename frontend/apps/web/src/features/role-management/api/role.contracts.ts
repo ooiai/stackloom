@@ -31,7 +31,22 @@ export interface UpdateRoleParam extends Partial<Omit<CreateRoleParam, "code" | 
 }
 export interface DeleteRoleParam { ids: string[] }
 export interface GetRoleMenusParam { role_id: string }
-export interface AssignRoleMenusParam { role_id: string; menu_ids: string[] }
+export interface MenuActionChoice {
+  perm_id: string
+  required: boolean
+  assigned: boolean
+  checked: boolean
+}
+export interface RoleMenuAction extends Omit<MenuActionChoice, "checked"> {
+  menu_id: string
+  name: string
+  code: string
+}
+export interface AssignRoleMenusParam {
+  role_id: string
+  menu_ids: string[]
+  actions?: MenuActionChoice[]
+}
 export interface GetRolePermsParam { role_id: string }
 export interface AssignRolePermsParam { role_id: string; perm_ids: string[] }
 

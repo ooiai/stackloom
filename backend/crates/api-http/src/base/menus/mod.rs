@@ -1,4 +1,5 @@
 pub mod handlers;
+mod permissions;
 pub mod req;
 pub mod resp;
 
@@ -22,5 +23,7 @@ pub fn router(state: BaseHttpState) -> Router {
         .route("/children", post(children))
         .route("/remove", post(delete))
         .route("/remove_cascade", post(remove_cascade))
+        .route("/get_perms", post(permissions::get))
+        .route("/save_perms", post(permissions::save))
         .with_state(state)
 }

@@ -304,7 +304,7 @@ pub async fn remove_cascade(
 /// * `AppResult<Json<Value>>` - JSON object with `items` array of encoded menu IDs.
 pub async fn get_menus(
     State(state): State<RolesState>,
-    Extension(_auth_user): Extension<AuthModel>,
+    Extension(user): Extension<AuthModel>,
     DetailedJson(req): DetailedJson<GetRoleMenusReq>,
 ) -> AppResult<Json<neocrates::serde_json::Value>> {
     tracing::info!("...Get Role Menus Req: {:?}...", req);
@@ -313,7 +313,29 @@ pub async fn get_menus(
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
 
     let menu_ids = state.role_service.get_role_menus(req.role_id).await?;
+    let actor = domain_base::role::MenuGrantActor {
+        user_id: user.uid,
+        tenant_id: user.tid,
+    };
+    let actions = state
+        .role_service
+        .menu_actions(actor, req.role_id)
+        .await?
+        .map(|links| {
+            links
+                .into_iter()
+                .map(|a| {
+                    json!({
+                        "menu_id": hashid::encode_i64(a.menu_id),
+                        "perm_id": hashid::encode_i64(a.perm_id),
+                        "name": a.name, "code": a.code,
+                        "required": a.required, "assigned": a.assigned,
+                    })
+                })
+                .collect::<Vec<_>>()
+        });
     let resp = neocrates::serde_json::json!({
+        "actions": actions,
         "items": menu_ids.into_iter().map(|id| hashid::encode_i64(id)).collect::<Vec<_>>()
     });
     Ok(Json(resp))
@@ -329,7 +351,7 @@ pub async fn get_menus(
 /// * `AppResult<Json<()>>` - The result of the operation.
 pub async fn assign_menus(
     State(state): State<RolesState>,
-    Extension(_auth_user): Extension<AuthModel>,
+    Extension(user): Extension<AuthModel>,
     Extension(trace_context): Extension<RequestTraceContext>,
     DetailedJson(req): DetailedJson<AssignRoleMenusReq>,
 ) -> AppResult<Json<()>> {
@@ -339,7 +361,25 @@ pub async fn assign_menus(
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
 
     let role_id = req.role_id;
-    let cmd: AssignRoleMenusCmd = req.into();
+    let cmd = AssignRoleMenusCmd {
+        role_id,
+        actor: domain_base::role::MenuGrantActor {
+            user_id: user.uid,
+            tenant_id: user.tid,
+        },
+        menu_ids: req.menu_ids,
+        actions: req.actions.map(|items| {
+            items
+                .into_iter()
+                .map(|a| domain_base::role::MenuActionChoice {
+                    perm_id: a.perm_id,
+                    required: a.required,
+                    assigned: a.assigned,
+                    checked: a.checked,
+                })
+                .collect()
+        }),
+    };
     state.role_service.assign_menus(cmd).await?;
 
     logging::write_mutation_logs(
@@ -366,7 +406,7 @@ pub async fn assign_menus(
 /// * `req` - The request body containing the `role_id`.
 ///
 /// # Returns
-/// * `AppResult<Json<Value>>` - JSON object with `items` array of encoded perm IDs.
+/// * `AppResult<Json<Value>>` - JSON object with `items` array of encoded perm IDs and required menu names grouped by permission.
 pub async fn get_perms(
     State(state): State<RolesState>,
     Extension(_auth_user): Extension<AuthModel>,
@@ -378,7 +418,15 @@ pub async fn get_perms(
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
 
     let perm_ids = state.role_service.get_role_perms(req.role_id).await?;
+    let required_by = state
+        .role_service
+        .required_by_menu(req.role_id)
+        .await?
+        .into_iter()
+        .map(|(id, names)| (hashid::encode_i64(id), names))
+        .collect::<std::collections::BTreeMap<_, _>>();
     let resp = neocrates::serde_json::json!({
+        "required_by": required_by,
         "items": perm_ids.into_iter().map(|id| hashid::encode_i64(id)).collect::<Vec<_>>()
     });
     Ok(Json(resp))

@@ -53,9 +53,11 @@
       "phoneExists": "This phone number is already registered. Please use a different one or sign in."
     },
     "menus": {
+      "linksChanged": "Permission links or role grants changed. Refresh and confirm again.",
       "codeExists": "This menu code already exists. Please use a different code."
     },
     "roles": {
+      "menuPermissionRequired": "Assigned menus require these permissions. Reopen Assign permissions or remove the corresponding menus first.",
       "codeExists": "This role code already exists. Please use a different code."
     },
     "perms": {

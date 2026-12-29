@@ -34,6 +34,7 @@ export function useRoleAssignPerms() {
 
   const assignedQuery = useQuery({
     queryKey: ["base", "roles", "perms", dialog.role?.id],
+    refetchOnWindowFocus: false,
     queryFn: () => roleApi.getPerms({ role_id: dialog.role!.id }),
     enabled: dialog.open && dialog.role != null,
   })
@@ -41,14 +42,16 @@ export function useRoleAssignPerms() {
   const assignMutation = useMutation({
     mutationFn: (permIds: string[]) =>
       roleApi.assignPerms({ role_id: dialog.role!.id, perm_ids: permIds }),
-    onSuccess: async (_, permIds) => {
-      queryClient.setQueryData(["base", "roles", "perms", dialog.role?.id], {
-        items: permIds,
-      })
-      await queryClient.invalidateQueries({
-        queryKey: ["base", "roles", "perms", dialog.role?.id],
-      })
-      await invalidateHeaderSharedQueries(queryClient)
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["base", "roles", "perms", dialog.role?.id],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["base", "roles", "menus", dialog.role?.id],
+        }),
+        invalidateHeaderSharedQueries(queryClient),
+      ])
       toast.success(t("roles.assignPerms.toast.success"))
       setDialog(DEFAULT_STATE)
     },
@@ -68,7 +71,9 @@ export function useRoleAssignPerms() {
       role: dialog.role,
       perms: permsQuery.data?.items ?? [],
       assignedIds: assignedQuery.data?.items ?? [],
-      isLoading: permsQuery.isLoading || assignedQuery.isLoading,
+      requiredBy: assignedQuery.data?.required_by ?? {},
+      isLoading: permsQuery.isPending || assignedQuery.isPending,
+      loadFailed: permsQuery.isError || assignedQuery.isError,
       isSaving: assignMutation.isPending,
       onOpen: openAssignPerms,
       onClose: closeAssignPerms,

@@ -58,3 +58,36 @@ export interface MenuFormValues {
 export type PaginateMenu = PaginateResponse<MenuData>
 export type MenuTreeResponse = { items: MenuTreeNodeData[] }
 export type MenuChildrenResponse = { items: MenuData[] }
+
+export interface MenuAction {
+  id: string
+  directory_id: string
+  group: string
+  code: string
+  name: string
+  method: string
+  action: string
+  is_required: boolean | null
+}
+
+export interface MenuPermissionCatalog {
+  directory_id: string | null
+  actions: MenuAction[]
+}
+
+export interface MenuPermissionImpact {
+  roles: number
+  added: number
+  removed: number
+  confirmation: string
+}
+
+export interface MenuPermissionSelection {
+  directory_id: string | null
+  items: MenuLink[]
+}
+
+export interface MenuLink {
+  perm_id: string
+  is_required: boolean
+}

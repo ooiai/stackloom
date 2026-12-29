@@ -53,9 +53,11 @@
       "phoneExists": "该手机号已被注册，请更换或直接登录"
     },
     "menus": {
+      "linksChanged": "菜单关联或角色授权已变化，请刷新后重新确认",
       "codeExists": "菜单编码已存在，请更换后重试"
     },
     "roles": {
+      "menuPermissionRequired": "不能取消已分配菜单的必需权限。请重新打开分配权限，或先移除对应菜单。",
       "codeExists": "角色编码已存在，请更换后重试"
     },
     "perms": {

@@ -30,9 +30,11 @@ pub const USER_PHONE_EXISTS: &str = "errors.biz.users.phoneExists";
 pub const USER_TENANT_JOIN_REQUIRED: &str = "errors.biz.users.tenantJoinRequired";
 
 // 413xxx: menus
+pub const MENU_LINKS_CHANGED: &str = "errors.biz.menus.linksChanged";
 pub const MENU_CODE_EXISTS: &str = "errors.biz.menus.codeExists";
 
 // 414xxx: roles
+pub const ROLE_MENU_PERMISSION_REQUIRED: &str = "errors.biz.roles.menuPermissionRequired";
 pub const ROLE_CODE_EXISTS: &str = "errors.biz.roles.codeExists";
 
 // 415xxx: perms

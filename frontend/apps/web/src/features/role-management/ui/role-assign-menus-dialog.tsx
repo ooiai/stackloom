@@ -3,87 +3,64 @@
 import { ListSkeleton } from "@/shared/ui/loading-skeletons"
 import { useMemo, useState } from "react"
 
-import { Dialog, DialogPortal, DialogOverlay, DialogPopup, DialogTitle, DialogDescription, DialogClose } from "@ooiai/stackloom-ui/components/topui/dialog"
+import {
+  Dialog,
+  DialogPortal,
+  DialogOverlay,
+  DialogPopup,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from "@ooiai/stackloom-ui/components/topui/dialog"
+import { Checkbox } from "@ooiai/stackloom-ui/components/reui/checkbox"
 import { LayoutGridIcon } from "lucide-react"
 import { Button } from "@ooiai/stackloom-ui/components/ui/button"
 import { Spinner } from "@ooiai/stackloom-ui/components/ui/spinner"
 import { AssignmentTree, getTreeChecks } from "@/shared/ui/assignment-tree"
 import { useI18n } from "@/shared/i18n/provider"
-import type { RoleData } from "@/features/role-management/api/role.contracts"
+import type {
+  AssignRoleMenusParam,
+  MenuActionChoice,
+  RoleData,
+  RoleMenuAction,
+} from "@/features/role-management/api/role.contracts"
 import type { MenuTreeNodeData } from "@/entities/navigation"
-
-function buildTreeSignature(nodes: MenuTreeNodeData[]): string {
-  const parts: string[] = []
-
-  const walk = (items: MenuTreeNodeData[]) => {
-    for (const item of items) {
-      parts.push(item.id)
-      if (item.children.length > 0) {
-        walk(item.children)
-      }
-    }
-  }
-
-  walk(nodes)
-  return parts.join(",")
-}
-
-function buildDialogResetKey(
-  open: boolean,
-  role: RoleData | null,
-  menus: MenuTreeNodeData[],
-  assignedIds: string[]
-): string {
-  const treeSignature = buildTreeSignature(menus)
-  const assignedSignature = [...assignedIds].sort().join(",")
-
-  return [
-    role?.id ?? "no-role",
-    open ? "open" : "closed",
-    treeSignature,
-    assignedSignature,
-  ].join("-")
-}
 
 interface RoleAssignMenusDialogProps {
   open: boolean
   role: RoleData | null
   menus: MenuTreeNodeData[]
   assignedIds: string[]
+  actions?: RoleMenuAction[] | null
   isLoading: boolean
+  loadFailed: boolean
   isSaving: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (ids: string[]) => void
+  onSave: (params: AssignRoleMenusParam) => void
 }
 
 export function RoleAssignMenusDialog({
   open,
-  role,
-  menus,
-  assignedIds,
-  isLoading,
-  isSaving,
   onOpenChange,
-  onSave,
+  ...props
 }: RoleAssignMenusDialogProps) {
-  const resetKey = useMemo(
-    () => buildDialogResetKey(open, role, menus, assignedIds),
-    [open, role, menus, assignedIds]
-  )
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(value) => !props.isSaving && onOpenChange(value)}
+    >
       <DialogPortal>
         <DialogOverlay />
-        <DialogPopup className="flex max-w-lg flex-col gap-0 rounded-3xl">
+        <DialogPopup className="flex max-w-xl flex-col gap-0 rounded-3xl">
           <RoleAssignMenusDialogContent
-            key={resetKey}
-            role={role}
-            menus={menus}
-            assignedIds={assignedIds}
-            isLoading={isLoading}
-            isSaving={isSaving}
-            onSave={onSave}
+            key={JSON.stringify([
+              open,
+              props.role?.id,
+              props.assignedIds,
+              props.actions,
+              props.menus,
+            ])}
+            {...props}
           />
         </DialogPopup>
       </DialogPortal>
@@ -91,28 +68,78 @@ export function RoleAssignMenusDialog({
   )
 }
 
-interface RoleAssignMenusDialogContentProps {
-  role: RoleData | null
-  menus: MenuTreeNodeData[]
-  assignedIds: string[]
-  isLoading: boolean
-  isSaving: boolean
-  onSave: (ids: string[]) => void
-}
-
 function RoleAssignMenusDialogContent({
   role,
   menus,
   assignedIds,
+  actions,
   isLoading,
+  loadFailed,
   isSaving,
   onSave,
-}: RoleAssignMenusDialogContentProps) {
+}: Omit<RoleAssignMenusDialogProps, "open" | "onOpenChange">) {
   const { t } = useI18n()
-
   const [selectedIds, setSelectedIds] = useState(
     () => getTreeChecks(menus, new Set(assignedIds)).checked
   )
+  const [optional, setOptional] = useState(() => new Map<string, boolean>())
+  const groups = useMemo(() => {
+    const result = new Map<string, RoleMenuAction[]>()
+    for (const action of actions ?? []) {
+      const group = result.get(action.menu_id) ?? []
+      group.push(action)
+      result.set(action.menu_id, group)
+    }
+    return result
+  }, [actions])
+
+  // One permission may be optional here but required by another selected page.
+  const choices = new Map<string, MenuActionChoice>()
+  for (const { menu_id, perm_id, required, assigned } of actions ?? []) {
+    if (!selectedIds.has(menu_id)) continue
+    const locked = required || !!choices.get(perm_id)?.required
+    choices.set(perm_id, {
+      perm_id,
+      assigned,
+      required: locked,
+      checked: locked || (optional.get(perm_id) ?? assigned),
+    })
+  }
+
+  function renderActions({ id }: { id: string }) {
+    const group = groups.get(id)
+    if (!group) return null
+    const active = selectedIds.has(id)
+    return (
+      <div className="my-1 ml-12 grid gap-x-3 gap-y-1 rounded-lg bg-muted/40 p-2 sm:grid-cols-2">
+        {group.map((action) => {
+          const choice = choices.get(action.perm_id)
+          const locked = choice?.required ?? action.required
+          return (
+            <label
+              key={action.perm_id}
+              title={action.code}
+              className="flex items-center gap-2 px-2 py-1.5 text-sm has-disabled:text-muted-foreground"
+            >
+              <Checkbox
+                checked={active && !!choice?.checked}
+                disabled={!active || locked || isSaving}
+                onCheckedChange={(checked) =>
+                  setOptional(new Map(optional).set(action.perm_id, checked))
+                }
+              />
+              <span>{action.name}</span>
+              {locked && (
+                <span className="text-xs text-primary">
+                  {t("roles.assignMenus.required")}
+                </span>
+              )}
+            </label>
+          )
+        })}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -132,12 +159,24 @@ function RoleAssignMenusDialogContent({
                 })
               : null}
           </DialogDescription>
+          {!!actions?.length && (
+            <p className="text-xs text-muted-foreground">
+              {t("roles.assignMenus.hint")}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Body */}
       <div className="max-h-[60vh] overflow-y-auto px-6 pb-2">
-        {isLoading ? (
+        {loadFailed ? (
+          <p
+            role="alert"
+            className="py-6 text-center text-sm text-muted-foreground"
+          >
+            {t("roles.assignMenus.failed")}
+          </p>
+        ) : isLoading ? (
           <ListSkeleton />
         ) : menus.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
@@ -149,6 +188,7 @@ function RoleAssignMenusDialogContent({
             selectedIds={selectedIds}
             leafIcon={LayoutGridIcon}
             onChange={setSelectedIds}
+            renderDetails={renderActions}
             showCode
           />
         )}
@@ -164,8 +204,15 @@ function RoleAssignMenusDialogContent({
         </DialogClose>
         <Button
           type="button"
-          disabled={isLoading || isSaving}
-          onClick={() => onSave(Array.from(selectedIds))}
+          disabled={isLoading || loadFailed || isSaving}
+          onClick={() =>
+            role &&
+            onSave({
+              role_id: role.id,
+              menu_ids: Array.from(selectedIds),
+              actions: actions ? Array.from(choices.values()) : undefined,
+            })
+          }
         >
           {isSaving ? <Spinner className="size-4" /> : null}
           {t("common.actions.save")}

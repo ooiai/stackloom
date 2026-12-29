@@ -1,3 +1,5 @@
+mod menu_grants;
+
 use std::sync::Arc;
 
 use chrono::Utc;
@@ -594,13 +596,40 @@ impl RoleRepository for SqlxRoleRepository {
         Ok(rows)
     }
 
-    async fn replace_role_menus(&self, role_id: i64, menu_ids: &[i64]) -> AppResult<()> {
+    async fn menu_actions(
+        &self,
+        actor: domain_base::role::MenuGrantActor,
+        role_id: i64,
+    ) -> AppResult<Option<Vec<domain_base::role::RoleMenuAction>>> {
+        let mut conn = self
+            .pool
+            .pool()
+            .acquire()
+            .await
+            .map_err(Self::map_sqlx_error)?;
+        if !menu_grants::allowed(&mut conn, actor, role_id, false).await?
+            || !menu_grants::allowed(&mut conn, actor, role_id, true).await?
+        {
+            return Ok(None);
+        }
+        menu_grants::actions(&mut conn, role_id, None)
+            .await
+            .map(Some)
+    }
+
+    async fn replace_role_menus(
+        &self,
+        cmd: &domain_base::role::AssignRoleMenusCmd,
+    ) -> AppResult<()> {
+        let role_id = cmd.role_id;
+        let menu_ids = &cmd.menu_ids;
         let mut tx = self
             .pool
             .pool()
             .begin()
             .await
             .map_err(Self::map_sqlx_error)?;
+        menu_grants::apply(&mut tx, cmd).await?;
 
         sqlx::query("DELETE FROM role_menus WHERE role_id = $1")
             .bind(role_id)
@@ -629,6 +658,19 @@ impl RoleRepository for SqlxRoleRepository {
         Ok(())
     }
 
+    async fn required_by_menu(
+        &self,
+        role_id: i64,
+    ) -> AppResult<std::collections::BTreeMap<i64, Vec<String>>> {
+        let mut conn = self
+            .pool
+            .pool()
+            .acquire()
+            .await
+            .map_err(Self::map_sqlx_error)?;
+        menu_grants::required_by_menu(&mut conn, role_id).await
+    }
+
     async fn get_role_perms(&self, role_id: i64) -> AppResult<Vec<i64>> {
         let rows =
             sqlx::query_scalar::<_, i64>("SELECT perm_id FROM role_perms WHERE role_id = $1")
@@ -655,21 +697,27 @@ impl RoleRepository for SqlxRoleRepository {
     }
 
     async fn get_role_perm_actions(&self, role_id: i64) -> AppResult<Vec<String>> {
-        let rows = sqlx::query_scalar::<_, String>(
-            "SELECT DISTINCT p.action FROM perms p \
-             INNER JOIN role_perms rp ON p.id = rp.perm_id \
-             WHERE rp.role_id = $1 \
-               AND p.deleted_at IS NULL \
-               AND p.action IS NOT NULL \
-               AND BTRIM(p.action) <> '' \
-             ORDER BY p.action ASC",
+        Ok(self
+            .role_actions(&[role_id])
+            .await?
+            .pop()
+            .map(|(_, actions)| actions)
+            .unwrap_or_default())
+    }
+
+    async fn role_actions(&self, ids: &[i64]) -> AppResult<Vec<(i64, Vec<String>)>> {
+        sqlx::query_as(
+            "SELECT r.id, coalesce(array_agg(DISTINCT p.action::text ORDER BY p.action::text)
+                 FILTER (WHERE btrim(p.action) <> ''), ARRAY[]::text[])
+             FROM unnest($1::bigint[]) r(id)
+             LEFT JOIN role_perms rp ON rp.role_id = r.id
+             LEFT JOIN perms p ON p.id = rp.perm_id AND p.deleted_at IS NULL
+             GROUP BY r.id",
         )
-        .bind(role_id)
+        .bind(ids)
         .fetch_all(self.pool.pool())
         .await
-        .map_err(Self::map_sqlx_error)?;
-
-        Ok(rows)
+        .map_err(Self::map_sqlx_error)
     }
 
     async fn replace_role_perms(&self, role_id: i64, perm_ids: &[i64]) -> AppResult<()> {
@@ -679,6 +727,16 @@ impl RoleRepository for SqlxRoleRepository {
             .begin()
             .await
             .map_err(Self::map_sqlx_error)?;
+
+        menu_grants::lock_role(&mut tx, role_id).await?;
+        let required = menu_grants::required_by_menu(&mut tx, role_id).await?;
+        let selected: std::collections::BTreeSet<_> = perm_ids.iter().copied().collect();
+        if required.keys().any(|id| !selected.contains(id)) {
+            return Err(AppError::DataError(
+                common::core::biz_error::ROLE_MENU_PERMISSION_REQUIRED,
+                "missing required menu permission".into(),
+            ));
+        }
 
         sqlx::query("DELETE FROM role_perms WHERE role_id = $1")
             .bind(role_id)

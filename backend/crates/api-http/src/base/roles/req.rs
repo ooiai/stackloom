@@ -1,8 +1,6 @@
 use domain_base::{
     CreateRoleCmd, PageRoleCmd, UpdateRoleCmd,
-    role::{
-        AssignRoleMenusCmd, AssignRolePermsCmd, ChildrenRoleCmd, RemoveCascadeRoleCmd, TreeRoleCmd,
-    },
+    role::{AssignRolePermsCmd, ChildrenRoleCmd, RemoveCascadeRoleCmd, TreeRoleCmd},
 };
 use neocrates::{
     helper::core::{serde_helpers, snowflake::generate_sonyflake_id},
@@ -164,15 +162,16 @@ pub struct AssignRoleMenusReq {
     pub role_id: i64,
     #[serde(deserialize_with = "serde_helpers::deserialize_vec_i64")]
     pub menu_ids: Vec<i64>,
+    pub actions: Option<Vec<MenuActionReq>>,
 }
 
-impl From<AssignRoleMenusReq> for AssignRoleMenusCmd {
-    fn from(req: AssignRoleMenusReq) -> Self {
-        Self {
-            role_id: req.role_id,
-            menu_ids: req.menu_ids,
-        }
-    }
+#[derive(Debug, Deserialize)]
+pub struct MenuActionReq {
+    #[serde(deserialize_with = "serde_helpers::deserialize_i64")]
+    pub perm_id: i64,
+    pub required: bool,
+    pub assigned: bool,
+    pub checked: bool,
 }
 
 #[derive(Debug, Deserialize, Validate)]

@@ -12,6 +12,7 @@ pub use dict::DictRow;
 pub use dict::repo::SqlxDictRepository;
 pub use dict::service::DictServiceImpl;
 pub mod menu;
+pub mod menu_perm;
 pub use menu::MenuRow;
 pub use menu::repo::SqlxMenuRepository;
 pub use menu::service::MenuServiceImpl;

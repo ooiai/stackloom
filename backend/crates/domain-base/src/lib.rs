@@ -15,6 +15,7 @@ pub use dict::{
     UpdateDictCmd,
 };
 pub mod menu;
+pub mod menu_perm;
 pub use menu::repo::MenuRepository;
 pub use menu::service::MenuService;
 pub use menu::{CreateMenuCmd, Menu, PageMenuCmd, UpdateMenuCmd};

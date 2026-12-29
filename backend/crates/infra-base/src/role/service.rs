@@ -285,6 +285,38 @@ impl<R> RoleService for RoleServiceImpl<R>
 where
     R: RoleRepository,
 {
+    async fn refresh_menu_grants(&self, ids: &[i64]) -> AppResult<()> {
+        for batch in ids.chunks(256) {
+            let mut updates = Vec::with_capacity(batch.len());
+            for (id, actions) in self.repository.role_actions(batch).await? {
+                let json = serde_json::to_string(&actions)
+                    .map_err(|err| AppError::data_here(err.to_string()))?;
+                updates.push((
+                    self.perm_action_cache_key(id),
+                    self.perm_cache_key(id),
+                    json,
+                ));
+            }
+            self.redis_pool
+                .pipeline::<()>(|pipe| {
+                    for (key, codes, json) in updates {
+                        pipe.cmd("SET").arg(key).arg(json).ignore();
+                        pipe.cmd("DEL").arg(codes).ignore();
+                    }
+                })
+                .await
+                .map_err(|err| AppError::data_here(err.to_string()))?;
+        }
+        if !ids.is_empty() {
+            let prefix = common::core::constants::CACHE_SHARED_CTX_TID_PREFIX;
+            self.redis_pool
+                .del_prefix(&format!("{}{prefix}", self.key_prefix))
+                .await
+                .map_err(|err| AppError::data_here(err.to_string()))?;
+        }
+        Ok(())
+    }
+
     async fn create(&self, mut cmd: CreateRoleCmd) -> AppResult<Role> {
         cmd.validate()
             .map_err(|err| AppError::ValidationError(err.to_string()))?;
@@ -485,14 +517,29 @@ where
         self.repository.get_role_menu_codes(role_id).await
     }
 
+    async fn menu_actions(
+        &self,
+        actor: domain_base::role::MenuGrantActor,
+        role_id: i64,
+    ) -> AppResult<Option<Vec<domain_base::role::RoleMenuAction>>> {
+        self.repository.menu_actions(actor, role_id).await
+    }
+
     async fn assign_menus(&self, cmd: AssignRoleMenusCmd) -> AppResult<()> {
         cmd.validate()?;
-        self.repository
-            .replace_role_menus(cmd.role_id, &cmd.menu_ids)
-            .await?;
+        self.repository.replace_role_menus(&cmd).await?;
         self.refresh_role_menu_codes_cache(cmd.role_id).await;
         self.invalidate_role_tree_cache(&[cmd.role_id]).await;
+        self.refresh_role_perm_codes_cache(cmd.role_id).await;
+        self.refresh_role_perm_actions_cache(cmd.role_id).await;
         Ok(())
+    }
+
+    async fn required_by_menu(
+        &self,
+        role_id: i64,
+    ) -> AppResult<std::collections::BTreeMap<i64, Vec<String>>> {
+        self.repository.required_by_menu(role_id).await
     }
 
     async fn get_role_perms(&self, role_id: i64) -> AppResult<Vec<i64>> {
@@ -514,6 +561,12 @@ where
     }
 
     async fn warm_perm_action_caches(&self) {
+        // Seeded menu permissions bypass assign_perms and its persistent code cache refresh.
+        match self.repository.find_system_role_by_code("SUPERADMIN").await {
+            Ok(Some(role)) => self.refresh_role_perm_codes_cache(role.id).await,
+            Ok(None) => {}
+            Err(error) => tracing::warn!(%error, "failed to load superadmin permissions"),
+        }
         match self.repository.list_all_ids().await {
             Ok(ids) => {
                 tracing::info!(count = ids.len(), "warming perm action cache for all roles");

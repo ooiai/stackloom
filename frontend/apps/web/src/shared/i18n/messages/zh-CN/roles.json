@@ -42,6 +42,9 @@
     }
   },
   "assignMenus": {
+    "required": "必需",
+    "hint": "选中菜单会自动勾选必需权限，其他操作可选。取消菜单会撤销对应权限，其他已选菜单共用的权限会保留。",
+    "failed": "加载授权失败，请重新打开。",
     "action": "分配菜单",
     "title": "分配菜单",
     "description": "为角色“{roleName}”分配可访问的菜单页面",
@@ -51,6 +54,8 @@
     }
   },
   "assignPerms": {
+    "requiredBy": "「{menus}」菜单需要此权限。如需取消，请先在“分配菜单”中移除对应菜单。",
+    "failed": "加载权限失败，请重新打开。",
     "action": "分配权限",
     "title": "分配权限",
     "description": "为角色“{roleName}”分配后端接口和资源权限",
