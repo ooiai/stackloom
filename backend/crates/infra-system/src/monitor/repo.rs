@@ -60,7 +60,7 @@ impl SqlxMonitorRepository {
 
     async fn fetch_pg_stat_statements_queries_with_columns(
         &self,
-        columns: (&str, &str, &str),
+        columns: (&'static str, &'static str, &'static str),
     ) -> Result<Vec<DatabaseTopQuery>, sqlx::Error> {
         let (total_col, mean_col, order_col) = columns;
         let sql = format!(
@@ -85,7 +85,9 @@ impl SqlxMonitorRepository {
         );
 
         let rows: Vec<(String, i64, f64, f64, i64, i64, i64)> =
-            sqlx::query_as(&sql).fetch_all(self.pool.pool()).await?;
+            sqlx::query_as(sqlx::AssertSqlSafe(sql))
+                .fetch_all(self.pool.pool())
+                .await?;
 
         Ok(rows
             .into_iter()

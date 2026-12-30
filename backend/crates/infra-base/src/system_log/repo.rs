@@ -25,7 +25,7 @@ impl SqlxSystemLogRepository {
         AppError::data_here(err.to_string())
     }
 
-    fn apply_filter<'a>(builder: &mut QueryBuilder<'a, Postgres>, filter: &'a SystemLogFilter) {
+    fn apply_filter(builder: &mut QueryBuilder<Postgres>, filter: &SystemLogFilter) {
         if let Some(trace_id) = filter.trace_id.as_ref() {
             builder.push(" AND trace_id = ");
             builder.push_bind(trace_id.trim());

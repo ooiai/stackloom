@@ -149,7 +149,7 @@ impl TenantRepository for SqlxTenantRepository {
             Self::tenant_select_columns()
         );
 
-        let row = sqlx::query_as::<_, TenantRow>(&sql)
+        let row = sqlx::query_as::<_, TenantRow>(sqlx::AssertSqlSafe(sql))
             .bind(id)
             .fetch_optional(self.pool.pool())
             .await
@@ -405,7 +405,7 @@ impl TenantRepository for SqlxTenantRepository {
             Self::tenant_select_columns_with_alias("parent_tenant")
         );
 
-        let rows: Vec<TenantRow> = sqlx::query_as::<_, TenantRow>(&sql)
+        let rows: Vec<TenantRow> = sqlx::query_as::<_, TenantRow>(sqlx::AssertSqlSafe(sql))
             .bind(id)
             .fetch_all(self.pool.pool())
             .await

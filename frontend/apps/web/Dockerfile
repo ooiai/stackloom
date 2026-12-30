@@ -3,7 +3,7 @@
 FROM node:26.15.0-bookworm-slim AS deps
 WORKDIR /app/frontend
 
-RUN npm install --global pnpm@12.29.0
+RUN npm install --global pnpm@12.31.0
 
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml frontend/turbo.json ./
 COPY frontend/packages ./packages

@@ -19,7 +19,7 @@ fn main() {
 
 async fn sample_processes(mode: String) {
     let pid = get_current_pid().expect("current process ID unavailable");
-    let mut system = System::new();
+    let mut system = System::new().expect("system metrics");
     for sample in 1..=60 {
         if mode == "all" {
             system.refresh_all();

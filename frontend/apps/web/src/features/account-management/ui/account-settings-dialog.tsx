@@ -13,7 +13,8 @@ import {
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CameraIcon, Loader2Icon, SettingsIcon, XIcon } from "lucide-react"
-import ReactCrop, {
+import {
+  ReactCrop,
   centerCrop,
   makeAspectCrop,
   type Crop,

@@ -1,5 +1,5 @@
 use apalis::layers::WorkerBuilderExt;
-use apalis::prelude::{Data, Monitor, WorkerBuilder, WorkerFactoryFn};
+use apalis::prelude::{BackendExt, BoxDynError, Data, Monitor, WorkerBuilder};
 use apalis_redis::{RedisStorage, connect as connect_apalis_redis};
 use api_http::{
     AuthHttpState, BaseHttpState, OpenApiHttpState, SharedHttpState, SysHttpState, WebHttpState,
@@ -296,7 +296,9 @@ pub async fn start(config: EnvConfig, watch: Option<meridian_client::managed::Wa
     let apalis_connection = connect_apalis_redis(cfg.apalis.url.as_str())
         .await
         .expect("Failed to connect notification Apalis Redis");
-    let notification_job_storage = RedisStorage::new(apalis_connection);
+    // Apalis 1.x stores task metadata separately from the old 0.7 job payload.
+    let notification_job_storage = RedisStorage::new(apalis_connection)
+        .with_config(apalis_redis::Config::default().queue("stackloom:notification-rule-fires:v1"));
     let notification_job_scheduler = Arc::new(NotificationRuleJobScheduler::new(
         notification_job_storage.clone(),
     ));
@@ -309,7 +311,6 @@ pub async fn start(config: EnvConfig, watch: Option<meridian_client::managed::Wa
         .await
         .expect("Failed to sync notification time rule jobs");
     let notification_worker_service = notification_service.clone();
-    let notification_worker_storage = notification_job_storage.clone();
     let notification_worker_name = format!(
         "notification-rule-fires-{}-{}",
         cfg.server.port,
@@ -318,14 +319,18 @@ pub async fn start(config: EnvConfig, watch: Option<meridian_client::managed::Wa
     let notification_worker_concurrency = cfg.apalis.concurrency;
     let notification_metrics = app_metrics.clone();
     let worker = tokio::spawn(async move {
-        let monitor = Monitor::new().register(
-            WorkerBuilder::new(notification_worker_name)
+        let monitor = Monitor::new().register(move |_| {
+            // Keep the 0.7 poll interval so an idle worker need not wait for its heartbeat.
+            let storage = notification_job_storage
+                .clone()
+                .poll_with_interval(std::time::Duration::from_millis(100));
+            WorkerBuilder::new(notification_worker_name.clone())
+                .backend(storage)
                 .concurrency(notification_worker_concurrency)
-                .data(notification_worker_service)
-                .data(notification_metrics)
-                .backend(notification_worker_storage)
-                .build_fn(process_notification_rule_fire_job),
-        );
+                .data(notification_worker_service.clone())
+                .data(notification_metrics.clone())
+                .build(process_notification_rule_fire_job)
+        });
 
         if let Err(err) = monitor.run().await {
             tracing::error!(error = %err, "notification rule fire worker exited");
@@ -671,7 +676,7 @@ async fn process_notification_rule_fire_job(
     job: NotificationRuleFireJob,
     service: Data<Arc<NotificationServiceImpl<SqlxNotificationRepository>>>,
     metrics: Data<Option<Arc<infra_system::observability::metrics::AppMetrics>>>,
-) -> Result<(), apalis::prelude::Error> {
+) -> Result<(), BoxDynError> {
     let started = std::time::Instant::now();
     let result = service.fire_rule_job(job).await;
     if let Some(metrics) = &*metrics {

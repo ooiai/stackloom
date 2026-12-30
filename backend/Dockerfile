@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM rust:1.94.0-bookworm AS builder
+FROM rust:1.101.0-bookworm AS builder
 WORKDIR /src/stackloom/backend
 
 ENV CARGO_BUILD_JOBS=4 \

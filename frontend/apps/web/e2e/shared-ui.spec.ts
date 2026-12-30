@@ -11,10 +11,18 @@ test("login image sizes and error-page recovery survive image failure", async ({
   page.on("pageerror", error => errors.push(error.message))
   await ready(page)
   const logo = page.locator('img[src="/svg/logo.svg"]')
+  await expect(logo).toHaveCSS("width", "44px")
+  await expect(logo).toHaveCSS("height", "44px")
+  const banner = page.getByRole("complementary")
+  await expect(banner).toHaveCSS("background-image", /\/images\/signin-dawn\.webp/)
+  await expect(banner).toHaveCSS("width", "624px")
+
+  await page.goto("/signup")
   await expect(logo).toHaveCSS("width", "40px")
   await expect(logo).toHaveCSS("height", "40px")
-  const hero = page.locator('img[src="/svg/auth.svg"]')
+  const hero = page.locator('img[src="/svg/signup.svg"]')
   await expect(hero).toHaveCSS("width", "576px")
+
   await page.route("**/svg/404.svg", route => route.fulfill({ status: 404, body: "" }))
   await page.goto("/missing-image-recovery-page")
   await expect(page.locator('[data-image-state="error"]')).toBeVisible()
@@ -59,19 +67,19 @@ test("Image keeps dimensions through loading, error and source recovery", async 
   }
 })
 
-for (const name of [
-  "tenant",
-  "forgot",
-  "password",
-  "invite",
-  "roles",
-  "menus",
-  "perms",
-  "secret",
-  "send",
-  "template",
-  "rule",
-]) {
+for (const [name, width] of Object.entries({
+  tenant: 512,
+  forgot: 448,
+  password: 448,
+  invite: 512,
+  roles: 512,
+  menus: 576,
+  perms: 512,
+  secret: 448,
+  send: 768,
+  template: 768,
+  rule: 896,
+})) {
   test(`${name} dialog retains title, dimensions, closing and focus`, async ({
     page,
   }) => {
@@ -85,14 +93,6 @@ for (const name of [
     const dialog = page.getByRole("dialog")
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveAttribute("aria-labelledby", /.+/)
-    const width =
-      name === "send" || name === "template"
-        ? 768
-        : name === "rule"
-          ? 896
-          : ["forgot", "password", "secret"].includes(name)
-            ? 448
-            : 512
     await expect(dialog).toHaveCSS("width", `${width}px`)
     if (name === "send" || name === "template") {
       const input = dialog.locator("textarea")

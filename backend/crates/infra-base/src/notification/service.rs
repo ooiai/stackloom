@@ -1,6 +1,6 @@
 use std::{str::FromStr, sync::Arc};
 
-use apalis::prelude::Storage;
+use apalis::prelude::{TaskBuilder, TaskSink};
 use apalis_redis::RedisStorage;
 use chrono::{DateTime, Datelike, Duration, LocalResult, NaiveDateTime, NaiveTime, TimeZone, Utc};
 use chrono_tz::Tz;
@@ -8,7 +8,7 @@ use common::core::biz_error::{
     NOTIFICATION_EVENT_ACTOR_REQUIRED, NOTIFICATION_RECIPIENT_EMPTY,
     NOTIFICATION_TEMPLATE_CODE_EXISTS,
 };
-use croner::Cron;
+use croner::parser::CronParser;
 use domain_base::{
     CreateNotificationRuleCmd, CreateNotificationTemplateCmd, NotificationDispatch,
     NotificationEvent, NotificationRecipientSelector, NotificationRepository, NotificationRule,
@@ -61,8 +61,13 @@ impl NotificationRuleJobScheduler {
         run_at: DateTime<Utc>,
     ) -> AppResult<()> {
         let mut storage = self.storage.clone();
+        // Redis schedules in whole seconds. Round up without changing the job's scheduled_at.
+        let seconds = run_at.timestamp() + i64::from(run_at.timestamp_subsec_nanos() != 0);
+        let task = TaskBuilder::new(job)
+            .run_at_timestamp(seconds.max(0) as u64)
+            .build();
         storage
-            .schedule(job, run_at.timestamp())
+            .push_task(task)
             .await
             .map(|_| ())
             .map_err(|err| AppError::data_here(err.to_string()))
@@ -1016,7 +1021,11 @@ fn calculate_cron_next_run(
         .start_at
         .map_or(reference, |start_at| reference.max(start_at));
     let reference_local = reference.with_timezone(&timezone);
-    let cron = Cron::from_str(cron_expression)
+    // Existing rules can use the 3.x shorthand "5/5" for "5-59/5".
+    let cron = CronParser::builder()
+        .sloppy_ranges(true)
+        .build()
+        .parse(cron_expression)
         .map_err(|err| AppError::ValidationError(err.to_string()))?;
     let next_local = cron
         .find_next_occurrence(&reference_local, false)

@@ -131,6 +131,7 @@ export async function mountDialogProbe(name: string) {
             role={null}
             menus={[]}
             assignedIds={[]}
+            loadFailed={false}
           />
         )
         break
@@ -141,6 +142,8 @@ export async function mountDialogProbe(name: string) {
             role={null}
             perms={[]}
             assignedIds={[]}
+            requiredBy={{}}
+            loadFailed={false}
           />
         )
         break

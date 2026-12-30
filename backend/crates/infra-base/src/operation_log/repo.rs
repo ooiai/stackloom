@@ -28,7 +28,7 @@ impl SqlxOperationLogRepository {
         AppError::data_here(err.to_string())
     }
 
-    fn apply_filters(builder: &mut QueryBuilder<'_, Postgres>, filter: &OperationLogFilter) {
+    fn apply_filters(builder: &mut QueryBuilder<Postgres>, filter: &OperationLogFilter) {
         if let Some(tenant_id) = filter.tenant_id {
             builder.push(" AND tenant_id = ");
             builder.push_bind(tenant_id);

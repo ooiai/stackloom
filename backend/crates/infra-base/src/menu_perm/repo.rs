@@ -48,10 +48,10 @@ pub(super) async fn load(
 
     // Serialize editors on the page, even when it has no links yet.
     let lock = if write { "FOR UPDATE" } else { "FOR SHARE" };
-    sqlx::query(&format!(
+    sqlx::query(sqlx::AssertSqlSafe(format!(
         "SELECT id FROM menus WHERE id = $1 AND menu_type = 2 AND tenant_id IS NULL
          AND status = 1 AND deleted_at IS NULL {lock}"
-    ))
+    )))
     .bind(scope.menu)
     .fetch_optional(&mut *conn)
     .await

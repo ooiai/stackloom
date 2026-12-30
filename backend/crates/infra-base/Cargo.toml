@@ -21,4 +21,4 @@ serde_json.workspace = true
 apalis.workspace = true
 apalis-redis.workspace = true
 croner.workspace = true
-sqlx = { version = "0.8", features = ["postgres", "runtime-tokio", "chrono", "json"] }
+sqlx = { workspace = true, features = ["postgres", "runtime-tokio", "chrono", "json"] }

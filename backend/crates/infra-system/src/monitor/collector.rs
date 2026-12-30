@@ -71,7 +71,13 @@ impl SystemMetricsCollector {
         let handle = tokio::spawn(async move {
             // Initial setup: create System instance and do first refresh
             let process_id = get_current_pid().ok();
-            let mut sys = System::new();
+            let mut sys = match System::new() {
+                Ok(system) => system,
+                Err(err) => {
+                    neocrates::tracing::error!(error = %err, "failed to initialize system metrics");
+                    return;
+                }
+            };
             refresh_system_metrics(&mut sys, process_id);
 
             // Wait a bit to ensure the first refresh is complete and initial data is collected
@@ -113,6 +119,7 @@ impl SystemMetricsCollector {
 
                 // Collect disk info
                 let disks = Disks::new_with_refreshed_list();
+                let disks = disks.as_deref().unwrap_or_default();
                 let (disk_used, disk_total, disk_total_read, disk_total_write) =
                     disks
                         .iter()
@@ -137,8 +144,9 @@ impl SystemMetricsCollector {
 
                 // Collect network info
                 let networks = Networks::new_with_refreshed_list();
+                let networks = networks.iter().flatten();
                 let (net_rx_bytes, net_tx_bytes) =
-                    networks.iter().fold((0u64, 0u64), |(rx, tx), (_, data)| {
+                    networks.fold((0u64, 0u64), |(rx, tx), (_, data)| {
                         (rx + data.total_received(), tx + data.total_transmitted())
                     });
 
@@ -158,7 +166,7 @@ impl SystemMetricsCollector {
                 // Collect CPU core info
                 let cpus = sys.cpus();
                 let cpu_count = cpus.len() as u32;
-                let per_core_usage = cpus.iter().map(|cpu| cpu.cpu_usage()).collect();
+                let per_core_usage = cpus.iter().map(|cpu| cpu.usage()).collect();
                 let cpu_usage = sys.global_cpu_usage();
                 let cpu_usage_cores = if cpu_count > 0 {
                     (cpu_usage * cpu_count as f32) / 100.0
@@ -174,6 +182,7 @@ impl SystemMetricsCollector {
                     let components = Components::new_with_refreshed_list();
                     components
                         .iter()
+                        .flatten()
                         .find(|c| c.label().to_lowercase().contains("package"))
                         .and_then(|c| c.temperature())
                 };
@@ -202,7 +211,7 @@ impl SystemMetricsCollector {
                 let swap_total = sys.total_swap();
 
                 // Load average
-                let load = System::load_average();
+                let load = System::load_average().unwrap_or_default();
 
                 let snapshot = SystemSnapshot {
                     source_id: source_id.clone(),
@@ -282,7 +291,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     fn test_refresh_system_metrics_tracks_only_current_process() {
         let pid = get_current_pid().expect("current process ID");
-        let mut system = System::new();
+        let mut system = System::new().expect("system metrics");
         for _ in 0..2 {
             refresh_system_metrics(&mut system, Some(pid));
             assert_eq!(system.processes().len(), 1);
@@ -297,7 +306,7 @@ mod tests {
     #[test]
     #[cfg(target_os = "linux")]
     fn test_refresh_system_metrics_without_pid_does_not_scan_process_details() {
-        let mut system = System::new();
+        let mut system = System::new().expect("system metrics");
         refresh_system_metrics(&mut system, None);
         assert!(system.processes().is_empty());
         assert!(system.total_memory() > 0);
